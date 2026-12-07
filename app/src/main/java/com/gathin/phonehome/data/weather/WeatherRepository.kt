@@ -1,0 +1,108 @@
+package com.gathin.phonehome.data.weather
+
+import com.gathin.phonehome.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+data class WeatherData(
+    val city: String,
+    val temperature: Int,
+    val code: Int,
+    val day: Boolean,
+    val min: Int,
+    val max: Int
+)
+
+class WeatherRepository {
+    private var cached: WeatherData? = null
+    private var cachedCity: String? = null
+    private var cachedAt: Long = 0
+
+    suspend fun load(city: String, force: Boolean = false): WeatherData? = withContext(Dispatchers.IO) {
+        val name = city.trim()
+        if (name.isEmpty()) return@withContext null
+        val now = System.currentTimeMillis()
+        val current = cached
+        if (!force && cachedCity == name && current != null && now - cachedAt < 30 * 60_000L) {
+            return@withContext current
+        }
+        runCatching { fetch(name) }.getOrNull()?.also {
+            cached = it
+            cachedCity = name
+            cachedAt = now
+        }
+    }
+
+    private fun fetch(city: String): WeatherData {
+        val query = URLEncoder.encode(city, "UTF-8")
+        val geo = JSONObject(
+            request("https://geocoding-api.open-meteo.com/v1/search?name=$query&count=1&language=ru&format=json")
+        )
+        val results = geo.optJSONArray("results") ?: error("city not found")
+        if (results.length() == 0) error("city not found")
+        val place = results.getJSONObject(0)
+        val lat = place.getDouble("latitude")
+        val lon = place.getDouble("longitude")
+        val resolvedCity = place.optString("name").ifBlank { city }
+        val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+            "&current=temperature_2m,weather_code,is_day" +
+            "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1"
+        val root = JSONObject(request(url))
+        val current = root.optJSONObject("current") ?: error("no current weather")
+        val temperature = Math.round(current.optDouble("temperature_2m", 0.0)).toInt()
+        val code = current.optInt("weather_code", 0)
+        val day = current.optInt("is_day", 1) == 1
+        var min = temperature
+        var max = temperature
+        root.optJSONObject("daily")?.let { daily ->
+            daily.optJSONArray("temperature_2m_min")?.let { array ->
+                if (array.length() > 0) min = Math.round(array.optDouble(0, temperature.toDouble())).toInt()
+            }
+            daily.optJSONArray("temperature_2m_max")?.let { array ->
+                if (array.length() > 0) max = Math.round(array.optDouble(0, temperature.toDouble())).toInt()
+            }
+        }
+        return WeatherData(resolvedCity, temperature, code, day, min, max)
+    }
+
+    private fun request(address: String): String {
+        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12_000
+            readTimeout = 20_000
+            setRequestProperty("User-Agent", "CleanPhone/1.0 (Android launcher)")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            if (connection.responseCode >= 400) error("HTTP ${connection.responseCode}")
+            return connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
+fun WeatherData.condition(): String = when {
+    code == 0 -> "Ясно"
+    code == 1 || code == 2 -> "Переменная облачность"
+    code == 3 -> "Облачно"
+    code == 45 || code == 48 -> "Туман"
+    (code in 71..77) || code == 85 || code == 86 -> "Снег"
+    code >= 95 -> "Гроза"
+    (code in 51..67) || (code in 80..82) -> "Дождь"
+    else -> "Облачно"
+}
+
+fun WeatherData.iconRes(): Int = when {
+    code == 0 -> if (day) R.drawable.ic_weather_sun else R.drawable.ic_weather_moon
+    code == 1 || code == 2 -> if (day) R.drawable.ic_weather_partly else R.drawable.ic_weather_cloud
+    code == 3 -> R.drawable.ic_weather_cloud
+    code == 45 || code == 48 -> R.drawable.ic_weather_fog
+    (code in 71..77) || code == 85 || code == 86 -> R.drawable.ic_weather_snow
+    code >= 95 -> R.drawable.ic_weather_thunder
+    (code in 51..67) || (code in 80..82) -> R.drawable.ic_weather_rain
+    else -> R.drawable.ic_weather_cloud
+}

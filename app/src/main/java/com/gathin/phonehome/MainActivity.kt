@@ -1,0 +1,76 @@
+package com.gathin.phonehome
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gathin.phonehome.data.model.SeniorScheme
+import com.gathin.phonehome.data.model.ThemeMode
+import com.gathin.phonehome.ui.LauncherRoot
+import com.gathin.phonehome.ui.LauncherViewModel
+import com.gathin.phonehome.ui.season.Season
+import com.gathin.phonehome.ui.season.palette
+import com.gathin.phonehome.ui.theme.CleanPhoneTheme
+
+class MainActivity : ComponentActivity() {
+    private val launcherViewModel: LauncherViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        setContent {
+            val settings by launcherViewModel.settings.collectAsStateWithLifecycle()
+            val senior = settings.senior
+            val effectiveMode = if (senior.enabled) {
+                when (senior.scheme) {
+                    SeniorScheme.LIGHT -> ThemeMode.LIGHT
+                    SeniorScheme.DARK -> ThemeMode.DARK
+                    SeniorScheme.SYSTEM -> ThemeMode.SYSTEM
+                }
+            } else {
+                settings.themeMode
+            }
+            val systemDark = isSystemInDarkTheme()
+            val dark = when (effectiveMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.DARK, ThemeMode.AMOLED -> true
+            }
+            val view = LocalView.current
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !dark
+                controller.isAppearanceLightNavigationBars = !dark
+                window.navigationBarColor = Color.TRANSPARENT
+            }
+            val seasonPalette = if (settings.seasonalBackdrop) {
+                palette(Season.current(Season.fromKey(settings.seasonChoice)))
+            } else {
+                null
+            }
+            CleanPhoneTheme(effectiveMode, seasonPalette?.accent) {
+                LauncherRoot(launcherViewModel)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            launcherViewModel.goHome()
+        }
+    }
+}

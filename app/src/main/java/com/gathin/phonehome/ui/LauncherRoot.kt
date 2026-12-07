@@ -1,0 +1,350 @@
+package com.gathin.phonehome.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gathin.phonehome.ui.components.AppActionsDialog
+import com.gathin.phonehome.ui.components.AppDrawer
+import com.gathin.phonehome.ui.components.FolderPickerPopup
+import com.gathin.phonehome.ui.home.HomeScreen
+import com.gathin.phonehome.ui.season.Season
+import com.gathin.phonehome.ui.season.SeasonalBackdrop
+import com.gathin.phonehome.ui.season.palette
+import com.gathin.phonehome.ui.senior.SeniorHomeScreen
+import com.gathin.phonehome.ui.senior.SeniorSettingsScreen
+import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
+import com.gathin.phonehome.ui.wallpapers.WallpaperScreen
+import com.gathin.phonehome.util.StatusBarUtils
+
+@Composable
+fun LauncherRoot(viewModel: LauncherViewModel) {
+    val homeItems by viewModel.homeItems.collectAsStateWithLifecycle()
+    val seniorApps by viewModel.seniorApps.collectAsStateWithLifecycle()
+    val seniorSettingsOpen by viewModel.seniorSettingsOpen.collectAsStateWithLifecycle()
+    val dockApps by viewModel.dockApps.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val drawerOpen by viewModel.drawerOpen.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
+    val selected by viewModel.selectedApp.collectAsStateWithLifecycle()
+    val selectedAnchor by viewModel.selectedAnchor.collectAsStateWithLifecycle()
+    val settingsOpen by viewModel.settingsOpen.collectAsStateWithLifecycle()
+    val allApps by viewModel.apps.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val wallpaper by viewModel.wallpaperBackground.collectAsStateWithLifecycle()
+    val drawerBackground by viewModel.drawerBackground.collectAsStateWithLifecycle()
+    val wallpapersOpen by viewModel.wallpapersOpen.collectAsStateWithLifecycle()
+    val wallpapers by viewModel.wallpapers.collectAsStateWithLifecycle()
+    val wallpaperLoading by viewModel.wallpaperLoading.collectAsStateWithLifecycle()
+    val wallpaperError by viewModel.wallpaperError.collectAsStateWithLifecycle()
+    val applyingWallpaper by viewModel.applyingWallpaper.collectAsStateWithLifecycle()
+    val wallpaperCategory by viewModel.wallpaperCategory.collectAsStateWithLifecycle()
+    val weather by viewModel.weather.collectAsStateWithLifecycle()
+    val reorderMode by viewModel.reorderMode.collectAsStateWithLifecycle()
+    val shortcuts by viewModel.shortcuts.collectAsStateWithLifecycle()
+    var folderPickerApp by remember { mutableStateOf<com.gathin.phonehome.data.AppInfo?>(null) }
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val columns = if (landscape) {
+        if (settings.gridColumns == 5) 8 else 7
+    } else {
+        if (settings.gridColumns in 4..5) settings.gridColumns else 4
+    }
+    val favoriteRows = if (settings.favoriteRows in 2..6) settings.favoriteRows else 2
+    val effectiveDock = if (settings.dockPackages.isEmpty()) dockApps.map { it.packageName } else settings.dockPackages
+    val season = Season.current(Season.fromKey(settings.seasonChoice))
+    val accent = if (settings.seasonalBackdrop) palette(season).accent else null
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val currentWallpaper = wallpaper
+
+    BackHandler(enabled = reorderMode) { viewModel.finishReorder() }
+    BackHandler(enabled = wallpapersOpen) { viewModel.closeWallpapers() }
+    BackHandler(enabled = seniorSettingsOpen) { viewModel.closeSeniorSettings() }
+    BackHandler(enabled = drawerOpen && !settingsOpen && !wallpapersOpen) { viewModel.closeDrawer() }
+    BackHandler(enabled = settingsOpen && !wallpapersOpen) { viewModel.closeSettings() }
+    BackHandler(
+        enabled = !drawerOpen && !settingsOpen && !wallpapersOpen && !seniorSettingsOpen
+    ) { /* Home игнорирует Back */ }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        when {
+            currentWallpaper != null -> {
+                Image(
+                    bitmap = currentWallpaper,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            MaterialTheme.colorScheme.background.copy(
+                                alpha = if (darkTheme) 0.45f else 0.72f
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawBehind {
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0.55f to Color.Transparent,
+                                        1f to Color.Black.copy(alpha = 0.35f)
+                                    ),
+                                    center = center,
+                                    radius = size.maxDimension * 0.72f
+                                )
+                            )
+                        }
+                )
+            }
+            settings.seasonalBackdrop -> {
+                SeasonalBackdrop(season = season, modifier = Modifier.fillMaxSize())
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            MaterialTheme.colorScheme.background.copy(
+                                alpha = if (darkTheme) 0.15f else 0.55f
+                            )
+                        )
+                )
+            }
+        }
+
+        when {
+            wallpapersOpen -> WallpaperScreen(
+                wallpapers = wallpapers,
+                category = wallpaperCategory,
+                columns = if (landscape) 4 else 2,
+                loading = wallpaperLoading,
+                error = wallpaperError,
+                applying = applyingWallpaper,
+                hasWallpaper = settings.wallpaperPath != null,
+                onBack = viewModel::closeWallpapers,
+                onCategory = viewModel::selectWallpaperCategory,
+                onLoadMore = { viewModel.loadWallpapers(reset = false) },
+                onRetry = { viewModel.loadWallpapers(reset = true) },
+                onApply = viewModel::applyWallpaper,
+                onClear = viewModel::clearWallpaper,
+                loadThumb = { wallpaperItem -> viewModel.wallpaperThumb(wallpaperItem) }
+            )
+            seniorSettingsOpen -> SeniorSettingsScreen(
+                config = settings.senior,
+                apps = allApps,
+                onBack = viewModel::closeSeniorSettings,
+                onEnabled = viewModel::setSeniorEnabled,
+                onSize = viewModel::setSeniorSize,
+                onScheme = viewModel::setSeniorScheme,
+                onPackages = viewModel::setSeniorPackages,
+                onContact = viewModel::setSeniorContact,
+                onClearContact = viewModel::clearSeniorContact,
+                onLockEditing = viewModel::setSeniorLockEditing,
+                onHideOtherApps = viewModel::setSeniorHideOtherApps
+            )
+            settingsOpen -> LauncherSettingsScreen(
+                settings = settings.copy(dockPackages = effectiveDock),
+                apps = allApps,
+                onBack = viewModel::closeSettings,
+                onTheme = viewModel::setThemeMode,
+                onColumns = viewModel::setGridColumns,
+                onRows = viewModel::setFavoriteRows,
+                onDock = viewModel::setDock,
+                onClearFavorites = viewModel::clearFavorites,
+                onSeasonal = viewModel::setSeasonalBackdrop,
+                onSeason = viewModel::setSeasonChoice,
+                onGlass = viewModel::setGlassEffect,
+                onWeather = viewModel::setWeatherEnabled,
+                onWeatherCity = viewModel::setWeatherCity,
+                onHideLabels = viewModel::setHideLabels,
+                onToggleHidden = viewModel::toggleHidden,
+                onExport = viewModel::exportSettings,
+                onRestore = viewModel::restoreSettings,
+                onOpenWallpapers = viewModel::openWallpapers,
+                onClearWallpaper = viewModel::clearWallpaper,
+                onOpenSeniorSettings = viewModel::openSeniorSettings
+            )
+            settings.senior.enabled -> SeniorHomeScreen(
+                config = settings.senior,
+                apps = seniorApps,
+                allApps = allApps,
+                weather = weather,
+                onLaunch = viewModel::launch,
+                onOpenSettings = viewModel::openSeniorSettings
+            )
+            else -> {
+                HomeScreen(
+                    homeItems = homeItems,
+                    dockApps = dockApps,
+                    columns = columns,
+                    rows = favoriteRows,
+                    landscape = landscape,
+                    glass = settings.glassEffect,
+                    accent = accent,
+                    weather = weather,
+                    showLabels = !settings.hideLabels,
+                    reorderMode = reorderMode,
+                    onReorder = viewModel::reorderFavorites,
+                    onDoneReorder = viewModel::finishReorder,
+                    onLaunch = viewModel::launch,
+                    onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
+                    onRemove = viewModel::toggleFavorite,
+                    allApps = allApps,
+                    onRemoveFromFolder = { folder, app -> viewModel.removeFromFolder(folder.id, app.packageName) },
+                    onDeleteFolder = { folder -> viewModel.deleteFolder(folder.id) },
+                    onRenameFolder = { folder, name -> viewModel.renameFolder(folder.id, name) },
+                    onMoveToDock = viewModel::moveToDock,
+                    onOpenDrawer = viewModel::openDrawer,
+                    onExpandNotifications = { StatusBarUtils.expandNotifications(context) },
+                    onOpenSettings = viewModel::openSettings,
+                    onOpenWallpapers = viewModel::openWallpapers,
+                    onRefresh = viewModel::refresh,
+                    onCompactHome = viewModel::compactHome,
+                    editingLocked = settings.senior.lockEditing
+                )
+                AnimatedVisibility(
+                    visible = drawerOpen,
+                    enter = slideInVertically(tween(200)) { it },
+                    exit = slideOutVertically(tween(180)) { it }
+                ) {
+                    AppDrawer(
+                        query = query,
+                        apps = filteredApps,
+                        columns = columns,
+                        background = drawerBackground,
+                        showLabels = !settings.hideLabels,
+                        onQueryChange = viewModel::setQuery,
+                        onLaunch = viewModel::launch,
+                        onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
+                        onWebSearch = viewModel::webSearch,
+                        onClose = viewModel::closeDrawer
+                    )
+                }
+            }
+        }
+    }
+
+    selected?.let { app ->
+        AppActionsDialog(
+            app = app,
+            favorite = settings.favoritePackages.contains(app.packageName),
+            canUninstall = !app.isSystem,
+            shortcuts = shortcuts,
+            onShortcut = { shortcut ->
+                viewModel.launchShortcut(app, shortcut)
+                viewModel.selectApp(null)
+            },
+            onMove = if (settings.favoritePackages.contains(app.packageName)) {
+                {
+                    viewModel.selectApp(null)
+                    viewModel.startReorder()
+                }
+            } else {
+                null
+            },
+            onCreateFolder = if (
+                settings.favoritePackages.contains(app.packageName) &&
+                folders.none { app.packageName in it.packages }
+            ) {
+                {
+                    viewModel.createFolder(app)
+                    viewModel.selectApp(null)
+                }
+            } else {
+                null
+            },
+            onAddToFolder = if (
+                folders.isNotEmpty() &&
+                folders.none { app.packageName in it.packages }
+            ) {
+                {
+                    folderPickerApp = app
+                    viewModel.selectApp(null)
+                }
+            } else {
+                null
+            },
+            onHide = {
+                viewModel.toggleHidden(app)
+                viewModel.selectApp(null)
+            },
+            onRemoveHome = if (settings.favoritePackages.contains(app.packageName)) {
+                {
+                    viewModel.toggleFavorite(app)
+                    viewModel.selectApp(null)
+                }
+            } else {
+                null
+            },
+            onAddToDock = if (
+                settings.favoritePackages.contains(app.packageName) &&
+                app.packageName !in settings.dockPackages
+            ) {
+                {
+                    viewModel.moveToDock(app)
+                    viewModel.selectApp(null)
+                }
+            } else {
+                null
+            },
+            anchor = selectedAnchor,
+            onDismiss = { viewModel.selectApp(null) },
+            onOpen = {
+                viewModel.launch(app)
+                viewModel.selectApp(null)
+            },
+            onToggleFavorite = {
+                viewModel.toggleFavorite(app)
+                viewModel.selectApp(null)
+            },
+            onInfo = {
+                viewModel.openAppInfo(app)
+                viewModel.selectApp(null)
+            },
+            onUninstall = {
+                viewModel.requestUninstall(app)
+                viewModel.selectApp(null)
+            }
+        )
+    }
+
+    folderPickerApp?.let { app ->
+        FolderPickerPopup(
+            folders = folders,
+            onPick = { folder ->
+                viewModel.addToFolder(folder.id, app)
+                folderPickerApp = null
+            },
+            onDismiss = { folderPickerApp = null }
+        )
+    }
+}

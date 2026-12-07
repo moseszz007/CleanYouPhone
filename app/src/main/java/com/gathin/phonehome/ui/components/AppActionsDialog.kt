@@ -1,0 +1,214 @@
+package com.gathin.phonehome.ui.components
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.AppShortcut
+
+@Composable
+fun AppActionsDialog(
+    app: AppInfo,
+    favorite: Boolean,
+    canUninstall: Boolean = true,
+    shortcuts: List<AppShortcut> = emptyList(),
+    onShortcut: (AppShortcut) -> Unit = {},
+    onMove: (() -> Unit)? = null,
+    onCreateFolder: (() -> Unit)? = null,
+    onAddToFolder: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
+    onRemoveHome: (() -> Unit)? = null,
+    onAddToDock: (() -> Unit)? = null,
+    anchor: Rect? = null,
+    onDismiss: () -> Unit,
+    onOpen: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onInfo: () -> Unit,
+    onUninstall: () -> Unit
+) {
+    val margin = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val positionProvider = remember(anchor, margin) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize
+            ): IntOffset {
+                val rect = anchor
+                val centerX = rect?.center?.x?.toInt() ?: (windowSize.width / 2)
+                val x = (centerX - popupContentSize.width / 2).coerceIn(
+                    margin,
+                    (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+                )
+                val below = (rect?.bottom?.toInt() ?: (windowSize.height / 2)) + margin
+                val above = (rect?.top?.toInt() ?: (windowSize.height / 2)) - popupContentSize.height - margin
+                val y = if (below + popupContentSize.height <= windowSize.height - margin) {
+                    below
+                } else {
+                    above.coerceAtLeast(margin)
+                }
+                return IntOffset(x, y)
+            }
+        }
+    }
+    Popup(
+        popupPositionProvider = positionProvider,
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = true)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(252.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .iosGlassSurface(cornerRadius = 22.dp, strong = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        bitmap = app.icon,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = app.label,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (onRemoveHome != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0x33FFFFFF))
+                                .clickable { onRemoveHome() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = "×", color = Color.White, fontSize = 18.sp)
+                        }
+                    }
+                }
+                if (shortcuts.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    shortcuts.forEach { shortcut ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onShortcut(shortcut) }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (shortcut.icon != null) {
+                                Image(
+                                    bitmap = shortcut.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                            } else {
+                                Spacer(Modifier.size(26.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = shortcut.label,
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                }
+                DialogAction("Открыть", onOpen)
+                DialogAction(if (favorite) "Убрать с главного экрана" else "Добавить на главный", onToggleFavorite)
+                if (onMove != null) {
+                    DialogAction("Переместить", onMove)
+                }
+                if (onCreateFolder != null) {
+                    DialogAction("Создать папку", onCreateFolder)
+                }
+                if (onAddToFolder != null) {
+                    DialogAction("Добавить в папку", onAddToFolder)
+                }
+                if (onAddToDock != null) {
+                    DialogAction("Переместить в док", onAddToDock)
+                }
+                if (onHide != null) {
+                    DialogAction("Скрыть приложение", onHide)
+                }
+                DialogAction("О приложении", onInfo)
+                if (canUninstall) {
+                    DialogAction("Удалить", onUninstall, color = Color(0xFFFF8A80))
+                }
+                Spacer(Modifier.height(2.dp))
+                DialogAction("Закрыть", onDismiss, color = Color(0xFFB0B7C0))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogAction(
+    text: String,
+    onClick: () -> Unit,
+    color: Color = Color.White
+) {
+    Text(
+        text = text,
+        color = color,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    )
+}

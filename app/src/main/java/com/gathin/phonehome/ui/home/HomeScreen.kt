@@ -1,0 +1,307 @@
+package com.gathin.phonehome.ui.home
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.HomeItem
+import com.gathin.phonehome.data.weather.WeatherData
+import com.gathin.phonehome.ui.components.ClockWidget
+import com.gathin.phonehome.ui.components.DockBar
+import com.gathin.phonehome.ui.components.FolderPopup
+import com.gathin.phonehome.ui.components.HomeGrid
+import com.gathin.phonehome.ui.components.HomeMenuPopup
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun HomeScreen(
+    homeItems: List<HomeItem>,
+    dockApps: List<AppInfo>,
+    columns: Int,
+    rows: Int,
+    landscape: Boolean,
+    glass: Boolean,
+    accent: Color?,
+    weather: WeatherData?,
+    showLabels: Boolean,
+    reorderMode: Boolean,
+    onReorder: (List<String>) -> Unit,
+    onDoneReorder: () -> Unit,
+    onLaunch: (AppInfo) -> Unit,
+    onLongPress: (AppInfo, Rect?) -> Unit,
+    onRemove: (AppInfo) -> Unit,
+    allApps: List<AppInfo>,
+    onRemoveFromFolder: (FolderData, AppInfo) -> Unit,
+    onDeleteFolder: (FolderData) -> Unit,
+    onRenameFolder: (FolderData, String) -> Unit,
+    onMoveToDock: (AppInfo) -> Unit,
+    onOpenDrawer: () -> Unit,
+    onExpandNotifications: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenWallpapers: () -> Unit,
+    onRefresh: () -> Unit,
+    onCompactHome: () -> Unit,
+    editingLocked: Boolean = false
+) {
+    var menuAnchor by remember { mutableStateOf<Offset?>(null) }
+    var clockOrigin by remember { mutableStateOf(Offset.Zero) }
+    var dockBounds by remember { mutableStateOf<Rect?>(null) }
+    var dockHighlight by remember { mutableStateOf(false) }
+    var openFolder by remember { mutableStateOf<FolderData?>(null) }
+    val clockMenuModifier = Modifier.pointerInput(Unit) {
+        detectTapGestures(onLongPress = { pos -> menuAnchor = clockOrigin + pos })
+    }
+    val swipeModifier = Modifier.pointerInput(Unit) {
+        var drag = 0f
+        var fired = false
+        detectVerticalDragGestures(
+            onDragStart = {
+                drag = 0f
+                fired = false
+            },
+            onDragEnd = { drag = 0f },
+            onVerticalDrag = { _, delta ->
+                drag += delta
+                if (!fired && drag < -60f) {
+                    fired = true
+                    onOpenDrawer()
+                } else if (!fired && drag > 60f) {
+                    fired = true
+                    onExpandNotifications()
+                }
+            }
+        )
+    }
+    val base = Modifier
+        .fillMaxSize()
+        .statusBarsPadding()
+        .navigationBarsPadding()
+        .padding(horizontal = 20.dp)
+
+    if (landscape) {
+        Row(modifier = base) {
+            Column(
+                modifier = Modifier
+                    .width(260.dp)
+                    .fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(12.dp))
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { clockOrigin = it.boundsInRoot().topLeft }
+                            .then(clockMenuModifier)
+                            .then(swipeModifier)
+                    ) {
+                        ClockWidget(
+                            modifier = Modifier.fillMaxWidth(),
+                            glass = glass,
+                            accent = accent,
+                            weather = weather,
+                            compact = true
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { dockBounds = it.boundsInRoot() }
+                        .then(swipeModifier)
+                ) {
+                    DockBar(
+                        apps = dockApps,
+                        onLaunch = onLaunch,
+                        onLongPress = onLongPress,
+                        modifier = Modifier.fillMaxWidth(),
+                        glass = glass,
+                        accent = accent,
+                        highlight = dockHighlight
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            ) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    val rowStep = if (showLabels) 98.dp else 78.dp
+                    val fitRows = (maxHeight / rowStep).toInt().coerceAtLeast(1)
+                    HomeGrid(
+                        items = homeItems,
+                        allApps = allApps,
+                        columns = columns,
+                        rows = fitRows,
+                        showLabels = showLabels,
+                        editingLocked = editingLocked,
+                        reorderMode = reorderMode,
+                        onLaunch = onLaunch,
+                        onLongPress = onLongPress,
+                        onRemove = onRemove,
+                        onOpenFolder = { openFolder = it },
+                        onDeleteFolder = onDeleteFolder,
+                        onReorder = onReorder,
+                        onDoneReorder = onDoneReorder,
+                        onSwipeUp = onOpenDrawer,
+                        onSwipeDown = onExpandNotifications,
+                        dockDropRect = dockBounds,
+                        onDockHover = { over -> dockHighlight = over },
+                        onDropToDock = onMoveToDock,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    } else {
+        val rowHeight = if (showLabels) 98.dp else 78.dp
+        Column(modifier = base) {
+            Spacer(Modifier.height(24.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = 12.dp)
+                    .onGloballyPositioned { clockOrigin = it.boundsInRoot().topLeft }
+                    .then(clockMenuModifier)
+                    .then(swipeModifier)
+            ) {
+                ClockWidget(
+                    modifier = Modifier.fillMaxWidth(),
+                    glass = glass,
+                    accent = accent,
+                    weather = weather
+                )
+            }
+            Spacer(Modifier.height(16.dp + rowHeight))
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                val rowStep = if (showLabels) 98.dp else 78.dp
+                val fitRows = (maxHeight / rowStep).toInt().coerceAtLeast(1)
+                HomeGrid(
+                    items = homeItems,
+                    allApps = allApps,
+                    columns = columns,
+                    rows = fitRows,
+                    showLabels = showLabels,
+                    editingLocked = editingLocked,
+                    reorderMode = reorderMode,
+                    onLaunch = onLaunch,
+                    onLongPress = onLongPress,
+                    onRemove = onRemove,
+                    onOpenFolder = { openFolder = it },
+                    onDeleteFolder = onDeleteFolder,
+                    onReorder = onReorder,
+                    onDoneReorder = onDoneReorder,
+                    onSwipeUp = onOpenDrawer,
+                    onSwipeDown = onExpandNotifications,
+                    dockDropRect = dockBounds,
+                    onDockHover = { over -> dockHighlight = over },
+                    onDropToDock = onMoveToDock,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { dockBounds = it.boundsInRoot() }
+                    .then(swipeModifier)
+            ) {
+                DockBar(
+                    apps = dockApps,
+                    onLaunch = onLaunch,
+                    onLongPress = onLongPress,
+                    modifier = Modifier.fillMaxWidth(),
+                    glass = glass,
+                    accent = accent,
+                    highlight = dockHighlight
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+    if (menuAnchor != null) {
+        HomeMenuPopup(
+            anchor = menuAnchor?.let { Rect(it, it) },
+            onSettings = {
+                menuAnchor = null
+                onOpenSettings()
+            },
+            onWallpapers = {
+                menuAnchor = null
+                onOpenWallpapers()
+            },
+            onRefresh = {
+                menuAnchor = null
+                onRefresh()
+            },
+            onCompact = {
+                menuAnchor = null
+                onCompactHome()
+            },
+            onDismiss = { menuAnchor = null }
+        )
+    }
+    openFolder?.let { folder ->
+        FolderPopup(
+            folder = folder,
+            apps = allApps.filter { it.packageName in folder.packages },
+            onLaunch = onLaunch,
+            onRemove = { app -> onRemoveFromFolder(folder, app) },
+            onDelete = {
+                onDeleteFolder(folder)
+                openFolder = null
+            },
+            onRename = { name -> onRenameFolder(folder, name) },
+            onDismiss = { openFolder = null }
+        )
+    }
+}
