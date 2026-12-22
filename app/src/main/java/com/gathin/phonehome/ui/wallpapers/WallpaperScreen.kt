@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.BrokenImage
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -46,7 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.wallpaper.Wallpaper
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
 
@@ -58,6 +62,7 @@ fun WallpaperScreen(
     loading: Boolean,
     error: String?,
     applying: Boolean,
+    hasMore: Boolean = true,
     hasWallpaper: Boolean,
     onBack: () -> Unit,
     onCategory: (WallpaperCategory) -> Unit,
@@ -68,6 +73,7 @@ fun WallpaperScreen(
     loadThumb: suspend (Wallpaper) -> ImageBitmap?
 ) {
     BackHandler(onBack = onBack)
+    var confirmApply by remember { mutableStateOf<Wallpaper?>(null) }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
@@ -83,10 +89,10 @@ fun WallpaperScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Назад")
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.wallpapers_back))
                 }
                 Text(
-                    text = "Обои",
+                    text = stringResource(R.string.wallpapers_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f)
@@ -95,7 +101,7 @@ fun WallpaperScreen(
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                 }
                 if (hasWallpaper) {
-                    TextButton(onClick = onClear) { Text("Убрать") }
+                    TextButton(onClick = onClear) { Text(stringResource(R.string.wallpapers_remove)) }
                 }
             }
             LazyRow(
@@ -106,7 +112,7 @@ fun WallpaperScreen(
                     FilterChip(
                         selected = item == category,
                         onClick = { onCategory(item) },
-                        label = { Text(item.title) }
+                        label = { Text(stringResource(item.titleRes)) }
                     )
                 }
             }
@@ -125,14 +131,14 @@ fun WallpaperScreen(
                 ) {
                     Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = onRetry) { Text("Повторить") }
+                    Button(onClick = onRetry) { Text(stringResource(R.string.wallpapers_retry)) }
                 }
 
                 wallpapers.isEmpty() -> Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Нет обоев", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.wallpapers_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 else -> LazyVerticalGrid(
@@ -152,7 +158,8 @@ fun WallpaperScreen(
                         WallpaperThumb(
                             wallpaper = wallpaper,
                             loadThumb = loadThumb,
-                            onClick = { onApply(wallpaper) }
+                            applying = applying,
+                            onClick = { confirmApply = wallpaper }
                         )
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -164,8 +171,8 @@ fun WallpaperScreen(
                         ) {
                             if (loading) {
                                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                            } else {
-                                TextButton(onClick = onLoadMore) { Text("Ещё") }
+                            } else if (hasMore) {
+                                TextButton(onClick = onLoadMore) { Text(stringResource(R.string.wallpapers_more)) }
                             }
                         }
                     }
@@ -181,17 +188,30 @@ fun WallpaperScreen(
             }
         }
     }
+    confirmApply?.let { w ->
+        AlertDialog(
+            onDismissRequest = { confirmApply = null },
+            title = { Text(stringResource(R.string.wallpapers_apply_title)) },
+            text = { Text(stringResource(R.string.wallpapers_apply_message)) },
+            confirmButton = { TextButton(onClick = { confirmApply = null; onApply(w) }) { Text(stringResource(R.string.wallpapers_apply)) } },
+            dismissButton = { TextButton(onClick = { confirmApply = null }) { Text(stringResource(R.string.wallpapers_cancel)) } }
+        )
+    }
 }
 
 @Composable
 private fun WallpaperThumb(
     wallpaper: Wallpaper,
     loadThumb: suspend (Wallpaper) -> ImageBitmap?,
+    applying: Boolean,
     onClick: () -> Unit
 ) {
     var thumb by remember(wallpaper.id) { mutableStateOf<ImageBitmap?>(null) }
+    var failed by remember(wallpaper.id) { mutableStateOf(false) }
     LaunchedEffect(wallpaper.id) {
-        thumb = loadThumb(wallpaper)
+        val result = runCatching { loadThumb(wallpaper) }.getOrNull()
+        thumb = result
+        failed = result == null
     }
     Box(
         modifier = Modifier
@@ -199,7 +219,7 @@ private fun WallpaperThumb(
             .aspectRatio(0.62f)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick),
+            .clickable(enabled = !applying, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         val bitmap = thumb
@@ -209,6 +229,13 @@ private fun WallpaperThumb(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
+            )
+        } else if (failed) {
+            Icon(
+                Icons.Outlined.BrokenImage,
+                contentDescription = stringResource(R.string.wallpapers_thumb_error),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
             )
         } else {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

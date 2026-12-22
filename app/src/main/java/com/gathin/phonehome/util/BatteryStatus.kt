@@ -11,25 +11,33 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 
-data class BatteryInfo(val level: Int, val charging: Boolean)
+data class BatteryInfo(val level: Int, val charging: Boolean, val known: Boolean, val full: Boolean)
 
-fun Context.batteryInfo(): BatteryInfo {
-    val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-    val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-    val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-    val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-    val percent = if (level >= 0 && scale > 0) level * 100 / scale else 0
-    val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-    return BatteryInfo(percent, charging)
+fun batteryFromIntent(intent: Intent?): BatteryInfo {
+    if (intent == null) return BatteryInfo(0, false, known = false, full = false)
+    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+    val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+    val known = level >= 0 && scale > 0
+    val percent = if (known) level * 100 / scale else 0
+    return BatteryInfo(
+        percent,
+        status == BatteryManager.BATTERY_STATUS_CHARGING,
+        known,
+        status == BatteryManager.BATTERY_STATUS_FULL
+    )
 }
+
+fun Context.batteryInfo(): BatteryInfo =
+    batteryFromIntent(registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)))
 
 fun Context.batteryFlow(): Flow<BatteryInfo> = callbackFlow {
     val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            trySend(context?.batteryInfo() ?: BatteryInfo(0, false))
+            trySend(batteryFromIntent(intent))
         }
     }
-    ContextCompat.registerReceiver(this@batteryFlow, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_EXPORTED)
+    ContextCompat.registerReceiver(this@batteryFlow, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
     trySend(batteryInfo())
     awaitClose {
         try {

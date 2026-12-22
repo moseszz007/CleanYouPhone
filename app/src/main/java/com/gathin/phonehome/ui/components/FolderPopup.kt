@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -34,11 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 
@@ -53,7 +57,8 @@ fun FolderPopup(
     onRename: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var renaming by remember { mutableStateOf(false) }
+    var renaming by remember(folder.id) { mutableStateOf(false) }
+    var confirmDelete by remember(folder.id) { mutableStateOf(false) }
     var draft by remember(folder.id) { mutableStateOf(folder.name) }
 
     Dialog(
@@ -62,7 +67,8 @@ fun FolderPopup(
     ) {
         Box(
             modifier = Modifier
-                .width(330.dp)
+                .widthIn(max = 330.dp)
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
                 .iosGlassSurface(cornerRadius = 26.dp, strong = true)
                 .padding(18.dp)
@@ -82,18 +88,18 @@ fun FolderPopup(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "${apps.size}",
+                        text = pluralStringResource(R.plurals.folder_apps_count, apps.size, apps.size),
                         color = Color(0xFFB0B7C0),
                         style = MaterialTheme.typography.labelMedium
                     )
                     TextButton(onClick = onDismiss) {
-                        Text("Закрыть", color = Color(0xFFB0B7C0))
+                        Text(stringResource(R.string.dialog_close), color = Color(0xFFB0B7C0))
                     }
                 }
                 Spacer(Modifier.height(12.dp))
                 if (apps.isEmpty()) {
                     Text(
-                        text = "Папка пуста",
+                        text = stringResource(R.string.folder_empty),
                         color = Color(0xFFB0B7C0),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(vertical = 24.dp)
@@ -125,11 +131,11 @@ fun FolderPopup(
                         draft = folder.name
                         renaming = true
                     }) {
-                        Text(text = "Переименовать", color = Color(0xFFB0B7C0), fontSize = 13.sp)
+                        Text(text = stringResource(R.string.folder_rename), color = Color(0xFFB0B7C0), fontSize = 13.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onDelete) {
-                        Text(text = "Удалить папку", color = Color(0xFFFF8A80), fontSize = 13.sp)
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Text(text = stringResource(R.string.folder_delete), color = Color(0xFFFF8A80), fontSize = 13.sp)
                     }
                 }
             }
@@ -139,28 +145,41 @@ fun FolderPopup(
     if (renaming) {
         AlertDialog(
             onDismissRequest = { renaming = false },
-            title = { Text("Имя папки") },
+            title = { Text(stringResource(R.string.folder_name_title)) },
             text = {
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it.take(24) },
                     singleLine = true,
-                    label = { Text("Название") }
+                    label = { Text(stringResource(R.string.folder_name_label)) }
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    onRename(draft)
-                    renaming = false
-                }) {
-                    Text("Сохранить")
+                TextButton(
+                    onClick = {
+                        onRename(draft.trim())
+                        renaming = false
+                    },
+                    enabled = draft.trim().isNotEmpty()
+                ) {
+                    Text(stringResource(R.string.settings_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { renaming = false }) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.settings_cancel))
                 }
             }
+        )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.folder_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.folder_delete_confirm_message, folder.name)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.folder_delete_action)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.settings_cancel)) } }
         )
     }
 }
@@ -181,7 +200,7 @@ private fun FolderAppCell(
     ) {
         Image(
             bitmap = app.icon,
-            contentDescription = app.label,
+            contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size(46.dp)

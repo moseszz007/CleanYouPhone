@@ -22,13 +22,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gathin.phonehome.data.weather.WeatherData
+import com.gathin.phonehome.data.weather.conditionRes
 import com.gathin.phonehome.data.weather.iconRes
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -52,6 +55,15 @@ fun ClockWidget(
             delay(millisToNextMinute.coerceAtLeast(500L))
         }
     }
+    val context = LocalContext.current
+    val is24 = android.text.format.DateFormat.is24HourFormat(context)
+    val locale = Locale.getDefault()
+    val timeFormatter = remember(is24, locale) {
+        DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm a", locale)
+    }
+    val dateFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern("EEE, d MMMM", locale)
+    }
     val plate = if (glass) {
         Modifier
             .clip(RoundedCornerShape(24.dp))
@@ -66,7 +78,7 @@ fun ClockWidget(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())),
+                text = now.format(timeFormatter),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontSize = if (compact) 40.sp else 52.sp,
                     lineHeight = if (compact) 44.sp else 56.sp
@@ -86,7 +98,7 @@ fun ClockWidget(
                 ) {
                     Image(
                         painter = painterResource(weather.iconRes()),
-                        contentDescription = null,
+                        contentDescription = stringResource(weather.conditionRes()),
                         modifier = Modifier.size(if (compact) 24.dp else 30.dp)
                     )
                     Spacer(Modifier.width(6.dp))
@@ -107,7 +119,7 @@ fun ClockWidget(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = now.format(DateTimeFormatter.ofPattern("EEE, d MMMM", Locale.getDefault())),
+                text = now.format(dateFormatter),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = if (compact) 12.sp else 15.sp
                 ),

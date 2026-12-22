@@ -1,6 +1,7 @@
 package com.gathin.phonehome.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -19,7 +20,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.launcherDataStore by preferencesDataStore(name = "launcher_settings")
+private val Context.launcherDataStore by preferencesDataStore(
+    name = "launcher_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 class SettingsRepository(context: Context) {
     private val appContext = context.applicationContext
@@ -95,11 +99,11 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun setGridColumns(columns: Int) {
-        appContext.launcherDataStore.edit { it[Keys.columns] = columns }
+        appContext.launcherDataStore.edit { it[Keys.columns] = columns.coerceIn(0, 8) }
     }
 
     suspend fun setFavoriteRows(rows: Int) {
-        appContext.launcherDataStore.edit { it[Keys.rows] = rows }
+        appContext.launcherDataStore.edit { it[Keys.rows] = rows.coerceIn(2, 6) }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -135,7 +139,9 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun setWeatherCity(city: String) {
-        appContext.launcherDataStore.edit { it[Keys.weatherCity] = city.trim() }
+        val value = city.trim().take(64)
+        if (value.isEmpty()) return
+        appContext.launcherDataStore.edit { it[Keys.weatherCity] = value }
     }
 
     suspend fun setHideLabels(enabled: Boolean) {
@@ -168,53 +174,62 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    suspend fun applyRestore(settings: LauncherSettings) {
+    suspend fun applyRestore(payload: BackupPayload) {
         appContext.launcherDataStore.edit { prefs ->
-            prefs[Keys.favorites] = settings.favoritePackages
-            prefs[Keys.favoriteOrder] = settings.favoriteOrder.joinToString(",")
-            prefs[Keys.columns] = settings.gridColumns
-            prefs[Keys.rows] = settings.favoriteRows
-            prefs[Keys.theme] = settings.themeMode.name
-            prefs[Keys.dock] = settings.dockPackages.joinToString(",")
-            prefs[Keys.favoritesInitialized] = true
-            prefs[Keys.seasonal] = settings.seasonalBackdrop
-            prefs[Keys.season] = settings.seasonChoice
-            prefs[Keys.glass] = settings.glassEffect
-            prefs[Keys.weatherEnabled] = settings.weatherEnabled
-            prefs[Keys.weatherCity] = settings.weatherCity
-            prefs[Keys.hideLabels] = settings.hideLabels
-            prefs[Keys.hiddenPackages] = settings.hiddenPackages
-            prefs[Keys.wallpaperCategory] = settings.wallpaperCategory
-            prefs[Keys.senior] = seniorToJson(settings.senior)
+            payload.favoritePackages?.let { prefs[Keys.favorites] = it }
+            payload.favoriteOrder?.let { prefs[Keys.favoriteOrder] = it.joinToString(",") }
+            payload.gridColumns?.let { prefs[Keys.columns] = it }
+            payload.favoriteRows?.let { prefs[Keys.rows] = it }
+            payload.themeMode?.let { prefs[Keys.theme] = it.name }
+            payload.dockPackages?.let { prefs[Keys.dock] = it.joinToString(",") }
+            if (payload.favoritePackages != null || payload.favoriteOrder != null) {
+                prefs[Keys.favoritesInitialized] = true
+            }
+            payload.seasonalBackdrop?.let { prefs[Keys.seasonal] = it }
+            payload.seasonChoice?.let { prefs[Keys.season] = it }
+            payload.glassEffect?.let { prefs[Keys.glass] = it }
+            payload.weatherEnabled?.let { prefs[Keys.weatherEnabled] = it }
+            payload.weatherCity?.let { prefs[Keys.weatherCity] = it }
+            payload.hideLabels?.let { prefs[Keys.hideLabels] = it }
+            payload.hiddenPackages?.let { prefs[Keys.hiddenPackages] = it }
+            payload.folders?.let { prefs[Keys.folders] = foldersToJson(it) }
+            if (payload.wallpaperPathPresent) {
+                val path = payload.wallpaperPath
+                if (path == null) prefs.remove(Keys.wallpaperPath) else prefs[Keys.wallpaperPath] = path
+            }
+            payload.wallpaperCategory?.let { prefs[Keys.wallpaperCategory] = it }
+            payload.senior?.let { prefs[Keys.senior] = seniorToJson(it) }
         }
     }
 
     private fun parseFolders(raw: String?): List<FolderData> {
         if (raw.isNullOrBlank()) return emptyList()
-        return runCatching {
-            val array = org.json.JSONArray(raw)
-            buildList {
-                for (i in 0 until array.length()) {
-                    val item = array.getJSONObject(i)
-                    val packages = item.optJSONArray("packages")
-                    val list = buildList {
-                        if (packages != null) {
-                            for (j in 0 until packages.length()) {
-                                val pkg = packages.optString(j)
-                                if (pkg.isNotBlank()) add(pkg)
-                            }
+        val array = runCatching { org.json.JSONArray(raw) }.getOrNull() ?: return emptyList()
+        val seen = mutableSetOf<String>()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optString("id")
+                if (id.isBlank() || id.contains(',') || id.contains(':')) continue
+                if (!seen.add(id)) continue
+                val packages = item.optJSONArray("packages")
+                val list = buildList {
+                    if (packages != null) {
+                        for (j in 0 until packages.length()) {
+                            val pkg = packages.optString(j)
+                            if (pkg.isNotBlank() && pkg != "null") add(pkg)
                         }
                     }
-                    add(
-                        FolderData(
-                            id = item.optString("id"),
-                            name = item.optString("name", "Папка"),
-                            packages = list
-                        )
-                    )
                 }
+                add(
+                    FolderData(
+                        id = id,
+                        name = item.optString("name", "Папка"),
+                        packages = list
+                    )
+                )
             }
-        }.getOrDefault(emptyList())
+        }
     }
 
     private fun foldersToJson(folders: List<FolderData>): String {
@@ -238,7 +253,7 @@ class SettingsRepository(context: Context) {
                 if (packagesJson != null) {
                     for (i in 0 until packagesJson.length()) {
                         val pkg = packagesJson.optString(i)
-                        if (pkg.isNotBlank()) add(pkg)
+                        if (pkg.isNotBlank() && pkg != "null") add(pkg)
                     }
                 }
             }
@@ -251,8 +266,8 @@ class SettingsRepository(context: Context) {
                     SeniorScheme.valueOf(json.optString("scheme", SeniorScheme.SYSTEM.name))
                 }.getOrDefault(SeniorScheme.SYSTEM),
                 packages = packages,
-                contactName = json.optString("contactName").takeIf { it.isNotBlank() },
-                contactNumber = json.optString("contactNumber").takeIf { it.isNotBlank() },
+                contactName = json.optString("contactName").takeIf { it.isNotBlank() && it != "null" },
+                contactNumber = json.optString("contactNumber").takeIf { it.isNotBlank() && it != "null" },
                 lockEditing = json.optBoolean("lockEditing", false),
                 hideOtherApps = json.optBoolean("hideOtherApps", false)
             )

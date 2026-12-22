@@ -1,9 +1,34 @@
 package com.gathin.phonehome.data
 
+import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.LauncherSettings
+import com.gathin.phonehome.data.model.SeniorModeConfig
+import com.gathin.phonehome.data.model.SeniorScheme
+import com.gathin.phonehome.data.model.SeniorSize
 import com.gathin.phonehome.data.model.ThemeMode
 import org.json.JSONArray
 import org.json.JSONObject
+
+data class BackupPayload(
+    val favoritePackages: Set<String>? = null,
+    val favoriteOrder: List<String>? = null,
+    val dockPackages: List<String>? = null,
+    val gridColumns: Int? = null,
+    val favoriteRows: Int? = null,
+    val themeMode: ThemeMode? = null,
+    val seasonalBackdrop: Boolean? = null,
+    val seasonChoice: String? = null,
+    val glassEffect: Boolean? = null,
+    val weatherEnabled: Boolean? = null,
+    val weatherCity: String? = null,
+    val hideLabels: Boolean? = null,
+    val hiddenPackages: Set<String>? = null,
+    val folders: List<FolderData>? = null,
+    val wallpaperPath: String? = null,
+    val wallpaperPathPresent: Boolean = false,
+    val wallpaperCategory: String? = null,
+    val senior: SeniorModeConfig? = null
+)
 
 object SettingsBackup {
     fun toJson(settings: LauncherSettings): String {
@@ -23,31 +48,145 @@ object SettingsBackup {
         root.put("hideLabels", settings.hideLabels)
         root.put("hidden", JSONArray(settings.hiddenPackages.toList()))
         root.put("wallpaperCategory", settings.wallpaperCategory)
+        root.put("folders", foldersToJson(settings.folders))
+        root.put("wallpaperPath", settings.wallpaperPath ?: JSONObject.NULL)
+        root.put("senior", seniorToJson(settings.senior))
         return root.toString(2)
     }
 
-    fun fromJson(text: String): LauncherSettings? = runCatching {
+    fun fromJson(text: String): BackupPayload? = runCatching {
         val root = JSONObject(text)
         if (root.optInt("version", 0) < 1) return@runCatching null
-        LauncherSettings(
-            favoritePackages = root.optJSONArray("favorites").toStringList().toSet(),
-            favoriteOrder = root.optJSONArray("favoriteOrder").toStringList(),
-            dockPackages = root.optJSONArray("dock").toStringList(),
-            gridColumns = root.optInt("gridColumns", 0),
-            favoriteRows = root.optInt("favoriteRows", 2),
-            themeMode = runCatching {
-                ThemeMode.valueOf(root.optString("themeMode", ThemeMode.DARK.name))
-            }.getOrDefault(ThemeMode.DARK),
-            seasonalBackdrop = root.optBoolean("seasonalBackdrop", false),
-            seasonChoice = root.optString("seasonChoice", "auto"),
-            glassEffect = root.optBoolean("glassEffect", true),
-            weatherEnabled = root.optBoolean("weatherEnabled", true),
-            weatherCity = root.optString("weatherCity", "Пенза"),
-            hideLabels = root.optBoolean("hideLabels", false),
-            hiddenPackages = root.optJSONArray("hidden").toStringList().toSet(),
-            wallpaperCategory = root.optString("wallpaperCategory", "nature")
+        val wallpaperPresent = root.has("wallpaperPath")
+        BackupPayload(
+            favoritePackages = if (root.has("favorites")) {
+                root.optJSONArray("favorites").toStringList().toSet()
+            } else null,
+            favoriteOrder = if (root.has("favoriteOrder")) {
+                root.optJSONArray("favoriteOrder").toStringList()
+            } else null,
+            dockPackages = if (root.has("dock")) {
+                root.optJSONArray("dock").toStringList()
+            } else null,
+            gridColumns = if (root.has("gridColumns")) {
+                root.optInt("gridColumns").takeIf { it in 0..8 }
+            } else null,
+            favoriteRows = if (root.has("favoriteRows")) {
+                root.optInt("favoriteRows").coerceIn(2, 6)
+            } else null,
+            themeMode = if (root.has("themeMode")) {
+                runCatching { ThemeMode.valueOf(root.optString("themeMode")) }.getOrNull()
+            } else null,
+            seasonalBackdrop = if (root.has("seasonalBackdrop")) {
+                root.optBoolean("seasonalBackdrop", false)
+            } else null,
+            seasonChoice = if (root.has("seasonChoice")) root.optString("seasonChoice") else null,
+            glassEffect = if (root.has("glassEffect")) {
+                root.optBoolean("glassEffect", true)
+            } else null,
+            weatherEnabled = if (root.has("weatherEnabled")) {
+                root.optBoolean("weatherEnabled", true)
+            } else null,
+            weatherCity = if (root.has("weatherCity")) {
+                root.optString("weatherCity").trim().take(64).takeIf { it.isNotEmpty() }
+            } else null,
+            hideLabels = if (root.has("hideLabels")) root.optBoolean("hideLabels", false) else null,
+            hiddenPackages = if (root.has("hidden")) {
+                root.optJSONArray("hidden").toStringList().toSet()
+            } else null,
+            folders = if (root.has("folders")) parseFolders(root.optJSONArray("folders")) else null,
+            wallpaperPathPresent = wallpaperPresent,
+            wallpaperPath = if (wallpaperPresent && !root.isNull("wallpaperPath")) {
+                root.optString("wallpaperPath")
+            } else null,
+            wallpaperCategory = if (root.has("wallpaperCategory")) {
+                root.optString("wallpaperCategory")
+            } else null,
+            senior = if (root.has("senior")) {
+                root.optJSONObject("senior")?.let { parseSenior(it) }
+            } else null
         )
     }.getOrNull()
+
+    private fun parseFolders(array: JSONArray?): List<FolderData> {
+        if (array == null) return emptyList()
+        val seen = mutableSetOf<String>()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optString("id")
+                if (id.isBlank() || id.contains(',') || id.contains(':')) continue
+                if (!seen.add(id)) continue
+                val packagesJson = item.optJSONArray("packages")
+                val packages = buildList {
+                    if (packagesJson != null) {
+                        for (j in 0 until packagesJson.length()) {
+                            val pkg = packagesJson.optString(j)
+                            if (pkg.isNotBlank() && pkg != "null") add(pkg)
+                        }
+                    }
+                }
+                add(
+                    FolderData(
+                        id = id,
+                        name = item.optString("name", "Папка"),
+                        packages = packages
+                    )
+                )
+            }
+        }
+    }
+
+    private fun foldersToJson(folders: List<FolderData>): JSONArray {
+        val array = JSONArray()
+        folders.forEach { folder ->
+            val item = JSONObject()
+            item.put("id", folder.id)
+            item.put("name", folder.name)
+            item.put("packages", JSONArray(folder.packages))
+            array.put(item)
+        }
+        return array
+    }
+
+    private fun parseSenior(json: JSONObject): SeniorModeConfig {
+        val packagesJson = json.optJSONArray("packages")
+        val packages = buildList {
+            if (packagesJson != null) {
+                for (i in 0 until packagesJson.length()) {
+                    val pkg = packagesJson.optString(i)
+                    if (pkg.isNotBlank() && pkg != "null") add(pkg)
+                }
+            }
+        }
+        return SeniorModeConfig(
+            enabled = json.optBoolean("enabled", false),
+            size = runCatching {
+                SeniorSize.valueOf(json.optString("size", SeniorSize.LARGE.name))
+            }.getOrDefault(SeniorSize.LARGE),
+            scheme = runCatching {
+                SeniorScheme.valueOf(json.optString("scheme", SeniorScheme.SYSTEM.name))
+            }.getOrDefault(SeniorScheme.SYSTEM),
+            packages = packages,
+            contactName = json.optString("contactName").takeIf { it.isNotBlank() && it != "null" },
+            contactNumber = json.optString("contactNumber").takeIf { it.isNotBlank() && it != "null" },
+            lockEditing = json.optBoolean("lockEditing", false),
+            hideOtherApps = json.optBoolean("hideOtherApps", false)
+        )
+    }
+
+    private fun seniorToJson(config: SeniorModeConfig): JSONObject {
+        val json = JSONObject()
+        json.put("enabled", config.enabled)
+        json.put("size", config.size.name)
+        json.put("scheme", config.scheme.name)
+        json.put("packages", JSONArray(config.packages))
+        json.put("contactName", config.contactName ?: "")
+        json.put("contactNumber", config.contactNumber ?: "")
+        json.put("lockEditing", config.lockEditing)
+        json.put("hideOtherApps", config.hideOtherApps)
+        return json
+    }
 
     private fun JSONArray?.toStringList(): List<String> {
         if (this == null) return emptyList()

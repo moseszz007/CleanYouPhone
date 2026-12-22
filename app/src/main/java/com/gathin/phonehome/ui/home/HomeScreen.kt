@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +40,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.data.AppInfo
@@ -56,7 +59,6 @@ fun HomeScreen(
     homeItems: List<HomeItem>,
     dockApps: List<AppInfo>,
     columns: Int,
-    rows: Int,
     landscape: Boolean,
     glass: Boolean,
     accent: Color?,
@@ -79,17 +81,33 @@ fun HomeScreen(
     onOpenWallpapers: () -> Unit,
     onRefresh: () -> Unit,
     onCompactHome: () -> Unit,
-    editingLocked: Boolean = false
+    editingLocked: Boolean = false,
+    homeEpoch: Int = 0
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
     var dockBounds by remember { mutableStateOf<Rect?>(null) }
     var dockHighlight by remember { mutableStateOf(false) }
-    var openFolder by remember { mutableStateOf<FolderData?>(null) }
+    var openFolderId by remember { mutableStateOf<String?>(null) }
+    val openFolder = openFolderId?.let { id ->
+        homeItems.filterIsInstance<HomeItem.Folder>().firstOrNull { it.folder.id == id }?.folder
+    }
+    LaunchedEffect(openFolderId, homeItems) {
+        if (openFolderId != null && homeItems.filterIsInstance<HomeItem.Folder>().none { it.folder.id == openFolderId }) {
+            openFolderId = null
+        }
+    }
+    LaunchedEffect(homeEpoch) {
+        menuAnchor = null
+        openFolderId = null
+    }
     val clockMenuModifier = Modifier.pointerInput(Unit) {
         detectTapGestures(onLongPress = { pos -> menuAnchor = clockOrigin + pos })
     }
-    val swipeModifier = Modifier.pointerInput(Unit) {
+    val openDrawerNow by rememberUpdatedState(onOpenDrawer)
+    val expandNotificationsNow by rememberUpdatedState(onExpandNotifications)
+    val swipeThresholdPx = with(LocalDensity.current) { 24.dp.toPx() }
+    val swipeModifier = Modifier.pointerInput(swipeThresholdPx) {
         var drag = 0f
         var fired = false
         detectVerticalDragGestures(
@@ -100,12 +118,12 @@ fun HomeScreen(
             onDragEnd = { drag = 0f },
             onVerticalDrag = { _, delta ->
                 drag += delta
-                if (!fired && drag < -60f) {
+                if (!fired && drag < -swipeThresholdPx) {
                     fired = true
-                    onOpenDrawer()
-                } else if (!fired && drag > 60f) {
+                    openDrawerNow()
+                } else if (!fired && drag > swipeThresholdPx) {
                     fired = true
-                    onExpandNotifications()
+                    expandNotificationsNow()
                 }
             }
         )
@@ -185,7 +203,7 @@ fun HomeScreen(
                         onLaunch = onLaunch,
                         onLongPress = onLongPress,
                         onRemove = onRemove,
-                        onOpenFolder = { openFolder = it },
+                        onOpenFolder = { openFolderId = it.id },
                         onDeleteFolder = onDeleteFolder,
                         onReorder = onReorder,
                         onDoneReorder = onDoneReorder,
@@ -237,7 +255,7 @@ fun HomeScreen(
                     onLaunch = onLaunch,
                     onLongPress = onLongPress,
                     onRemove = onRemove,
-                    onOpenFolder = { openFolder = it },
+                    onOpenFolder = { openFolderId = it.id },
                     onDeleteFolder = onDeleteFolder,
                     onReorder = onReorder,
                     onDoneReorder = onDoneReorder,
@@ -298,10 +316,10 @@ fun HomeScreen(
             onRemove = { app -> onRemoveFromFolder(folder, app) },
             onDelete = {
                 onDeleteFolder(folder)
-                openFolder = null
+                openFolderId = null
             },
             onRename = { name -> onRenameFolder(folder, name) },
-            onDismiss = { openFolder = null }
+            onDismiss = { openFolderId = null }
         )
     }
 }

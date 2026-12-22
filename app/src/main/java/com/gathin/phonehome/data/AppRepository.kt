@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,7 +31,9 @@ import java.util.Locale
 class AppRepository(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val iconCache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+    private val iconCache = object : android.util.LruCache<String, ImageBitmap>(32 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+    }
     private val _apps = MutableStateFlow<List<AppInfo>>(emptyList())
     val apps: StateFlow<List<AppInfo>> = _apps.asStateFlow()
     private var refreshJob: Job? = null
@@ -38,7 +41,10 @@ class AppRepository(context: Context) {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val pkg = intent?.data?.schemeSpecificPart
-            if (!pkg.isNullOrBlank()) iconCache.remove(pkg)
+            if (intent?.getBooleanExtra(Intent.EXTRA_REPLACING, false) == true) return
+            if (!pkg.isNullOrBlank()) {
+                iconCache.snapshot().keys.filter { it.startsWith("$pkg/") }.forEach { iconCache.remove(it) }
+            }
             refresh()
         }
     }
@@ -51,7 +57,7 @@ class AppRepository(context: Context) {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         }
-        ContextCompat.registerReceiver(appContext, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(appContext, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         refresh(immediate = true)
     }
 
@@ -60,7 +66,9 @@ class AppRepository(context: Context) {
         refreshJob = scope.launch {
             if (!immediate) delay(250)
             val loaded = withContext(Dispatchers.IO) { loadApps() }
-            _apps.value = loaded
+            if (loaded.isNotEmpty() || _apps.value.isEmpty()) {
+                _apps.value = loaded
+            }
         }
     }
 
@@ -70,11 +78,12 @@ class AppRepository(context: Context) {
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val resolved = try {
                 pm.queryIntentActivities(intent, 0)
-            } catch (e: Throwable) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 Log.e("AppRepository", "queryIntentActivities failed", e)
                 emptyList()
             }
-            Log.d("AppRepository", "resolved=" + resolved.size)
             val result = ArrayList<AppInfo>(resolved.size)
             for (info in resolved) {
                 val activity = info.activityInfo ?: continue
@@ -83,37 +92,40 @@ class AppRepository(context: Context) {
                 val label = info.loadLabel(pm).toString()
                 val appInfo = activity.applicationInfo
                 val system = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                result.add(AppInfo(pkg, activity.name, label, icon(pm, info, pkg), system))
+                result.add(AppInfo(pkg, activity.name, label, icon(pm, info, "$pkg/${activity.name}"), system))
             }
             val collator = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
             result.sortWith { a, b -> collator.compare(a.label, b.label) }
             result
-        } catch (e: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             Log.e("AppRepository", "load failed", e)
             emptyList()
         }
     }
 
-    private fun icon(pm: PackageManager, info: android.content.pm.ResolveInfo, pkg: String): ImageBitmap {
-        iconCache[pkg]?.let { return it }
+    private fun icon(pm: PackageManager, info: android.content.pm.ResolveInfo, key: String): ImageBitmap {
+        iconCache.get(key)?.let { return it }
         val bitmap = try {
             val drawable = info.loadIcon(pm)
             drawable.toBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap()
-        } catch (e: Throwable) {
-            Log.e("AppRepository", "icon failed for $pkg", e)
+        } catch (e: Exception) {
+            Log.e("AppRepository", "icon failed for $key", e)
             val bmp = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
-            val color = (0xFF000000.toInt() or (pkg.hashCode() and 0x00FFFFFF))
+            val color = (0xFF000000.toInt() or (key.hashCode() and 0x00FFFFFF))
             canvas.drawColor(color)
             bmp.asImageBitmap()
         }
-        iconCache[pkg] = bitmap
+        iconCache.put(key, bitmap)
         return bitmap
     }
 
     fun close() {
         refreshJob?.cancel()
         scope.cancel()
+        iconCache.evictAll()
         try {
             appContext.unregisterReceiver(receiver)
         } catch (_: IllegalArgumentException) {

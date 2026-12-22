@@ -1,4 +1,203 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CleanYouPhone</string>
+
+    <!-- Launcher settings -->
+    <string name="settings_backup_saved">Настройки сохранены</string>
+    <string name="settings_backup_save_failed">Не удалось сохранить</string>
+    <string name="settings_backup_read_failed">Не удалось прочитать файл</string>
+    <string name="settings_backup_restored">Настройки восстановлены</string>
+    <string name="settings_backup_file_corrupt">Файл повреждён</string>
+    <string name="settings_back">Назад</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_section_theme">ТЕМА</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_amoled">AMOLED (чёрная)</string>
+    <string name="settings_section_grid">СЕТКА</string>
+    <string name="settings_columns_count">%1$d колонки</string>
+    <string name="settings_section_senior">РЕЖИМ ДЛЯ ПОЖИЛЫХ</string>
+    <string name="settings_senior_summary">Крупный интерфейс и защита</string>
+    <string name="settings_senior_enabled">Включён</string>
+    <string name="settings_open">Открыть</string>
+    <string name="settings_section_wallpapers">ОБОИ</string>
+    <string name="settings_wallhaven_gallery">Галерея Wallhaven</string>
+    <string name="settings_remove_wallpaper">Убрать обои</string>
+    <string name="settings_section_appearance">ОФОРМЛЕНИЕ</string>
+    <string name="settings_seasonal_backdrop">Сезонный фон</string>
+    <string name="settings_glass_effect">Эффект стекла</string>
+    <string name="settings_section_season">СЕЗОН</string>
+    <string name="settings_section_weather">ПОГОДА</string>
+    <string name="settings_show_weather">Показывать погоду</string>
+    <string name="settings_city">Город: %1$s</string>
+    <string name="settings_section_apps">ПРИЛОЖЕНИЯ</string>
+    <string name="settings_hide_labels">Скрывать подписи</string>
+    <string name="settings_hidden_apps_count">Скрытые приложения: %1$d</string>
+    <string name="settings_section_dock">ДОК</string>
+    <string name="settings_section_backup">РЕЗЕРВНАЯ КОПИЯ</string>
+    <string name="settings_save">Сохранить</string>
+    <string name="settings_restore">Восстановить</string>
+    <string name="settings_section_favorites">ИЗБРАННОЕ</string>
+    <string name="settings_favorites_hint">Удерживайте приложение в меню «Все приложения», чтобы закрепить или убрать его с главного экрана.</string>
+    <string name="settings_clear_favorites">Очистить избранное</string>
+    <string name="settings_clear_favorites_confirm">Очистить избранное?</string>
+    <string name="settings_clear_favorites_message">Все закреплённые приложения будут убраны с главного экрана.</string>
+    <string name="settings_clear">Очистить</string>
+    <string name="settings_cancel">Отмена</string>
+    <string name="settings_remove_wallpaper_confirm">Убрать обои?</string>
+    <string name="settings_remove_wallpaper_message">Фоновое изображение главного экрана будет удалено.</string>
+    <string name="settings_remove">Убрать</string>
+    <string name="settings_hidden_apps_title">Скрытые приложения</string>
+    <string name="settings_hidden_apps_description">Скрытые приложения не показываются на главном экране и в меню.</string>
+    <string name="settings_done">Готово</string>
+    <string name="settings_weather_city_title">Город для погоды</string>
+    <string name="settings_weather_city_placeholder">Например, Пенза</string>
+    <string name="settings_selected">Выбрано</string>
+    <string name="settings_dock_hint">Четыре приложения для нижней панели</string>
+    <string name="settings_choose">Выбрать</string>
+    <string name="settings_dock_pick_title">Приложение для дока</string>
+    <string name="settings_dock_remove">Убрать из дока</string>
+
+    <!-- Wallpapers -->
+    <string name="wallpapers_back">Назад</string>
+    <string name="wallpapers_title">Обои</string>
+    <string name="wallpapers_remove">Убрать</string>
+    <string name="wallpapers_retry">Повторить</string>
+    <string name="wallpapers_empty">Нет обоев</string>
+    <string name="wallpapers_more">Ещё</string>
+    <string name="wallpapers_apply_title">Применить обои?</string>
+    <string name="wallpapers_apply_message">Изображение будет скачано и установлено фоном главного экрана.</string>
+    <string name="wallpapers_apply">Применить</string>
+    <string name="wallpapers_cancel">Отмена</string>
+    <string name="wallpapers_thumb_error">Не удалось загрузить миниатюру</string>
+
+    <!-- Senior settings -->
+    <string name="senior_settings_contact_read_failed">Не удалось прочитать контакт</string>
+    <string name="senior_settings_contacts_permission_denied">Нет доступа к контактам. Введите номер вручную.</string>
+    <string name="senior_settings_back">Назад</string>
+    <string name="senior_settings_title">Режим для пожилых</string>
+    <string name="senior_settings_enable">Включить режим для пожилых</string>
+    <string name="senior_settings_section_size">Размер элементов</string>
+    <string name="senior_settings_size_large">Крупный</string>
+    <string name="senior_settings_size_extra_large">Очень крупный</string>
+    <string name="senior_settings_size_maximum">Максимальный</string>
+    <string name="senior_settings_section_scheme">Цветовая схема</string>
+    <string name="senior_settings_scheme_light">Светлая контрастная</string>
+    <string name="senior_settings_scheme_dark">Тёмная контрастная</string>
+    <string name="senior_settings_scheme_system">Как в системе</string>
+    <string name="senior_settings_section_apps">Приложения на главном</string>
+    <string name="senior_settings_apps_hint">Отметьте нужные приложения. Стрелками задайте порядок. Если ничего не выбрано, показываются приложения с обычного главного экрана.</string>
+    <string name="senior_settings_section_contact">Быстрый контакт</string>
+    <string name="senior_settings_phone_label">Номер телефона</string>
+    <string name="senior_settings_pick_contact">Выбрать из контактов</string>
+    <string name="senior_settings_invalid_number">Введите корректный номер</string>
+    <string name="senior_settings_saved">Сохранено</string>
+    <string name="senior_settings_save">Сохранить</string>
+    <string name="senior_settings_contact_with">Контакт: %1$s</string>
+    <string name="senior_settings_remove_contact">Удалить быстрый контакт</string>
+    <string name="senior_settings_section_protection">Защита</string>
+    <string name="senior_settings_lock_editing">Запретить редактирование и удаление приложений с рабочего стола</string>
+    <string name="senior_settings_hide_others">Скрывать все приложения, кроме выбранных</string>
+    <string name="senior_settings_access_hint">Вход в этот экран: удерживайте кнопку «Настройки» 3 секунды на главном экране режима для пожилых.</string>
+    <string name="senior_settings_move_up">Выше</string>
+    <string name="senior_settings_move_down">Ниже</string>
+
+    <!-- Senior home -->
+    <string name="senior_action_phone">Телефон</string>
+    <string name="senior_action_messages">Сообщения</string>
+    <string name="senior_empty_apps">Нет выбранных приложений. Откройте настройки и отметьте нужные.</string>
+    <string name="senior_call_contact">Позвонить: %1$s</string>
+    <string name="senior_all_apps">Все приложения</string>
+    <string name="senior_call_confirm_title">Позвонить?</string>
+    <string name="senior_call_confirm">Позвонить</string>
+    <string name="senior_settings_hold_hint">удерживайте 3 секунды</string>
+    <string name="senior_no_call_permission">Нет разрешения на звонок — откроется набор номера</string>
+    <string name="senior_flashlight">Фонарик</string>
+    <string name="senior_flashlight_unavailable">Фонарик недоступен на этом устройстве</string>
+    <string name="senior_flashlight_error">Не удалось переключить фонарик (камера может быть занята)</string>
+    <string name="senior_volume">Громкость</string>
+    <string name="senior_volume_error">Не удалось изменить громкость: включён режим «Не беспокоить»</string>
+
+    <!-- Dialogs and menus -->
+    <string name="dialog_close">Закрыть</string>
+    <string name="dialog_remove_from_home">Убрать с главного экрана</string>
+    <string name="dialog_add_to_home">Добавить на главный</string>
+    <string name="dialog_move">Переместить</string>
+    <string name="dialog_create_folder">Создать папку</string>
+    <string name="dialog_add_to_folder">Добавить в папку</string>
+    <string name="dialog_move_to_dock">Переместить в док</string>
+    <string name="dialog_hide_app">Скрыть приложение</string>
+    <string name="dialog_about_app">О приложении</string>
+    <string name="dialog_uninstall">Удалить</string>
+    <string name="dialog_menu_settings">Настройки лаунчера</string>
+    <string name="dialog_menu_refresh">Обновить приложения</string>
+    <string name="dialog_menu_compact">Убрать пустые ячейки</string>
+
+    <!-- Folders -->
+    <string name="folder_picker_empty">Нет папок</string>
+    <string name="folder_empty">Папка пуста</string>
+    <string name="folder_rename">Переименовать</string>
+    <string name="folder_delete">Удалить папку</string>
+    <string name="folder_name_title">Имя папки</string>
+    <string name="folder_name_label">Название</string>
+    <string name="folder_delete_confirm_title">Удалить папку?</string>
+    <string name="folder_delete_confirm_message">Папка «%1$s» будет удалена, приложения останутся на главном экране.</string>
+    <string name="folder_delete_action">Удалить</string>
+    <plurals name="folder_apps_count">
+        <item quantity="one">%1$d приложение</item>
+        <item quantity="few">%1$d приложения</item>
+        <item quantity="many">%1$d приложений</item>
+        <item quantity="other">%1$d приложений</item>
+    </plurals>
+
+    <!-- Home screen -->
+    <string name="home_empty_hint">Удерживайте приложение в меню «Все приложения», чтобы закрепить его здесь</string>
+    <string name="home_drag_hint">Перетащите значки</string>
+    <string name="home_folder_description">Папка %1$s</string>
+    <string name="home_folder_description_count">Папка %1$s, приложений: %2$d</string>
+    <string name="home_actions">Действия</string>
+    <string name="home_notifications_expand_failed">Не удалось открыть шторку уведомлений</string>
+
+    <!-- App drawer -->
+    <string name="drawer_search_placeholder">Поиск приложений</string>
+    <string name="drawer_clear_search">Очистить поиск</string>
+    <string name="drawer_web_search">Искать «%1$s» в интернете</string>
+
+    <!-- Weather -->
+    <string name="weather_clear">Ясно</string>
+    <string name="weather_partly">Переменная облачность</string>
+    <string name="weather_cloudy">Облачно</string>
+    <string name="weather_fog">Туман</string>
+    <string name="weather_rain">Дождь</string>
+    <string name="weather_snow">Снег</string>
+    <string name="weather_thunder">Гроза</string>
+
+    <!-- Wallpaper categories -->
+    <string name="wallpaper_category_nature">Природа</string>
+    <string name="wallpaper_category_city">Город</string>
+    <string name="wallpaper_category_space">Космос</string>
+    <string name="wallpaper_category_abstract">Абстракция</string>
+    <string name="wallpaper_category_minimal">Минимализм</string>
+    <string name="wallpaper_category_anime">Аниме</string>
+    <string name="wallpaper_category_cars">Авто</string>
+    <string name="wallpaper_category_animals">Животные</string>
+    <string name="wallpaper_category_random">Случайные</string>
+
+    <!-- Seasons -->
+    <string name="season_auto">Авто</string>
+    <string name="season_winter">Зима</string>
+    <string name="season_spring">Весна</string>
+    <string name="season_summer">Лето</string>
+    <string name="season_autumn">Осень</string>
+    <string name="season_new_year">Новый год</string>
+    <string name="season_base">Нейтральный</string>
+
+    <!-- ViewModel messages -->
+    <string name="vm_shortcut_unavailable">Ярлык недоступен</string>
+    <string name="vm_app_unavailable">Приложение недоступно</string>
+    <string name="folder_default_name">Папка</string>
+    <string name="vm_wallpaper_load_failed">Не удалось загрузить обои</string>
+    <string name="vm_wallpaper_download_failed">Не удалось скачать обои</string>
+    <string name="vm_wallpaper_apply_failed">Не удалось применить обои</string>
 </resources>

@@ -7,15 +7,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+data class WallpaperPage(val items: List<Wallpaper>, val seed: String?, val lastPage: Int)
+
 object WallpaperApi {
     private const val BASE = "https://wallhaven.cc/api/v1/search"
-    private var randomSeed: String? = null
 
-    suspend fun search(category: WallpaperCategory, page: Int): List<Wallpaper> = withContext(Dispatchers.IO) {
+    suspend fun search(category: WallpaperCategory, page: Int, seed: String? = null): WallpaperPage = withContext(Dispatchers.IO) {
         val params = StringBuilder("purity=100&atleast=1920x1080&page=$page")
         if (category == WallpaperCategory.RANDOM) {
             params.append("&sorting=random")
-            randomSeed?.let { params.append("&seed=").append(it) }
+            seed?.let { params.append("&seed=").append(it) }
         } else {
             params.append("&sorting=toplist&topRange=1M")
             category.query?.let { params.append("&q=").append(URLEncoder.encode(it, "UTF-8")) }
@@ -31,21 +32,25 @@ object WallpaperApi {
         try {
             val code = connection.responseCode
             if (code != 200) error("Wallhaven HTTP $code")
+            if (connection.contentLengthLong > 8_000_000) error("response too large")
             val text = connection.inputStream.bufferedReader().use { it.readText() }
             val root = JSONObject(text)
-            randomSeed = root.optJSONObject("meta")?.optString("seed")?.takeIf { it.isNotBlank() && it != "null" }
+            val meta = root.optJSONObject("meta")
+            val seedResult = meta?.optString("seed")?.takeIf { it.isNotBlank() && it != "null" }
+            val lastPage = meta?.optInt("last_page", page) ?: page
             val data = root.getJSONArray("data")
-            buildList {
+            val items = buildList {
                 for (i in 0 until data.length()) {
                     val item = data.getJSONObject(i)
                     val id = item.optString("id")
                     val full = item.optString("path")
                     val thumb = item.optJSONObject("thumbs")?.optString("large")?.takeIf { it.isNotBlank() } ?: full
-                    if (id.isNotBlank() && full.isNotBlank()) {
+                    if (id.isNotBlank() && id.all { it.isLetterOrDigit() } && full.isNotBlank()) {
                         add(Wallpaper(id, thumb, full, item.optJSONArray("colors")?.optString(0)))
                     }
                 }
             }
+            WallpaperPage(items, seedResult, lastPage)
         } finally {
             connection.disconnect()
         }

@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.gathin.phonehome.data.model.ThemeMode
 
 @Composable
@@ -26,29 +27,65 @@ fun CleanPhoneTheme(mode: ThemeMode, accent: Color? = null, content: @Composable
         else -> LightSurface
     }
     val primary = accent ?: Accent
+    val amoled = mode == ThemeMode.AMOLED
+    val onPrimaryColor = if (primary.luminance() > 0.5f) Color.Black else Color.White
     val scheme = if (dark) {
         darkColorScheme(
             primary = primary,
-            onPrimary = Color.White,
+            onPrimary = onPrimaryColor,
+            primaryContainer = primary.copy(alpha = 0.28f),
+            onPrimaryContainer = OnInk,
+            secondary = primary,
+            onSecondary = onPrimaryColor,
+            secondaryContainer = if (amoled) Color(0xFF121214) else InkSurfaceHigh,
+            onSecondaryContainer = OnInk,
             background = background,
             onBackground = OnInk,
             surface = surface,
             onSurface = OnInk,
-            surfaceVariant = InkSurfaceHigh,
+            surfaceVariant = if (amoled) Color(0xFF121214) else InkSurfaceHigh,
             onSurfaceVariant = OnInkMuted,
-            outline = SepDark
+            surfaceContainerLowest = if (amoled) Color.Black else Ink,
+            surfaceContainerLow = if (amoled) Color.Black else Color(0xFF141519),
+            surfaceContainer = if (amoled) Color.Black else InkSurface,
+            surfaceContainerHigh = if (amoled) Color(0xFF0A0A0C) else Color(0xFF232326),
+            surfaceContainerHighest = if (amoled) Color(0xFF121214) else InkSurfaceHigh,
+            outline = OutlineDark,
+            outlineVariant = SepDark,
+            error = Color(0xFFFF8A80),
+            onError = Color.Black,
+            errorContainer = Color(0xFF5C1A16),
+            onErrorContainer = Color(0xFFFFDAD6),
+            scrim = Color.Black
         )
     } else {
         lightColorScheme(
             primary = primary,
-            onPrimary = Color.White,
+            onPrimary = onPrimaryColor,
+            primaryContainer = primary.copy(alpha = 0.16f),
+            onPrimaryContainer = OnLight,
+            secondary = primary,
+            onSecondary = onPrimaryColor,
+            secondaryContainer = Color(0xFFE5E5EA),
+            onSecondaryContainer = OnLight,
             background = background,
             onBackground = OnLight,
             surface = surface,
             onSurface = OnLight,
             surfaceVariant = Color(0xFFE5E5EA),
             onSurfaceVariant = OnLightMuted,
-            outline = SepLight
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color(0xFFF7F7FA),
+            surfaceContainer = LightBackground,
+            surfaceContainerHigh = Color(0xFFECECF1),
+            surfaceContainerHighest = Color(0xFFE5E5EA),
+            outline = OutlineLight,
+            outlineVariant = SepLight,
+            error = Color(0xFFB3261E),
+            onError = Color.White,
+            errorContainer = Color(0xFFF9DEDC),
+            onErrorContainer = Color(0xFF410E0B),
+            scrim = Color.Black
         )
     }
     MaterialTheme(colorScheme = scheme, typography = CleanTypography, content = content)

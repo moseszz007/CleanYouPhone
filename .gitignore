@@ -14,5 +14,6 @@ _tmp/
 *.aab
 *.keystore
 *.jks
+keystore.properties
 .DS_Store
 *.bak

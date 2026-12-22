@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -26,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.gathin.phonehome.R
 
 @Composable
 fun HomeMenuPopup(
@@ -75,11 +79,11 @@ fun HomeMenuPopup(
                 .iosGlassSurface(cornerRadius = 20.dp, strong = true)
         ) {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                MenuRow(text = "Настройки лаунчера", onClick = onSettings)
-                MenuRow(text = "Обои", onClick = onWallpapers)
-                MenuRow(text = "Обновить приложения", onClick = onRefresh)
-                MenuRow(text = "Убрать пустые ячейки", onClick = onCompact)
-                MenuRow(text = "Закрыть", onClick = onDismiss)
+                MenuRow(text = stringResource(R.string.dialog_menu_settings), onClick = onSettings)
+                MenuRow(text = stringResource(R.string.wallpapers_title), onClick = onWallpapers)
+                MenuRow(text = stringResource(R.string.dialog_menu_refresh), onClick = onRefresh)
+                MenuRow(text = stringResource(R.string.dialog_menu_compact), onClick = onCompact)
+                MenuRow(text = stringResource(R.string.dialog_close), onClick = onDismiss)
             }
         }
     }
@@ -90,7 +94,8 @@ private fun MenuRow(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = text) { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Text(

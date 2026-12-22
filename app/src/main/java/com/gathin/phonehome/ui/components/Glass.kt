@@ -27,7 +27,7 @@ fun Modifier.glassSurface(
 ): Modifier = drawWithCache {
     val radius = cornerRadius.toPx()
     val glowInset = if (showGlow && accent != null) 6.dp.toPx() else 0f
-    val rect = Rect(glowInset, glowInset, size.width - glowInset, size.height - glowInset)
+    val rect = Rect(glowInset, glowInset, (size.width - glowInset).coerceAtLeast(glowInset), (size.height - glowInset).coerceAtLeast(glowInset))
     val fill = Brush.verticalGradient(
         colors = listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.07f)),
         startY = rect.top,
@@ -92,12 +92,11 @@ fun Modifier.iosGlassSurface(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val shape = RoundedCornerShape(cornerRadius)
     val fill = when {
-        dark && strong -> Color(0xEB1C1C1E)
+        strong -> Color(0xEB1C1C1E)
         dark -> Color(0xB81C1C1E)
-        strong -> Color(0xF2FFFFFF)
         else -> Color(0xD9FFFFFF)
     }
-    val rim = if (dark) Color(0x1FFFFFFF) else Color(0x1A000000)
+    val rim = if (dark || strong) Color(0x1FFFFFFF) else Color(0x1A000000)
     var base = this.clip(shape).background(fill).border(1.dp, rim, shape)
     if (accent != null) base = base.border(1.dp, accent.copy(alpha = 0.35f), shape)
     return base

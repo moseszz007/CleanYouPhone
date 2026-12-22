@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.AppRepository
 import com.gathin.phonehome.data.AppShortcut
@@ -31,8 +32,10 @@ import com.gathin.phonehome.data.wallpaper.WallpaperStore
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.WeatherRepository
 import com.gathin.phonehome.util.PackageUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +47,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -113,31 +118,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var shortcutsJob: Job? = null
 
     private var wallpaperPage = 0
+    private var wallpaperJob: Job? = null
+    private var wallpaperSeed: String? = null
+    private val _wallpaperHasMore = MutableStateFlow(false)
+    val wallpaperHasMore: StateFlow<Boolean> = _wallpaperHasMore.asStateFlow()
+
+    private val settingsMutex = Mutex()
+    private var defaultDockCache: List<String>? = null
+    private val _homeEpoch = MutableStateFlow(0)
+    val homeEpoch: StateFlow<Int> = _homeEpoch.asStateFlow()
+    private val _folderPickerApp = MutableStateFlow<AppInfo?>(null)
+    val folderPickerApp: StateFlow<AppInfo?> = _folderPickerApp.asStateFlow()
+    private val _launchError = MutableStateFlow<String?>(null)
+    val launchError: StateFlow<String?> = _launchError.asStateFlow()
+    fun openFolderPicker(app: AppInfo) { _folderPickerApp.value = app }
+    fun closeFolderPicker() { _folderPickerApp.value = null }
+    fun clearLaunchError() { _launchError.value = null }
 
     val filteredApps: StateFlow<List<AppInfo>> = combine(apps, _query, settings) { list, q, s ->
         val visible = list.filter { it.packageName !in s.hiddenPackages }
         if (q.isBlank()) visible else visible.filter { it.label.contains(q, ignoreCase = true) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val favoriteApps: StateFlow<List<AppInfo>> = combine(apps, settings) { list, s ->
-        if (!s.favoritesInitialized) {
-            list.filter { it.packageName !in s.hiddenPackages }.take(12)
-        } else {
-            val favorites = s.favoritePackages
-            val ordered = s.favoriteOrder.mapNotNull { pkg ->
-                if (pkg in favorites && pkg !in s.hiddenPackages) {
-                    list.firstOrNull { it.packageName == pkg }
-                } else {
-                    null
-                }
-            }
-            val rest = list.filter {
-                it.packageName in favorites &&
-                    it.packageName !in s.favoriteOrder &&
-                    it.packageName !in s.hiddenPackages
-            }
-            ordered + rest
-        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val homeItems: StateFlow<List<HomeItem>> = combine(apps, settings) { list, s ->
@@ -212,10 +212,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _wallpaperCategory.value = WallpaperCategory.fromKey(current.wallpaperCategory)
         }
         viewModelScope.launch {
-            settingsRepository.settings.collect { s ->
-                _wallpaperBackground.value = s.wallpaperPath?.let { wallpaperStore.loadBackground(it) }
-                _drawerBackground.value = s.wallpaperPath?.let { wallpaperStore.loadBlurredBackground(it) }
-            }
+            settingsRepository.settings
+                .map { it.wallpaperPath }
+                .distinctUntilChanged()
+                .collect { path ->
+                    _wallpaperBackground.value = path?.let { wallpaperStore.loadBackground(it) }
+                    _drawerBackground.value = path?.let { wallpaperStore.loadBlurredBackground(it) }
+                }
         }
         viewModelScope.launch {
             settings.map { it.weatherEnabled to it.weatherCity }
@@ -225,11 +228,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         _weather.value = null
                     } else {
                         while (true) {
-                            _weather.value = weatherRepository.load(city)
+                            _weather.value = try {
+                                weatherRepository.load(city)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                _weather.value
+                            }
                             delay(30 * 60_000L)
                         }
                     }
                 }
+        }
+        viewModelScope.launch {
+            apps.collect { defaultDockCache = null }
         }
     }
 
@@ -263,7 +275,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launchShortcut(app: AppInfo, shortcut: AppShortcut) {
-        shortcutRepository.launch(app.packageName, shortcut.id)
+        if (!shortcutRepository.launch(app.packageName, shortcut.id)) {
+            _launchError.value = getApplication<Application>().getString(R.string.vm_shortcut_unavailable)
+        }
     }
 
     fun openSettings() { _settingsOpen.value = true }
@@ -276,8 +290,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun closeSeniorSettings() { _seniorSettingsOpen.value = false }
 
     private fun updateSenior(transform: (SeniorModeConfig) -> SeniorModeConfig) {
-        val updated = transform(settings.value.senior)
-        viewModelScope.launch { settingsRepository.setSeniorConfig(updated) }
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                settingsRepository.setSeniorConfig(transform(current.senior))
+            }
+        }
     }
 
     fun setSeniorEnabled(enabled: Boolean) = updateSenior { it.copy(enabled = enabled) }
@@ -309,16 +327,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _wallpapersOpen.value = false
         _seniorSettingsOpen.value = false
         _reorderMode.value = false
-        _selectedApp.value = null
+        selectApp(null)
+        _folderPickerApp.value = null
+        _homeEpoch.value++
     }
     fun openWallpapers() {
         _wallpapersOpen.value = true
         if (_wallpapers.value.isEmpty()) loadWallpapers(reset = true)
     }
-    fun closeWallpapers() { _wallpapersOpen.value = false }
+    fun closeWallpapers() { _wallpapersOpen.value = false; _wallpaperError.value = null }
     fun clearFavorites() { viewModelScope.launch { settingsRepository.clearFavorites() } }
 
-    fun startReorder() { _reorderMode.value = true }
+    fun startReorder() {
+        _drawerOpen.value = false
+        _query.value = ""
+        _reorderMode.value = true
+    }
     fun finishReorder() { _reorderMode.value = false }
 
     fun reorderFavorites(packages: List<String>) {
@@ -326,9 +350,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launch(app: AppInfo) {
-        getApplication<Application>().startActivity(
-            PackageUtils.launchIntent(app.packageName, app.activityName)
-        )
+        val context = getApplication<Application>()
+        val ok = runCatching {
+            context.startActivity(PackageUtils.launchIntent(app.packageName, app.activityName))
+        }.isSuccess
+        if (!ok) {
+            val fallback = PackageUtils.launchIntentFor(context, app.packageName)
+            val ok2 = fallback != null && runCatching { context.startActivity(fallback) }.isSuccess
+            if (!ok2) {
+                appRepository.refresh(immediate = true)
+                _launchError.value = getApplication<Application>().getString(R.string.vm_app_unavailable)
+            }
+        }
     }
 
     fun openAppInfo(app: AppInfo) {
@@ -340,109 +373,124 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleFavorite(app: AppInfo) {
-        val current = settings.value
-        val favorite = current.favoritePackages.contains(app.packageName)
-        val order = if (favorite) {
-            current.favoriteOrder - app.packageName
-        } else {
-            current.favoriteOrder + app.packageName
-        }
         viewModelScope.launch {
-            settingsRepository.setFavorite(app.packageName, !favorite)
-            settingsRepository.setFavoriteOrder(order)
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val favorite = current.favoritePackages.contains(app.packageName)
+                val order = if (favorite) current.favoriteOrder - app.packageName else current.favoriteOrder + app.packageName
+                settingsRepository.setFavorite(app.packageName, !favorite)
+                settingsRepository.setFavoriteOrder(order)
+            }
         }
     }
 
     fun createFolder(app: AppInfo) {
-        val current = settings.value
-        if (current.folders.any { app.packageName in it.packages }) return
-        val folder = FolderData(UUID.randomUUID().toString(), "Папка", listOf(app.packageName))
-        val token = FOLDER_TOKEN_PREFIX + folder.id
-        val order = if (app.packageName in current.favoriteOrder) {
-            current.favoriteOrder.map { if (it == app.packageName) token else it }
-        } else {
-            current.favoriteOrder + token
-        }
         viewModelScope.launch {
-            settingsRepository.setFolders(current.folders + folder)
-            settingsRepository.setFavorite(app.packageName, false)
-            settingsRepository.setFavoriteOrder(order)
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                if (current.folders.any { app.packageName in it.packages }) return@withLock
+                val folder = FolderData(UUID.randomUUID().toString(), getApplication<Application>().getString(R.string.folder_default_name), listOf(app.packageName))
+                val token = FOLDER_TOKEN_PREFIX + folder.id
+                val order = if (app.packageName in current.favoriteOrder) {
+                    current.favoriteOrder.map { if (it == app.packageName) token else it }
+                } else {
+                    current.favoriteOrder + token
+                }
+                settingsRepository.setFolders(current.folders + folder)
+                settingsRepository.setFavorite(app.packageName, false)
+                settingsRepository.setFavoriteOrder(order)
+            }
         }
     }
 
     fun addToFolder(folderId: String, app: AppInfo) {
-        val current = settings.value
-        if (current.folders.any { app.packageName in it.packages }) return
-        val updated = current.folders.map { folder ->
-            if (folder.id == folderId && app.packageName !in folder.packages) {
-                folder.copy(packages = folder.packages + app.packageName)
-            } else {
-                folder
-            }
-        }
         viewModelScope.launch {
-            settingsRepository.setFolders(updated)
-            settingsRepository.setFavorite(app.packageName, false)
-            settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                if (current.folders.any { app.packageName in it.packages }) return@withLock
+                val updated = current.folders.map { folder ->
+                    if (folder.id == folderId && app.packageName !in folder.packages) {
+                        folder.copy(packages = folder.packages + app.packageName)
+                    } else {
+                        folder
+                    }
+                }
+                settingsRepository.setFolders(updated)
+                settingsRepository.setFavorite(app.packageName, false)
+                settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+            }
         }
     }
 
     fun removeFromFolder(folderId: String, packageName: String) {
-        val current = settings.value
-        val updated = current.folders.mapNotNull { folder ->
-            if (folder.id != folderId) folder
-            else {
-                val packages = folder.packages - packageName
-                if (packages.isEmpty()) null else folder.copy(packages = packages)
-            }
-        }
-        val folderToken = FOLDER_TOKEN_PREFIX + folderId
-        val base = current.favoriteOrder.filterNot { it == packageName }
-        val index = base.indexOf(folderToken)
-        val order = if (index >= 0) {
-            base.toMutableList().apply { add(index + 1, packageName) }
-        } else {
-            base + packageName
-        }
         viewModelScope.launch {
-            settingsRepository.setFolders(updated)
-            settingsRepository.setFavorite(packageName, true)
-            settingsRepository.setFavoriteOrder(order)
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val updated = current.folders.mapNotNull { folder ->
+                    if (folder.id != folderId) folder
+                    else {
+                        val packages = folder.packages - packageName
+                        if (packages.isEmpty()) null else folder.copy(packages = packages)
+                    }
+                }
+                val folderRemoved = updated.none { it.id == folderId }
+                val folderToken = FOLDER_TOKEN_PREFIX + folderId
+                val base = current.favoriteOrder.filterNot { it == packageName || (folderRemoved && it == folderToken) }
+                val order = if (folderRemoved) {
+                    base + packageName
+                } else {
+                    val index = base.indexOf(folderToken)
+                    if (index >= 0) base.toMutableList().apply { add(index + 1, packageName) } else base + packageName
+                }
+                settingsRepository.setFolders(updated)
+                settingsRepository.setFavorite(packageName, true)
+                settingsRepository.setFavoriteOrder(order)
+            }
         }
     }
 
     fun deleteFolder(folderId: String) {
-        val current = settings.value
-        val folder = current.folders.firstOrNull { it.id == folderId } ?: return
-        val folderToken = FOLDER_TOKEN_PREFIX + folderId
-        val hadToken = folderToken in current.favoriteOrder
-        val expanded = current.favoriteOrder.flatMap { token ->
-            if (token == folderToken) folder.packages else listOf(token)
-        }
-        val order = if (hadToken) {
-            expanded.distinct()
-        } else {
-            (expanded + folder.packages).distinct()
-        }
         viewModelScope.launch {
-            settingsRepository.setFolders(current.folders.filterNot { it.id == folderId })
-            settingsRepository.setFavoriteOrder(order)
-            folder.packages.forEach { settingsRepository.setFavorite(it, true) }
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val folder = current.folders.firstOrNull { it.id == folderId } ?: return@withLock
+                val folderToken = FOLDER_TOKEN_PREFIX + folderId
+                val hadToken = folderToken in current.favoriteOrder
+                val expanded = current.favoriteOrder.flatMap { token ->
+                    if (token == folderToken) folder.packages else listOf(token)
+                }
+                val order = if (hadToken) {
+                    expanded.distinct()
+                } else {
+                    (expanded + folder.packages).distinct()
+                }
+                settingsRepository.setFolders(current.folders.filterNot { it.id == folderId })
+                settingsRepository.setFavoriteOrder(order)
+                folder.packages.forEach { settingsRepository.setFavorite(it, true) }
+            }
         }
     }
 
     fun renameFolder(folderId: String, name: String) {
-        val current = settings.value
-        val clean = name.trim().ifBlank { "Папка" }
-        val updated = current.folders.map { if (it.id == folderId) it.copy(name = clean) else it }
-        viewModelScope.launch { settingsRepository.setFolders(updated) }
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val clean = name.trim().ifBlank { getApplication<Application>().getString(R.string.folder_default_name) }
+                val updated = current.folders.map { if (it.id == folderId) it.copy(name = clean) else it }
+                settingsRepository.setFolders(updated)
+            }
+        }
     }
 
     fun compactHome() {
-        val current = settings.value
-        val order = current.favoriteOrder.filterNot { it.startsWith(GAP_TOKEN_PREFIX) }
-        if (order.size == current.favoriteOrder.size) return
-        viewModelScope.launch { settingsRepository.setFavoriteOrder(order) }
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val order = current.favoriteOrder.filterNot { it.startsWith(GAP_TOKEN_PREFIX) }
+                if (order.size == current.favoriteOrder.size) return@withLock
+                settingsRepository.setFavoriteOrder(order)
+            }
+        }
     }
     fun setGridColumns(columns: Int) {        viewModelScope.launch { settingsRepository.setGridColumns(columns) }
     }
@@ -461,21 +509,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun moveToDock(app: AppInfo) {
         viewModelScope.launch {
-            val current = settings.value
-            val visible = dockApps.value.map { it.packageName }
-            val dock = if (visible.isEmpty()) {
-                defaultDockPackages(getApplication())
-            } else {
-                visible
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                if (app.packageName in dock) return@withLock
+                val updated = if (dock.size < 4) dock + app.packageName else dock.dropLast(1) + app.packageName
+                settingsRepository.setDock(updated)
+                settingsRepository.setFavorite(app.packageName, false)
+                settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
             }
-            val updated = when {
-                app.packageName in dock -> dock
-                dock.size < 4 -> dock + app.packageName
-                else -> dock.dropLast(1) + app.packageName
-            }
-            settingsRepository.setDock(updated)
-            settingsRepository.setFavorite(app.packageName, false)
-            settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
         }
     }
 
@@ -504,8 +546,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleHidden(app: AppInfo) {
-        val hidden = app.packageName in settings.value.hiddenPackages
-        viewModelScope.launch { settingsRepository.setHidden(app.packageName, !hidden) }
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val hidden = app.packageName in current.hiddenPackages
+                settingsRepository.setHidden(app.packageName, !hidden)
+            }
+        }
     }
 
     fun webSearch(query: String) {
@@ -522,23 +569,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun selectWallpaperCategory(category: WallpaperCategory) {
         _wallpaperCategory.value = category
+        wallpaperSeed = null
         loadWallpapers(reset = true)
     }
 
     fun loadWallpapers(reset: Boolean) {
-        if (_wallpaperLoading.value) return
-        viewModelScope.launch {
+        wallpaperJob?.cancel()
+        wallpaperJob = viewModelScope.launch {
             _wallpaperLoading.value = true
             _wallpaperError.value = null
-            val page = if (reset) 1 else wallpaperPage + 1
-            val result = runCatching { WallpaperApi.search(_wallpaperCategory.value, page) }
-            result.onSuccess { items ->
-                _wallpapers.value = if (reset) items else _wallpapers.value + items
-                wallpaperPage = page
-            }.onFailure { error ->
-                _wallpaperError.value = error.message ?: "Не удалось загрузить обои"
+            if (reset) wallpaperSeed = null
+            try {
+                val page = if (reset) 1 else wallpaperPage + 1
+                val category = _wallpaperCategory.value
+                val result = runCatching { WallpaperApi.search(category, page, wallpaperSeed) }
+                result.onSuccess { wp ->
+                    _wallpapers.value = if (reset) wp.items else (_wallpapers.value + wp.items).distinctBy { it.id }
+                    wallpaperPage = page
+                    wallpaperSeed = wp.seed
+                    _wallpaperHasMore.value = page < wp.lastPage
+                }.onFailure { error ->
+                    if (error is CancellationException) throw error
+                    _wallpaperError.value = error.message ?: getApplication<Application>().getString(R.string.vm_wallpaper_load_failed)
+                }
+            } finally {
+                if (isActive) _wallpaperLoading.value = false
             }
-            _wallpaperLoading.value = false
         }
     }
 
@@ -547,20 +603,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun applyWallpaper(wallpaper: Wallpaper) {
         viewModelScope.launch {
             _applyingWallpaper.value = true
-            val file = wallpaperStore.apply(wallpaper)
-            if (file != null) {
-                settingsRepository.setWallpaper(file.absolutePath, _wallpaperCategory.value.key)
-                wallpaperStore.clearOld(wallpaper.id)
-            } else {
-                _wallpaperError.value = "Не удалось скачать обои"
+            try {
+                val file = wallpaperStore.apply(wallpaper)
+                if (file != null) {
+                    settingsRepository.setWallpaper(file.absolutePath, _wallpaperCategory.value.key)
+                    wallpaperStore.clearOld(wallpaper.id)
+                } else {
+                    _wallpaperError.value = getApplication<Application>().getString(R.string.vm_wallpaper_download_failed)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _wallpaperError.value = getApplication<Application>().getString(R.string.vm_wallpaper_apply_failed)
+            } finally {
+                _applyingWallpaper.value = false
             }
-            _applyingWallpaper.value = false
         }
     }
 
     fun clearWallpaper() {
         viewModelScope.launch {
-            settingsRepository.setWallpaper(null, _wallpaperCategory.value.key)
+            settingsRepository.setWallpaper(null, settings.value.wallpaperCategory)
             wallpaperStore.clearOld(null)
             _wallpaperBackground.value = null
             _drawerBackground.value = null
@@ -573,6 +636,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun defaultDockPackages(context: Context): List<String> {
+        defaultDockCache?.let { return it }
         val pm = context.packageManager
         val intents = listOf(
             Intent(Intent.ACTION_DIAL),
@@ -586,6 +650,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val pkg = resolved?.activityInfo?.packageName
             if (!pkg.isNullOrBlank() && pkg != context.packageName) result.add(pkg)
         }
+        defaultDockCache = result.toList()
         return result.toList()
     }
 }

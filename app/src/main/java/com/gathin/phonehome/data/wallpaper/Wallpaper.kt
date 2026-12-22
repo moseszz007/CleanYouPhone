@@ -1,5 +1,7 @@
 package com.gathin.phonehome.data.wallpaper
 
+import com.gathin.phonehome.R
+
 data class Wallpaper(
     val id: String,
     val thumbUrl: String,
@@ -10,18 +12,19 @@ data class Wallpaper(
 enum class WallpaperCategory(
     val key: String,
     val title: String,
+    val titleRes: Int,
     val query: String?,
     val categories: String?
 ) {
-    NATURE("nature", "Природа", "nature", null),
-    CITY("city", "Город", "city", null),
-    SPACE("space", "Космос", "space", null),
-    ABSTRACT("abstract", "Абстракция", "abstract", null),
-    MINIMAL("minimal", "Минимализм", "minimal", null),
-    ANIME("anime", "Аниме", null, "010"),
-    CARS("cars", "Авто", "car", null),
-    ANIMALS("animals", "Животные", "animal", null),
-    RANDOM("random", "Случайные", null, null);
+    NATURE("nature", "Природа", R.string.wallpaper_category_nature, "nature", null),
+    CITY("city", "Город", R.string.wallpaper_category_city, "city", null),
+    SPACE("space", "Космос", R.string.wallpaper_category_space, "space", null),
+    ABSTRACT("abstract", "Абстракция", R.string.wallpaper_category_abstract, "abstract", null),
+    MINIMAL("minimal", "Минимализм", R.string.wallpaper_category_minimal, "minimal", null),
+    ANIME("anime", "Аниме", R.string.wallpaper_category_anime, null, "010"),
+    CARS("cars", "Авто", R.string.wallpaper_category_cars, "car", null),
+    ANIMALS("animals", "Животные", R.string.wallpaper_category_animals, "animal", null),
+    RANDOM("random", "Случайные", R.string.wallpaper_category_random, null, null);
 
     companion object {
         fun fromKey(key: String): WallpaperCategory = entries.firstOrNull { it.key == key } ?: NATURE

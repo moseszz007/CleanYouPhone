@@ -55,6 +55,11 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -62,6 +67,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.HomeItem
@@ -94,7 +100,7 @@ fun HomeGrid(
 ) {
     if (items.isEmpty() && !reorderMode) {
         Text(
-            text = "Удерживайте приложение в меню «Все приложения», чтобы закрепить его здесь",
+            text = stringResource(R.string.home_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier
@@ -102,12 +108,12 @@ fun HomeGrid(
         return
     }
     var order by remember { mutableStateOf(items) }
+    var draggingKey by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(items, reorderMode) {
-        if (!reorderMode) order = items
+        if (!reorderMode && draggingKey == null) order = items
     }
     val gridState = rememberLazyGridState()
     val bounds = remember { mutableStateMapOf<String, Rect>() }
-    var draggingKey by remember { mutableStateOf<String?>(null) }
     var draggingItem by remember { mutableStateOf<HomeItem?>(null) }
     var dragTargetKey by remember { mutableStateOf<String?>(null) }
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -133,7 +139,10 @@ fun HomeGrid(
         }
     }
 
-    val swipeConnection = remember {
+    val swipeUp by rememberUpdatedState(onSwipeUp)
+    val swipeDown by rememberUpdatedState(onSwipeDown)
+    val swipeThresholdPx = with(density) { 20.dp.toPx() }
+    val swipeConnection = remember(density) {
         var accumulated = 0f
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -141,17 +150,17 @@ fun HomeGrid(
                 if (itemGestureActive || reorderNow) return Offset.Zero
                 if (available.y < 0f && !gridState.canScrollForward) {
                     accumulated += available.y
-                    if (accumulated < -60f) {
+                    if (accumulated < -swipeThresholdPx) {
                         accumulated = 0f
-                        onSwipeUp()
+                        swipeUp()
                     }
                     return Offset(0f, available.y)
                 }
                 if (available.y > 0f && !gridState.canScrollBackward) {
                     accumulated += available.y
-                    if (accumulated > 60f) {
+                    if (accumulated > swipeThresholdPx) {
                         accumulated = 0f
-                        onSwipeDown()
+                        swipeDown()
                     }
                     return Offset(0f, available.y)
                 }
@@ -201,26 +210,36 @@ fun HomeGrid(
         val colStep = if (second != null) second.left - anchor.left else anchor.width + spacing
         val rowStep = if (rowStart != null) rowStart.top - anchor.top else anchor.height + spacing
         if (colStep <= 0f || rowStep <= 0f) return null
-        val col = ((pointerRoot.x - anchor.left) / colStep).roundToInt().coerceIn(0, columns - 1)
-        val row = ((pointerRoot.y - anchor.top) / rowStep).roundToInt().coerceIn(0, rows - 1)
+        val col = ((pointerRoot.x - anchor.left) / colStep).roundToInt()
+        val row = ((pointerRoot.y - anchor.top) / rowStep).roundToInt()
+        if (col !in 0 until columns || row !in 0 until rows) return null
         return row * columns + col
     }
 
     fun moveToSlot(item: HomeItem, slot: Int?) {
         if (slot == null) return
         val from = order.indexOfFirst { it.key == item.key }
-        if (from < 0 || slot == from) return
+        if (from < 0) return
         val list = order.toMutableList()
-        list[from] = HomeItem.Gap("g" + System.nanoTime() + "_" + from)
-        while (list.size < slot) {
-            list.add(HomeItem.Gap("g" + System.nanoTime() + "_" + list.size))
-        }
-        if (slot < list.size) list[slot] = item else list.add(item)
+        list.removeAt(from)
+        val target = slot.coerceIn(0, list.size)
+        if (target == from) return
+        list.add(target, item)
         order = list
         onReorder(list.map { it.token })
     }
 
-    fun fillGap(item: HomeItem, gap: HomeItem.Gap) = commitReorder(item.key, gap.key)
+    fun fillGap(item: HomeItem, gap: HomeItem.Gap) {
+        val from = order.indexOfFirst { it.key == item.key }
+        if (from < 0) return
+        val list = order.toMutableList()
+        list.removeAt(from)
+        val idx = list.indexOfFirst { it.key == gap.key }
+        if (idx < 0) return
+        list[idx] = item
+        order = list
+        onReorder(list.map { it.token })
+    }
 
     Box(
         modifier = modifier.onGloballyPositioned {
@@ -244,12 +263,12 @@ fun HomeGrid(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Перетащите значки",
+                            text = stringResource(R.string.home_drag_hint),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(onClick = onDoneReorder) { Text("Готово") }
+                        TextButton(onClick = onDoneReorder) { Text(stringResource(R.string.settings_done)) }
                     }
                 }
             }
@@ -265,10 +284,14 @@ fun HomeGrid(
                             )
                             .onGloballyPositioned { bounds[item.key] = it.boundsInRoot() }
                     )
+                    DisposableEffect(item.key) {
+                        onDispose { bounds.remove(item.key) }
+                    }
                 } else {
                     key(item.key) {
                     DisposableEffect(item.key) {
                         onDispose {
+                            bounds.remove(item.key)
                             if (draggingKey == item.key) {
                                 draggingKey = null
                                 draggingItem = null
@@ -276,6 +299,9 @@ fun HomeGrid(
                             }
                         }
                     }
+                    val folderDescription = if (item is HomeItem.Folder) {
+                        stringResource(R.string.home_folder_description, item.folder.name)
+                    } else ""
                     val tileModifier = Modifier
                         .animateItem()
                         .onGloballyPositioned {
@@ -283,7 +309,7 @@ fun HomeGrid(
                             if (cellHeightPx == 0f) cellHeightPx = it.size.height.toFloat()
                         }
                         .then(
-                            if (reorderMode) {
+                            if (draggingKey != null && draggingKey != item.key) Modifier else if (reorderMode) {
                                 Modifier.pointerInput(item.key) {
                                     detectDragGestures(
                                         onDragStart = { _ ->
@@ -314,8 +340,8 @@ fun HomeGrid(
                                             val overDock = item is HomeItem.App &&
                                                 dockRect?.contains(lastPointerRoot) == true
                                             hoverToDock(false)
-                                            val droppedOnDelete =
-                                                deleteTargetRect?.contains(lastPointerRoot) == true
+                                            val overTile = targetAt(item.key, lastPointerRoot) != null
+                                            val droppedOnDelete = deleteTargetRect?.contains(lastPointerRoot) == true && !overTile
                                             if (overDock && item is HomeItem.App) {
                                                 val updated = order.filterNot { it.key == item.key }
                                                 order = updated
@@ -354,7 +380,7 @@ fun HomeGrid(
                                             }
                                         }
                                     }
-                                } else Modifier.pointerInput(item.key) {
+                                } else Modifier.pointerInput(item.key, editingLocked) {
                                     awaitEachGesture {
                                         val down = awaitFirstDown()
                                         itemGestureActive = true
@@ -371,7 +397,7 @@ fun HomeGrid(
                                                 }
                                                 total += change.position - change.previousPosition
                                                 if (total.getDistance() > viewConfiguration.touchSlop) {
-                                                    return@withTimeoutOrNull "drag"
+                                                    return@withTimeoutOrNull "scroll"
                                                 }
                                             }
                                             @Suppress("UNREACHABLE_CODE")
@@ -385,6 +411,9 @@ fun HomeGrid(
                                             }
                                             return@awaitEachGesture
                                         }
+                                        if (first == "scroll") {
+                                            return@awaitEachGesture
+                                        }
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         draggingKey = item.key
                                         draggingItem = item
@@ -394,7 +423,8 @@ fun HomeGrid(
                                         dragBase =
                                             center - containerOrigin - Offset(overlayHalf, overlayHalf)
                                         dragLocal = dragBase
-                                        var moved = first == "drag"
+                                        var moved = false
+                                        var movedDist = 0f
                                         var lastPointer = down.position
                                         lastPointerRoot =
                                             (rect?.topLeft ?: Offset.Zero) + down.position
@@ -404,7 +434,8 @@ fun HomeGrid(
                                                 .firstOrNull { it.id == down.id } ?: break
                                             if (change.changedToUpIgnoreConsumed()) break
                                             val delta = change.position - change.previousPosition
-                                            if (delta.getDistance() > 0.5f) moved = true
+                                            movedDist += delta.getDistance()
+                                            if (movedDist > viewConfiguration.touchSlop) moved = true
                                             change.consume()
                                             lastPointer = change.position
                                             val origin = bounds[item.key]?.topLeft ?: continue
@@ -421,10 +452,10 @@ fun HomeGrid(
                                         val overDock = item is HomeItem.App &&
                                             dockRect?.contains(lastPointerRoot) == true
                                         hoverToDock(false)
-                                        val droppedOnDelete =
-                                            deleteTargetRect?.contains(lastPointerRoot) == true
+                                        val overTile = targetAt(item.key, lastPointerRoot) != null
+                                        val droppedOnDelete = deleteTargetRect?.contains(lastPointerRoot) == true && !overTile
                                         when {
-                                            first != "drag" && !moved -> when (item) {
+                                            !moved -> when (item) {
                                                 is HomeItem.App ->
                                                     onLongPress(item.app, bounds[item.key])
                                                 is HomeItem.Folder ->
@@ -456,6 +487,21 @@ fun HomeGrid(
                                 }
                             }
                         )
+                        .semantics {
+                            when (item) {
+                                is HomeItem.App -> {
+                                    contentDescription = item.app.label
+                                    onClick { onLaunch(item.app); true }
+                                    onLongClick { onLongPress(item.app, bounds[item.key]); true }
+                                }
+                                is HomeItem.Folder -> {
+                                    contentDescription = folderDescription
+                                    onClick { onOpenFolder(item.folder); true }
+                                    onLongClick { onOpenFolder(item.folder); true }
+                                }
+                                is HomeItem.Gap -> Unit
+                            }
+                        }
                     Box(
                         modifier = tileModifier.graphicsLayer {
                             alpha = if (draggingKey == item.key) 0f else 1f
@@ -486,7 +532,7 @@ fun HomeGrid(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("×", color = Color.White, fontSize = 30.sp)
-                    Text("Удалить", color = Color.White, fontSize = 10.sp)
+                    Text(stringResource(R.string.folder_delete_action), color = Color.White, fontSize = 10.sp)
                 }
             }
         }
@@ -556,7 +602,7 @@ private fun TileContent(
     ) {
         Image(
             bitmap = app.icon,
-            contentDescription = app.label,
+            contentDescription = null,
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(18.dp))

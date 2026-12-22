@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CleanYouPhone</string>
+
+    <!-- Launcher settings -->
+    <string name="settings_backup_saved">Settings saved</string>
+    <string name="settings_backup_save_failed">Could not save</string>
+    <string name="settings_backup_read_failed">Could not read file</string>
+    <string name="settings_backup_restored">Settings restored</string>
+    <string name="settings_backup_file_corrupt">File is corrupted</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_theme">THEME</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_amoled">AMOLED (black)</string>
+    <string name="settings_section_grid">GRID</string>
+    <string name="settings_columns_count">%1$d columns</string>
+    <string name="settings_section_senior">SENIOR MODE</string>
+    <string name="settings_senior_summary">Large interface and protection</string>
+    <string name="settings_senior_enabled">Enabled</string>
+    <string name="settings_open">Open</string>
+    <string name="settings_section_wallpapers">WALLPAPERS</string>
+    <string name="settings_wallhaven_gallery">Wallhaven gallery</string>
+    <string name="settings_remove_wallpaper">Remove wallpaper</string>
+    <string name="settings_section_appearance">APPEARANCE</string>
+    <string name="settings_seasonal_backdrop">Seasonal background</string>
+    <string name="settings_glass_effect">Glass effect</string>
+    <string name="settings_section_season">SEASON</string>
+    <string name="settings_section_weather">WEATHER</string>
+    <string name="settings_show_weather">Show weather</string>
+    <string name="settings_city">City: %1$s</string>
+    <string name="settings_section_apps">APPS</string>
+    <string name="settings_hide_labels">Hide app labels</string>
+    <string name="settings_hidden_apps_count">Hidden apps: %1$d</string>
+    <string name="settings_section_dock">DOCK</string>
+    <string name="settings_section_backup">BACKUP</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_restore">Restore</string>
+    <string name="settings_section_favorites">FAVORITES</string>
+    <string name="settings_favorites_hint">Hold an app in the “All apps” menu to pin it to or remove it from the home screen.</string>
+    <string name="settings_clear_favorites">Clear favorites</string>
+    <string name="settings_clear_favorites_confirm">Clear favorites?</string>
+    <string name="settings_clear_favorites_message">All pinned apps will be removed from the home screen.</string>
+    <string name="settings_clear">Clear</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_remove_wallpaper_confirm">Remove wallpaper?</string>
+    <string name="settings_remove_wallpaper_message">The home screen background image will be deleted.</string>
+    <string name="settings_remove">Remove</string>
+    <string name="settings_hidden_apps_title">Hidden apps</string>
+    <string name="settings_hidden_apps_description">Hidden apps are not shown on the home screen or in the app menu.</string>
+    <string name="settings_done">Done</string>
+    <string name="settings_weather_city_title">Weather city</string>
+    <string name="settings_weather_city_placeholder">For example, Penza</string>
+    <string name="settings_selected">Selected</string>
+    <string name="settings_dock_hint">Four apps for the bottom panel</string>
+    <string name="settings_choose">Choose</string>
+    <string name="settings_dock_pick_title">Dock app</string>
+    <string name="settings_dock_remove">Remove from dock</string>
+
+    <!-- Wallpapers -->
+    <string name="wallpapers_back">Back</string>
+    <string name="wallpapers_title">Wallpapers</string>
+    <string name="wallpapers_remove">Remove</string>
+    <string name="wallpapers_retry">Retry</string>
+    <string name="wallpapers_empty">No wallpapers</string>
+    <string name="wallpapers_more">More</string>
+    <string name="wallpapers_apply_title">Apply wallpaper?</string>
+    <string name="wallpapers_apply_message">The image will be downloaded and set as the home screen background.</string>
+    <string name="wallpapers_apply">Apply</string>
+    <string name="wallpapers_cancel">Cancel</string>
+    <string name="wallpapers_thumb_error">Could not load thumbnail</string>
+
+    <!-- Senior settings -->
+    <string name="senior_settings_contact_read_failed">Could not read the contact</string>
+    <string name="senior_settings_contacts_permission_denied">No access to contacts. Enter the number manually.</string>
+    <string name="senior_settings_back">Back</string>
+    <string name="senior_settings_title">Senior mode</string>
+    <string name="senior_settings_enable">Enable senior mode</string>
+    <string name="senior_settings_section_size">Element size</string>
+    <string name="senior_settings_size_large">Large</string>
+    <string name="senior_settings_size_extra_large">Extra large</string>
+    <string name="senior_settings_size_maximum">Maximum</string>
+    <string name="senior_settings_section_scheme">Color scheme</string>
+    <string name="senior_settings_scheme_light">Light high contrast</string>
+    <string name="senior_settings_scheme_dark">Dark high contrast</string>
+    <string name="senior_settings_scheme_system">Follow system</string>
+    <string name="senior_settings_section_apps">Home screen apps</string>
+    <string name="senior_settings_apps_hint">Check the apps you need. Use the arrows to set the order. If nothing is selected, the apps from the regular home screen are shown.</string>
+    <string name="senior_settings_section_contact">Quick contact</string>
+    <string name="senior_settings_phone_label">Phone number</string>
+    <string name="senior_settings_pick_contact">Pick from contacts</string>
+    <string name="senior_settings_invalid_number">Enter a valid number</string>
+    <string name="senior_settings_saved">Saved</string>
+    <string name="senior_settings_save">Save</string>
+    <string name="senior_settings_contact_with">Contact: %1$s</string>
+    <string name="senior_settings_remove_contact">Remove quick contact</string>
+    <string name="senior_settings_section_protection">Protection</string>
+    <string name="senior_settings_lock_editing">Prevent editing and removing apps from the home screen</string>
+    <string name="senior_settings_hide_others">Hide all apps except selected</string>
+    <string name="senior_settings_access_hint">To enter this screen, hold the “Settings” button for 3 seconds on the senior mode home screen.</string>
+    <string name="senior_settings_move_up">Move up</string>
+    <string name="senior_settings_move_down">Move down</string>
+
+    <!-- Senior home -->
+    <string name="senior_action_phone">Phone</string>
+    <string name="senior_action_messages">Messages</string>
+    <string name="senior_empty_apps">No apps selected. Open the settings and pick the apps you need.</string>
+    <string name="senior_call_contact">Call: %1$s</string>
+    <string name="senior_all_apps">All apps</string>
+    <string name="senior_call_confirm_title">Call?</string>
+    <string name="senior_call_confirm">Call</string>
+    <string name="senior_settings_hold_hint">hold for 3 seconds</string>
+    <string name="senior_no_call_permission">No permission to call — the dialer will open</string>
+    <string name="senior_flashlight">Flashlight</string>
+    <string name="senior_flashlight_unavailable">Flashlight is not available on this device</string>
+    <string name="senior_flashlight_error">Could not switch the flashlight (the camera may be busy)</string>
+    <string name="senior_volume">Volume</string>
+    <string name="senior_volume_error">Could not change the volume: Do Not Disturb is on</string>
+
+    <!-- Dialogs and menus -->
+    <string name="dialog_close">Close</string>
+    <string name="dialog_remove_from_home">Remove from home screen</string>
+    <string name="dialog_add_to_home">Add to home screen</string>
+    <string name="dialog_move">Move</string>
+    <string name="dialog_create_folder">Create folder</string>
+    <string name="dialog_add_to_folder">Add to folder</string>
+    <string name="dialog_move_to_dock">Move to dock</string>
+    <string name="dialog_hide_app">Hide app</string>
+    <string name="dialog_about_app">App info</string>
+    <string name="dialog_uninstall">Uninstall</string>
+    <string name="dialog_menu_settings">Launcher settings</string>
+    <string name="dialog_menu_refresh">Refresh apps</string>
+    <string name="dialog_menu_compact">Remove empty cells</string>
+
+    <!-- Folders -->
+    <string name="folder_picker_empty">No folders</string>
+    <string name="folder_empty">Folder is empty</string>
+    <string name="folder_rename">Rename</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_name_title">Folder name</string>
+    <string name="folder_name_label">Name</string>
+    <string name="folder_delete_confirm_title">Delete folder?</string>
+    <string name="folder_delete_confirm_message">Folder “%1$s” will be deleted; its apps will stay on the home screen.</string>
+    <string name="folder_delete_action">Delete</string>
+    <plurals name="folder_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+
+    <!-- Home screen -->
+    <string name="home_empty_hint">Hold an app in the “All apps” menu to pin it here</string>
+    <string name="home_drag_hint">Drag icons</string>
+    <string name="home_folder_description">Folder %1$s</string>
+    <string name="home_folder_description_count">Folder %1$s, apps: %2$d</string>
+    <string name="home_actions">Actions</string>
+    <string name="home_notifications_expand_failed">Could not open the notification shade</string>
+
+    <!-- App drawer -->
+    <string name="drawer_search_placeholder">Search apps</string>
+    <string name="drawer_clear_search">Clear search</string>
+    <string name="drawer_web_search">Search “%1$s” on the web</string>
+
+    <!-- Weather -->
+    <string name="weather_clear">Clear</string>
+    <string name="weather_partly">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_thunder">Thunderstorm</string>
+
+    <!-- Wallpaper categories -->
+    <string name="wallpaper_category_nature">Nature</string>
+    <string name="wallpaper_category_city">City</string>
+    <string name="wallpaper_category_space">Space</string>
+    <string name="wallpaper_category_abstract">Abstract</string>
+    <string name="wallpaper_category_minimal">Minimal</string>
+    <string name="wallpaper_category_anime">Anime</string>
+    <string name="wallpaper_category_cars">Cars</string>
+    <string name="wallpaper_category_animals">Animals</string>
+    <string name="wallpaper_category_random">Random</string>
+
+    <!-- Seasons -->
+    <string name="season_auto">Auto</string>
+    <string name="season_winter">Winter</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_autumn">Autumn</string>
+    <string name="season_new_year">New Year</string>
+    <string name="season_base">Neutral</string>
+
+    <!-- ViewModel messages -->
+    <string name="vm_shortcut_unavailable">Shortcut unavailable</string>
+    <string name="vm_app_unavailable">App unavailable</string>
+    <string name="folder_default_name">Folder</string>
+    <string name="vm_wallpaper_load_failed">Failed to load wallpapers</string>
+    <string name="vm_wallpaper_download_failed">Failed to download wallpaper</string>
+    <string name="vm_wallpaper_apply_failed">Failed to apply wallpaper</string>
+</resources>

@@ -20,9 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -49,14 +52,17 @@ fun AppTile(
                 interactionSource = interaction,
                 indication = null,
                 onClick = onClick,
-                onLongClick = onLongClick
+                onLongClick = onLongClick,
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.settings_open),
+                onLongClickLabel = stringResource(R.string.home_actions)
             )
             .padding(vertical = if (showLabel) 7.dp else 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
             bitmap = app.icon,
-            contentDescription = app.label,
+            contentDescription = if (showLabel) null else app.label,
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(18.dp))

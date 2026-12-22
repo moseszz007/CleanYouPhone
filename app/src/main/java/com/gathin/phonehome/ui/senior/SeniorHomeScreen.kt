@@ -1,13 +1,16 @@
 package com.gathin.phonehome.ui.senior
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +31,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,9 +43,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,14 +54,17 @@ import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +76,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,6 +85,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
@@ -107,13 +111,14 @@ private data class SeniorMetrics(
     val icon: Dp,
     val label: TextUnit,
     val padding: Dp,
-    val gap: Dp
+    val gap: Dp,
+    val action: TextUnit
 )
 
 private fun metrics(size: SeniorSize): SeniorMetrics = when (size) {
-    SeniorSize.LARGE -> SeniorMetrics(64.dp, 20.sp, 12.dp, 10.dp)
-    SeniorSize.EXTRA_LARGE -> SeniorMetrics(72.dp, 22.sp, 14.dp, 12.dp)
-    SeniorSize.MAXIMUM -> SeniorMetrics(80.dp, 24.sp, 16.dp, 14.dp)
+    SeniorSize.LARGE -> SeniorMetrics(64.dp, 20.sp, 12.dp, 10.dp, 18.sp)
+    SeniorSize.EXTRA_LARGE -> SeniorMetrics(72.dp, 22.sp, 14.dp, 12.dp, 20.sp)
+    SeniorSize.MAXIMUM -> SeniorMetrics(80.dp, 24.sp, 16.dp, 14.dp, 22.sp)
 }
 
 fun seniorPalette(scheme: SeniorScheme, systemDark: Boolean): SeniorPalette {
@@ -155,8 +160,9 @@ fun SeniorHomeScreen(
     val palette = seniorPalette(config.scheme, isSystemInDarkTheme())
     val tileMetrics = metrics(config.size)
     val context = LocalContext.current
-    var showAllApps by remember { mutableStateOf(false) }
-    var pendingNumber by remember { mutableStateOf<String?>(null) }
+    var showAllApps by rememberSaveable { mutableStateOf(false) }
+    var pendingNumber by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmCallNumber by rememberSaveable { mutableStateOf<String?>(null) }
 
     val callPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -164,7 +170,10 @@ fun SeniorHomeScreen(
         val number = pendingNumber
         pendingNumber = null
         if (number != null) {
-            if (granted) startCall(context, number) else startDial(context, number)
+            if (granted) startCall(context, number) else {
+                Toast.makeText(context, context.getString(R.string.senior_no_call_permission), Toast.LENGTH_LONG).show()
+                startDial(context, number)
+            }
         }
     }
 
@@ -184,106 +193,6 @@ fun SeniorHomeScreen(
     BackHandler(enabled = showAllApps) { showAllApps = false }
 
     Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp)
-        ) {
-            SeniorClock(palette, weather)
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SeniorActionCard(
-                    title = "Телефон",
-                    icon = Icons.Filled.Call,
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                    onClick = { openDialer(context) }
-                )
-                SeniorActionCard(
-                    title = "Сообщения",
-                    icon = Icons.Filled.Chat,
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                    onClick = { openMessages(context) }
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            if (apps.isEmpty()) {
-                Text(
-                    text = "Нет выбранных приложений. Откройте настройки и отметьте нужные.",
-                    color = palette.text,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(top = 24.dp)
-                )
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(tileMetrics.gap),
-                    verticalArrangement = Arrangement.spacedBy(tileMetrics.gap)
-                ) {
-                    items(apps, key = { it.packageName }) { app ->
-                        SeniorAppTile(
-                            app = app,
-                            metrics = tileMetrics,
-                            palette = palette,
-                            onClick = { onLaunch(app) }
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            if (config.hasContact) {
-                val number = config.contactNumber ?: ""
-                SeniorActionCard(
-                    title = "Позвонить: " + (config.contactName ?: number),
-                    icon = Icons.Filled.Phone,
-                    palette = palette,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { call(number) }
-                )
-                Spacer(Modifier.height(10.dp))
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                FlashlightButton(palette, Modifier.weight(1f))
-                RingerButton(palette, Modifier.weight(1f))
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            if (!config.hideOtherApps) {
-                SeniorWideButton(
-                    title = "Все приложения",
-                    icon = Icons.Filled.Apps,
-                    palette = palette,
-                    onClick = { showAllApps = true }
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-            SeniorSettingsButton(
-                palette = palette,
-                onOpen = onOpenSettings
-            )
-            Spacer(Modifier.height(6.dp))
-        }
-
         if (showAllApps) {
             SeniorAllApps(
                 apps = allApps,
@@ -294,7 +203,139 @@ fun SeniorHomeScreen(
                 },
                 onClose = { showAllApps = false }
             )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(palette.background)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    SeniorClock(palette, weather)
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SeniorActionCard(
+                            title = stringResource(R.string.senior_action_phone),
+                            icon = Icons.Filled.Call,
+                            palette = palette,
+                            metrics = tileMetrics,
+                            modifier = Modifier.weight(1f),
+                            onClick = { openDialer(context) }
+                        )
+                        SeniorActionCard(
+                            title = stringResource(R.string.senior_action_messages),
+                            icon = Icons.Filled.Chat,
+                            palette = palette,
+                            metrics = tileMetrics,
+                            modifier = Modifier.weight(1f),
+                            onClick = { openMessages(context) }
+                        )
+                    }
+                }
+                if (apps.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.senior_empty_apps),
+                            color = palette.text,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 24.dp)
+                        )
+                    }
+                } else {
+                    items(apps.chunked(2), key = { row -> row.joinToString(",") { it.packageName } }) { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(tileMetrics.gap)
+                        ) {
+                            row.forEach { app ->
+                                SeniorAppTile(
+                                    app = app,
+                                    metrics = tileMetrics,
+                                    palette = palette,
+                                    onClick = { onLaunch(app) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+                if (config.hasContact) {
+                    item {
+                        val number = config.contactNumber ?: ""
+                        SeniorActionCard(
+                            title = stringResource(R.string.senior_call_contact, config.contactName ?: number),
+                            icon = Icons.Filled.Phone,
+                            palette = palette,
+                            metrics = tileMetrics,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { confirmCallNumber = number }
+                        )
+                    }
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FlashlightButton(palette, tileMetrics, Modifier.weight(1f))
+                        RingerButton(palette, tileMetrics, Modifier.weight(1f))
+                    }
+                }
+                if (!config.hideOtherApps) {
+                    item {
+                        SeniorWideButton(
+                            title = stringResource(R.string.senior_all_apps),
+                            icon = Icons.Filled.Apps,
+                            palette = palette,
+                            metrics = tileMetrics,
+                            onClick = { showAllApps = true }
+                        )
+                    }
+                }
+                item {
+                    SeniorSettingsButton(
+                        palette = palette,
+                        onOpen = onOpenSettings
+                    )
+                }
+            }
         }
+    }
+
+    confirmCallNumber?.let { number ->
+        AlertDialog(
+            onDismissRequest = { confirmCallNumber = null },
+            containerColor = palette.card,
+            titleContentColor = palette.text,
+            textContentColor = palette.text,
+            title = { Text(stringResource(R.string.senior_call_confirm_title)) },
+            text = {
+                Text(
+                    (config.contactName ?: number) + "\n" + number,
+                    fontSize = 20.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmCallNumber = null
+                    call(number)
+                }) { Text(stringResource(R.string.senior_call_confirm), color = palette.accent, fontSize = 18.sp) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmCallNumber = null }) {
+                    Text(stringResource(R.string.settings_cancel), color = palette.text, fontSize = 18.sp)
+                }
+            }
+        )
     }
 }
 
@@ -379,10 +420,11 @@ private fun SeniorAppTile(
     app: AppInfo,
     metrics: SeniorMetrics,
     palette: SeniorPalette,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(palette.card)
@@ -477,6 +519,7 @@ private fun SeniorActionCard(
     title: String,
     icon: ImageVector,
     palette: SeniorPalette,
+    metrics: SeniorMetrics,
     modifier: Modifier = Modifier,
     active: Boolean = false,
     onClick: () -> Unit
@@ -501,9 +544,9 @@ private fun SeniorActionCard(
         Text(
             text = title,
             color = palette.text,
-            fontSize = 17.sp,
+            fontSize = metrics.action,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -514,6 +557,7 @@ private fun SeniorWideButton(
     title: String,
     icon: ImageVector,
     palette: SeniorPalette,
+    metrics: SeniorMetrics,
     onClick: () -> Unit
 ) {
     Row(
@@ -536,7 +580,7 @@ private fun SeniorWideButton(
         Text(
             text = title,
             color = palette.text,
-            fontSize = 20.sp,
+            fontSize = metrics.action,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -582,16 +626,16 @@ private fun SeniorSettingsButton(
         Spacer(Modifier.width(10.dp))
         Column {
             Text(
-                text = "Настройки",
+                text = stringResource(R.string.settings_title),
                 color = palette.text,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
             Text(
-                text = "удерживайте 3 секунды",
-                color = palette.text.copy(alpha = 0.75f),
-                fontSize = 13.sp,
+                text = stringResource(R.string.senior_settings_hold_hint),
+                color = palette.text.copy(alpha = 1.0f),
+                fontSize = 16.sp,
                 maxLines = 1
             )
         }
@@ -599,12 +643,13 @@ private fun SeniorSettingsButton(
 }
 
 @Composable
-private fun FlashlightButton(palette: SeniorPalette, modifier: Modifier = Modifier) {
+private fun FlashlightButton(palette: SeniorPalette, metrics: SeniorMetrics, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val manager = remember {
         context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
     }
     var enabled by remember { mutableStateOf(false) }
+    val hasFlash = remember { context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FLASH) }
 
     fun torchId(): String? {
         val cm = manager ?: return null
@@ -617,22 +662,34 @@ private fun FlashlightButton(palette: SeniorPalette, modifier: Modifier = Modifi
     }
 
     DisposableEffect(manager) {
-        onDispose {
-            val id = torchId()
-            if (id != null) runCatching { manager?.setTorchMode(id, false) }
+        val m = manager
+        if (m == null) return@DisposableEffect onDispose { }
+        val callback = object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(cameraId: String, torchEnabled: Boolean) {
+                if (cameraId == torchId()) enabled = torchEnabled
+            }
         }
+        m.registerTorchCallback(callback, null)
+        onDispose { m.unregisterTorchCallback(callback) }
     }
 
     SeniorActionCard(
-        title = "Фонарик",
+        title = stringResource(R.string.senior_flashlight),
         icon = Icons.Filled.FlashlightOn,
         active = enabled,
         palette = palette,
+        metrics = metrics,
         modifier = modifier,
         onClick = {
+            if (!hasFlash || torchId() == null) {
+                Toast.makeText(context, context.getString(R.string.senior_flashlight_unavailable), Toast.LENGTH_LONG).show()
+                return@SeniorActionCard
+            }
             val id = torchId() ?: return@SeniorActionCard
             val target = !enabled
-            if (runCatching { manager?.setTorchMode(id, target) }.isSuccess) {
+            if (runCatching { manager?.setTorchMode(id, target) }.isFailure) {
+                Toast.makeText(context, context.getString(R.string.senior_flashlight_error), Toast.LENGTH_LONG).show()
+            } else {
                 enabled = target
             }
         }
@@ -640,32 +697,56 @@ private fun FlashlightButton(palette: SeniorPalette, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun RingerButton(palette: SeniorPalette, modifier: Modifier = Modifier) {
+private fun RingerButton(palette: SeniorPalette, metrics: SeniorMetrics, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val audio = remember {
         context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     }
     var loud by remember {
-        mutableStateOf(audio?.ringerMode == AudioManager.RINGER_MODE_NORMAL)
+        mutableStateOf(
+            audio?.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+                (audio?.getStreamVolume(AudioManager.STREAM_RING) ?: 0) > 0
+        )
+    }
+
+    DisposableEffect(audio) {
+        val manager = audio
+        if (manager == null) return@DisposableEffect onDispose { }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                loud = manager.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+                    manager.getStreamVolume(AudioManager.STREAM_RING) > 0
+            }
+        }
+        ContextCompat.registerReceiver(
+            context, receiver,
+            IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
 
     SeniorActionCard(
-        title = "Громкость",
+        title = stringResource(R.string.senior_volume),
         icon = Icons.Filled.VolumeUp,
         active = loud,
         palette = palette,
+        metrics = metrics,
         modifier = modifier,
         onClick = {
             val manager = audio ?: return@SeniorActionCard
-            val max = manager.getStreamMaxVolume(AudioManager.STREAM_RING)
-            if (loud) {
-                manager.ringerMode = AudioManager.RINGER_MODE_NORMAL
-                manager.setStreamVolume(AudioManager.STREAM_RING, (max * 0.4f).toInt(), 0)
-                loud = false
-            } else {
-                manager.ringerMode = AudioManager.RINGER_MODE_NORMAL
-                manager.setStreamVolume(AudioManager.STREAM_RING, max, 0)
-                loud = true
+            try {
+                val max = manager.getStreamMaxVolume(AudioManager.STREAM_RING)
+                if (loud) {
+                    manager.setStreamVolume(AudioManager.STREAM_RING, (max * 0.4f).toInt(), 0)
+                    loud = false
+                } else {
+                    manager.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                    manager.setStreamVolume(AudioManager.STREAM_RING, max, 0)
+                    loud = true
+                }
+            } catch (e: SecurityException) {
+                Toast.makeText(context, context.getString(R.string.senior_volume_error), Toast.LENGTH_LONG).show()
             }
         }
     )
@@ -691,9 +772,10 @@ private fun SeniorAllApps(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SeniorActionCard(
-                title = "Назад",
+                title = stringResource(R.string.settings_back),
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 palette = palette,
+                metrics = metrics(SeniorSize.LARGE),
                 modifier = Modifier.weight(1f),
                 onClick = onClose
             )

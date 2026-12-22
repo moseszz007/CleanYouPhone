@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,7 +24,7 @@ class ShortcutRepository(context: Context) {
 
     suspend fun load(packageName: String): List<AppShortcut> = withContext(Dispatchers.IO) {
         if (!canRead()) return@withContext emptyList()
-        runCatching {
+        try {
             val query = LauncherApps.ShortcutQuery().apply {
                 setPackage(packageName)
                 setQueryFlags(
@@ -33,10 +34,9 @@ class ShortcutRepository(context: Context) {
                 )
             }
             val shortcuts = launcherApps.getShortcuts(query, Process.myUserHandle())
-                ?: return@runCatching emptyList()
+                ?: return@withContext emptyList()
             shortcuts.asSequence()
                 .filter { it.isEnabled }
-                .take(4)
                 .map { info ->
                     val label = info.shortLabel?.toString()?.takeIf { it.isNotBlank() }
                         ?: info.longLabel?.toString().orEmpty()
@@ -49,12 +49,18 @@ class ShortcutRepository(context: Context) {
                     AppShortcut(info.id, label, icon)
                 }
                 .filter { it.label.isNotBlank() }
+                .take(4)
                 .toList()
-        }.getOrDefault(emptyList())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ShortcutRepo", "load failed", e)
+            emptyList()
+        }
     }
 
-    fun launch(packageName: String, shortcutId: String) {
-        runCatching {
+    fun launch(packageName: String, shortcutId: String): Boolean {
+        return runCatching {
             launcherApps.startShortcut(
                 packageName,
                 shortcutId,
@@ -63,9 +69,10 @@ class ShortcutRepository(context: Context) {
                 Process.myUserHandle()
             )
             Log.d("ShortcutRepo", "started $packageName/$shortcutId")
+            true
         }.onFailure {
             Log.e("ShortcutRepo", "failed $packageName/$shortcutId", it)
-        }
+        }.getOrDefault(false)
     }
 
     private fun canRead(): Boolean =

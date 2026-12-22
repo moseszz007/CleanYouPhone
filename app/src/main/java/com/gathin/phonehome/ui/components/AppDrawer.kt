@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +29,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -39,6 +42,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -65,11 +69,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -90,11 +97,22 @@ fun AppDrawer(
 ) {
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
+    LaunchedEffect(query) {
+        gridState.scrollToItem(0)
+    }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     val sections = remember(apps) {
+        val collator = java.text.Collator.getInstance(java.util.Locale.getDefault()).apply {
+            strength = java.text.Collator.PRIMARY
+        }
         apps.groupBy { firstLetter(it.label) }
             .toList()
-            .sortedWith(compareBy({ it.first == "#" }, { it.first }))
+            .sortedWith(Comparator { a, b ->
+                if (a.first == "#" && b.first != "#") return@Comparator 1
+                if (b.first == "#" && a.first != "#") return@Comparator -1
+                collator.compare(a.first, b.first)
+            })
     }
     val items = remember(sections) {
         buildList<Any> {
@@ -185,6 +203,7 @@ fun AppDrawer(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .imePadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
         ) {
@@ -194,16 +213,18 @@ fun AppDrawer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp),
-                placeholder = { Text("Поиск приложений") },
+                placeholder = { Text(stringResource(R.string.drawer_search_placeholder)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Outlined.Close, contentDescription = null)
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.drawer_clear_search))
                         }
                     }
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 shape = RoundedCornerShape(24.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
@@ -247,12 +268,24 @@ fun AppDrawer(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(end = 26.dp)
+                        .padding(end = 34.dp)
                         .then(closeOnDownSwipe),
                     contentPadding = PaddingValues(bottom = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (query.isNotBlank()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            TextButton(
+                                onClick = { onWebSearch(query.trim()) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp)
+                            ) {
+                                Text(stringResource(R.string.drawer_web_search, query.trim()))
+                            }
+                        }
+                    }
                     itemsIndexed(
                         items = items,
                         span = { _, item ->
@@ -286,18 +319,6 @@ fun AppDrawer(
                             )
                         }
                     }
-                    if (query.isNotBlank()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            TextButton(
-                                onClick = { onWebSearch(query) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp)
-                            ) {
-                                Text("Искать «" + query + "» в интернете")
-                            }
-                        }
-                    }
                 }
                 val letters = headerPositions.keys.toList()
                 var activeLetter by remember { mutableStateOf<String?>(null) }
@@ -305,6 +326,8 @@ fun AppDrawer(
                 fun letterAt(y: Float): String? = letterBounds.entries
                     .minByOrNull { abs(it.value.center.y - y) }
                     ?.key
+                val compactIndex = letters.size > 25
+                var indexJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
                 Column(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
@@ -313,30 +336,31 @@ fun AppDrawer(
                         .padding(vertical = 8.dp)
                         .pointerInput(letters) {
                             awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                letterAt(down.position.y)?.let { letter ->
-                                    activeLetter = letter
-                                    scope.launch {
-                                        gridState.scrollToItem(headerPositions[letter] ?: 0)
+                                try {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    letterAt(down.position.y)?.let { letter ->
+                                        activeLetter = letter
+                                        indexJob?.cancel()
+                                        indexJob = scope.launch { gridState.scrollToItem(headerPositions[letter] ?: 0) }
                                     }
-                                }
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (change.changedToUpIgnoreConsumed()) break
-                                    if (change.positionChanged()) {
-                                        change.consume()
-                                        letterAt(change.position.y)?.let { letter ->
-                                            if (letter != activeLetter) {
-                                                activeLetter = letter
-                                                scope.launch {
-                                                    gridState.scrollToItem(headerPositions[letter] ?: 0)
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (change.changedToUpIgnoreConsumed()) break
+                                        if (change.positionChanged()) {
+                                            change.consume()
+                                            letterAt(change.position.y)?.let { letter ->
+                                                if (letter != activeLetter) {
+                                                    activeLetter = letter
+                                                    indexJob?.cancel()
+                                                    indexJob = scope.launch { gridState.scrollToItem(headerPositions[letter] ?: 0) }
                                                 }
                                             }
                                         }
                                     }
+                                } finally {
+                                    activeLetter = null
                                 }
-                                activeLetter = null
                             }
                         },
                     verticalArrangement = Arrangement.Center
@@ -345,7 +369,7 @@ fun AppDrawer(
                         Text(
                             text = letter,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 10.sp,
+                                fontSize = if (compactIndex) 8.sp else 10.sp,
                                 fontWeight = if (activeLetter == letter) FontWeight.Bold else FontWeight.Normal
                             ),
                             color = if (activeLetter == letter) {
@@ -356,7 +380,7 @@ fun AppDrawer(
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 1.dp)
+                                .padding(vertical = if (compactIndex) 0.dp else 1.dp)
                                 .onGloballyPositioned { letterBounds[letter] = it.boundsInParent() }
                         )
                     }

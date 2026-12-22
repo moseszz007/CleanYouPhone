@@ -3,6 +3,7 @@ package com.gathin.phonehome.data.weather
 import com.gathin.phonehome.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -21,6 +22,7 @@ class WeatherRepository {
     private var cached: WeatherData? = null
     private var cachedCity: String? = null
     private var cachedAt: Long = 0
+    private val geoCache = java.util.concurrent.ConcurrentHashMap<String, Triple<Double, Double, String>>()
 
     suspend fun load(city: String, force: Boolean = false): WeatherData? = withContext(Dispatchers.IO) {
         val name = city.trim()
@@ -30,24 +32,39 @@ class WeatherRepository {
         if (!force && cachedCity == name && current != null && now - cachedAt < 30 * 60_000L) {
             return@withContext current
         }
-        runCatching { fetch(name) }.getOrNull()?.also {
-            cached = it
+        val fetched = runCatching { withTimeout(45_000L) { fetch(name) } }.getOrNull()
+        if (fetched != null) {
+            cached = fetched
             cachedCity = name
-            cachedAt = now
+            cachedAt = System.currentTimeMillis()
+            fetched
+        } else {
+            if (cachedCity == name) current else null
         }
     }
 
     private fun fetch(city: String): WeatherData {
-        val query = URLEncoder.encode(city, "UTF-8")
-        val geo = JSONObject(
-            request("https://geocoding-api.open-meteo.com/v1/search?name=$query&count=1&language=ru&format=json")
-        )
-        val results = geo.optJSONArray("results") ?: error("city not found")
-        if (results.length() == 0) error("city not found")
-        val place = results.getJSONObject(0)
-        val lat = place.getDouble("latitude")
-        val lon = place.getDouble("longitude")
-        val resolvedCity = place.optString("name").ifBlank { city }
+        val cachedGeo = geoCache[city]
+        val lat: Double
+        val lon: Double
+        val resolvedCity: String
+        if (cachedGeo != null) {
+            lat = cachedGeo.first
+            lon = cachedGeo.second
+            resolvedCity = cachedGeo.third
+        } else {
+            val query = URLEncoder.encode(city, "UTF-8")
+            val geo = JSONObject(
+                request("https://geocoding-api.open-meteo.com/v1/search?name=$query&count=1&language=ru&format=json")
+            )
+            val results = geo.optJSONArray("results") ?: error("city not found")
+            if (results.length() == 0) error("city not found")
+            val place = results.getJSONObject(0)
+            lat = place.getDouble("latitude")
+            lon = place.getDouble("longitude")
+            resolvedCity = place.optString("name").ifBlank { city }
+            geoCache[city] = Triple(lat, lon, resolvedCity)
+        }
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
             "&current=temperature_2m,weather_code,is_day" +
             "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1"
@@ -78,6 +95,7 @@ class WeatherRepository {
         }
         try {
             if (connection.responseCode >= 400) error("HTTP ${connection.responseCode}")
+            if (connection.contentLengthLong > 4_000_000) error("response too large")
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
@@ -90,10 +108,21 @@ fun WeatherData.condition(): String = when {
     code == 1 || code == 2 -> "Переменная облачность"
     code == 3 -> "Облачно"
     code == 45 || code == 48 -> "Туман"
-    (code in 71..77) || code == 85 || code == 86 -> "Снег"
+    code in 50..67 || code in 80..84 -> "Дождь"
+    code in 68..79 || code in 85..90 -> "Снег"
     code >= 95 -> "Гроза"
-    (code in 51..67) || (code in 80..82) -> "Дождь"
     else -> "Облачно"
+}
+
+fun WeatherData.conditionRes(): Int = when {
+    code == 0 -> R.string.weather_clear
+    code == 1 || code == 2 -> R.string.weather_partly
+    code == 3 -> R.string.weather_cloudy
+    code == 45 || code == 48 -> R.string.weather_fog
+    code in 50..67 || code in 80..84 -> R.string.weather_rain
+    code in 68..79 || code in 85..90 -> R.string.weather_snow
+    code >= 95 -> R.string.weather_thunder
+    else -> R.string.weather_cloudy
 }
 
 fun WeatherData.iconRes(): Int = when {
@@ -101,8 +130,8 @@ fun WeatherData.iconRes(): Int = when {
     code == 1 || code == 2 -> if (day) R.drawable.ic_weather_partly else R.drawable.ic_weather_cloud
     code == 3 -> R.drawable.ic_weather_cloud
     code == 45 || code == 48 -> R.drawable.ic_weather_fog
-    (code in 71..77) || code == 85 || code == 86 -> R.drawable.ic_weather_snow
+    code in 50..67 || code in 80..84 -> R.drawable.ic_weather_rain
+    code in 68..79 || code in 85..90 -> R.drawable.ic_weather_snow
     code >= 95 -> R.drawable.ic_weather_thunder
-    (code in 51..67) || (code in 80..82) -> R.drawable.ic_weather_rain
     else -> R.drawable.ic_weather_cloud
 }

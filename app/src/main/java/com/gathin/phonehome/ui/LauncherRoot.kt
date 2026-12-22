@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -11,10 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gathin.phonehome.R
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
@@ -63,7 +64,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val weather by viewModel.weather.collectAsStateWithLifecycle()
     val reorderMode by viewModel.reorderMode.collectAsStateWithLifecycle()
     val shortcuts by viewModel.shortcuts.collectAsStateWithLifecycle()
-    var folderPickerApp by remember { mutableStateOf<com.gathin.phonehome.data.AppInfo?>(null) }
+    val folderPickerApp by viewModel.folderPickerApp.collectAsStateWithLifecycle()
+    val homeEpoch by viewModel.homeEpoch.collectAsStateWithLifecycle()
+    val launchError by viewModel.launchError.collectAsStateWithLifecycle()
+    val wallpaperHasMore by viewModel.wallpaperHasMore.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -72,21 +76,32 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     } else {
         if (settings.gridColumns in 4..5) settings.gridColumns else 4
     }
-    val favoriteRows = if (settings.favoriteRows in 2..6) settings.favoriteRows else 2
-    val effectiveDock = if (settings.dockPackages.isEmpty()) dockApps.map { it.packageName } else settings.dockPackages
+    val effectiveDock = remember(settings.dockPackages, dockApps) {
+        if (settings.dockPackages.isEmpty()) dockApps.map { it.packageName } else settings.dockPackages
+    }
+    val settingsForScreen = remember(settings, effectiveDock) { settings.copy(dockPackages = effectiveDock) }
     val season = Season.current(Season.fromKey(settings.seasonChoice))
     val accent = if (settings.seasonalBackdrop) palette(season).accent else null
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val currentWallpaper = wallpaper
 
-    BackHandler(enabled = reorderMode) { viewModel.finishReorder() }
-    BackHandler(enabled = wallpapersOpen) { viewModel.closeWallpapers() }
-    BackHandler(enabled = seniorSettingsOpen) { viewModel.closeSeniorSettings() }
-    BackHandler(enabled = drawerOpen && !settingsOpen && !wallpapersOpen) { viewModel.closeDrawer() }
-    BackHandler(enabled = settingsOpen && !wallpapersOpen) { viewModel.closeSettings() }
-    BackHandler(
-        enabled = !drawerOpen && !settingsOpen && !wallpapersOpen && !seniorSettingsOpen
-    ) { /* Home игнорирует Back */ }
+    BackHandler {
+        when {
+            reorderMode -> viewModel.finishReorder()
+            wallpapersOpen -> viewModel.closeWallpapers()
+            seniorSettingsOpen -> viewModel.closeSeniorSettings()
+            settingsOpen -> viewModel.closeSettings()
+            drawerOpen -> viewModel.closeDrawer()
+            else -> { /* Home игнорирует Back */ }
+        }
+    }
+
+    LaunchedEffect(launchError) {
+        if (launchError != null) {
+            Toast.makeText(context, launchError, Toast.LENGTH_SHORT).show()
+            viewModel.clearLaunchError()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -150,6 +165,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 error = wallpaperError,
                 applying = applyingWallpaper,
                 hasWallpaper = settings.wallpaperPath != null,
+                hasMore = wallpaperHasMore,
                 onBack = viewModel::closeWallpapers,
                 onCategory = viewModel::selectWallpaperCategory,
                 onLoadMore = { viewModel.loadWallpapers(reset = false) },
@@ -172,7 +188,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onHideOtherApps = viewModel::setSeniorHideOtherApps
             )
             settingsOpen -> LauncherSettingsScreen(
-                settings = settings.copy(dockPackages = effectiveDock),
+                settings = settingsForScreen,
                 apps = allApps,
                 onBack = viewModel::closeSettings,
                 onTheme = viewModel::setThemeMode,
@@ -206,7 +222,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     homeItems = homeItems,
                     dockApps = dockApps,
                     columns = columns,
-                    rows = favoriteRows,
                     landscape = landscape,
                     glass = settings.glassEffect,
                     accent = accent,
@@ -224,12 +239,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onRenameFolder = { folder, name -> viewModel.renameFolder(folder.id, name) },
                     onMoveToDock = viewModel::moveToDock,
                     onOpenDrawer = viewModel::openDrawer,
-                    onExpandNotifications = { StatusBarUtils.expandNotifications(context) },
+                    onExpandNotifications = { if (!StatusBarUtils.expandNotifications(context)) { Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed), Toast.LENGTH_SHORT).show() } },
                     onOpenSettings = viewModel::openSettings,
                     onOpenWallpapers = viewModel::openWallpapers,
                     onRefresh = viewModel::refresh,
                     onCompactHome = viewModel::compactHome,
-                    editingLocked = settings.senior.lockEditing
+                    editingLocked = settings.senior.lockEditing,
+                    homeEpoch = homeEpoch
                 )
                 AnimatedVisibility(
                     visible = drawerOpen,
@@ -287,7 +303,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 folders.none { app.packageName in it.packages }
             ) {
                 {
-                    folderPickerApp = app
+                    viewModel.openFolderPicker(app)
                     viewModel.selectApp(null)
                 }
             } else {
@@ -342,9 +358,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             folders = folders,
             onPick = { folder ->
                 viewModel.addToFolder(folder.id, app)
-                folderPickerApp = null
+                viewModel.closeFolderPicker()
             },
-            onDismiss = { folderPickerApp = null }
+            onDismiss = { viewModel.closeFolderPicker() }
         )
     }
 }

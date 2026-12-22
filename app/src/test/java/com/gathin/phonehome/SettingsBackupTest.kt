@@ -1,0 +1,120 @@
+package com.gathin.phonehome
+
+import com.gathin.phonehome.data.BackupPayload
+import com.gathin.phonehome.data.SettingsBackup
+import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.LauncherSettings
+import com.gathin.phonehome.data.model.SeniorModeConfig
+import com.gathin.phonehome.data.model.SeniorScheme
+import com.gathin.phonehome.data.model.SeniorSize
+import com.gathin.phonehome.data.model.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsBackupTest {
+
+    @Test
+    fun roundTrip() {
+        val senior = SeniorModeConfig(
+            enabled = true,
+            size = SeniorSize.MAXIMUM,
+            scheme = SeniorScheme.DARK,
+            packages = listOf("com.x"),
+            contactName = "Мама",
+            contactNumber = "+79001234567",
+            lockEditing = true,
+            hideOtherApps = true
+        )
+        val folders = listOf(FolderData("id1", "Папка", listOf("com.a", "com.b")))
+        val settings = LauncherSettings(
+            favoritePackages = setOf("com.a", "com.b"),
+            favoriteOrder = listOf("com.b", "com.a"),
+            dockPackages = listOf("com.dock"),
+            gridColumns = 5,
+            favoriteRows = 3,
+            themeMode = ThemeMode.AMOLED,
+            seasonalBackdrop = true,
+            seasonChoice = "winter",
+            glassEffect = false,
+            weatherEnabled = false,
+            weatherCity = "Пенза",
+            hideLabels = true,
+            hiddenPackages = setOf("com.hidden"),
+            folders = folders,
+            wallpaperPath = "/data/f.jpg",
+            wallpaperCategory = "nature",
+            senior = senior
+        )
+
+        val json = SettingsBackup.toJson(settings)
+        val parsed = SettingsBackup.fromJson(json)
+        assertNotNull(parsed)
+        val payload = requireNotNull(parsed)
+
+        val expected = BackupPayload(
+            favoritePackages = setOf("com.a", "com.b"),
+            favoriteOrder = listOf("com.b", "com.a"),
+            dockPackages = listOf("com.dock"),
+            gridColumns = 5,
+            favoriteRows = 3,
+            themeMode = ThemeMode.AMOLED,
+            seasonalBackdrop = true,
+            seasonChoice = "winter",
+            glassEffect = false,
+            weatherEnabled = false,
+            weatherCity = "Пенза",
+            hideLabels = true,
+            hiddenPackages = setOf("com.hidden"),
+            folders = folders,
+            wallpaperPath = "/data/f.jpg",
+            wallpaperPathPresent = true,
+            wallpaperCategory = "nature",
+            senior = senior
+        )
+        assertEquals(expected, payload)
+        assertEquals(folders, payload.folders)
+        assertEquals(senior, payload.senior)
+        assertTrue(payload.wallpaperPathPresent)
+    }
+
+    @Test
+    fun oldFormat() {
+        val payload = requireNotNull(
+            SettingsBackup.fromJson("""{"version":1,"favorites":["com.a"],"weatherCity":"Пенза"}""")
+        )
+        assertNull(payload.folders)
+        assertNull(payload.senior)
+        assertFalse(payload.wallpaperPathPresent)
+        assertEquals(setOf("com.a"), payload.favoritePackages)
+    }
+
+    @Test
+    fun badVersion() {
+        assertNull(SettingsBackup.fromJson("""{"version":0}"""))
+        assertNull(SettingsBackup.fromJson("не json"))
+    }
+
+    @Test
+    fun brokenFolder() {
+        val payload = requireNotNull(
+            SettingsBackup.fromJson(
+                """{"version":1,"folders":[{"id":"ok","name":"A","packages":["com.a"]},"мусор",{"id":"","name":"B","packages":[]},{"id":"ok","name":"dup","packages":[]}]}"""
+            )
+        )
+        val folders = requireNotNull(payload.folders)
+        assertEquals(1, folders.size)
+        assertEquals("ok", folders[0].id)
+        assertEquals("A", folders[0].name)
+        assertEquals(listOf("com.a"), folders[0].packages)
+    }
+
+    @Test
+    fun gridColumnsOutOfRange() {
+        val payload = requireNotNull(SettingsBackup.fromJson("""{"version":1,"gridColumns":99}"""))
+        assertNull(payload.gridColumns)
+    }
+}

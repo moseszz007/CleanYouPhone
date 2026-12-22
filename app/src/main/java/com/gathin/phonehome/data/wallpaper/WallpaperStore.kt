@@ -3,11 +3,14 @@ package com.gathin.phonehome.data.wallpaper
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,51 +21,70 @@ class WallpaperStore(context: Context) {
     private val thumbCache = object : LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
     }
-    private var backgroundPath: String? = null
-    private var backgroundBitmap: ImageBitmap? = null
-    private var blurredPath: String? = null
-    private var blurredBitmap: ImageBitmap? = null
+    private data class Cached(val path: String, val bitmap: ImageBitmap)
+    @Volatile private var background: Cached? = null
+    @Volatile private var blurred: Cached? = null
 
     suspend fun loadThumb(wallpaper: Wallpaper): ImageBitmap? {
         thumbCache.get(wallpaper.id)?.let { return it }
         val bitmap = withContext(Dispatchers.IO) {
-            runCatching { decode(download(wallpaper.thumbUrl), 360) }.getOrNull()
+            try {
+                decode(download(wallpaper.thumbUrl, 4_000_000L), 360)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WallpaperStore", "loadThumb failed", e)
+                null
+            }
         }
         if (bitmap != null) thumbCache.put(wallpaper.id, bitmap)
         return bitmap
     }
 
     suspend fun apply(wallpaper: Wallpaper): File? = withContext(Dispatchers.IO) {
-        runCatching {
-            val bytes = download(wallpaper.fullUrl)
-            val file = File(dir, "${wallpaper.id}.jpg")
-            file.writeBytes(bytes)
-            file
-        }.getOrNull()
+        try {
+            val bytes = download(wallpaper.fullUrl, 30_000_000L)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            val id = wallpaper.id
+            if (id.isBlank() || !id.all { it.isLetterOrDigit() }) return@withContext null
+            val file = File(dir, "$id.jpg")
+            val tmp = File(dir, "$id.jpg.tmp")
+            tmp.writeBytes(bytes)
+            if (tmp.renameTo(file)) file else { tmp.delete(); null }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("WallpaperStore", "apply failed", e)
+            null
+        }
     }
 
     suspend fun loadBackground(path: String): ImageBitmap? {
-        if (backgroundPath == path && backgroundBitmap != null) return backgroundBitmap
+        background?.takeIf { it.path == path }?.let { return it.bitmap }
         val bitmap = withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 val file = File(path)
-                if (!file.exists()) return@runCatching null
+                if (!file.exists()) return@withContext null
                 decode(file.readBytes(), 1600)
-            }.getOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WallpaperStore", "loadBackground failed", e)
+                null
+            }
         }
-        if (bitmap != null) {
-            backgroundPath = path
-            backgroundBitmap = bitmap
-        }
+        if (bitmap != null) background = Cached(path, bitmap)
         return bitmap
     }
 
     suspend fun loadBlurredBackground(path: String): ImageBitmap? {
-        if (blurredPath == path && blurredBitmap != null) return blurredBitmap
+        blurred?.takeIf { it.path == path }?.let { return it.bitmap }
         val bitmap = withContext(Dispatchers.IO) {
-            runCatching {
+            val decodeBlurred: () -> ImageBitmap? = block@{
                 val file = File(path)
-                if (!file.exists()) return@runCatching null
+                if (!file.exists()) return@block null
                 val bytes = file.readBytes()
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -75,7 +97,7 @@ class WallpaperStore(context: Context) {
                     inPreferredConfig = Bitmap.Config.ARGB_8888
                 }
                 val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                    ?: return@runCatching null
+                    ?: return@block null
                 val targetWidth = 360
                 val targetHeight = (decoded.height * targetWidth.toFloat() / decoded.width)
                     .toInt()
@@ -85,26 +107,37 @@ class WallpaperStore(context: Context) {
                 val blurred = blur(scaled, 10)
                 scaled.recycle()
                 blurred.asImageBitmap()
-            }.getOrNull()
+            }
+            try {
+                decodeBlurred()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WallpaperStore", "loadBlurredBackground failed", e)
+                null
+            }
         }
-        if (bitmap != null) {
-            blurredPath = path
-            blurredBitmap = bitmap
-        }
+        if (bitmap != null) blurred = Cached(path, bitmap)
         return bitmap
     }
 
     fun clearCache() {
-        backgroundPath = null
-        backgroundBitmap = null
-        blurredPath = null
-        blurredBitmap = null
+        thumbCache.evictAll()
+        background = null
+        blurred = null
     }
 
     fun clearOld(keepId: String?) {
+        val removed = mutableSetOf<String>()
         dir.listFiles()?.forEach { file ->
-            if (keepId == null || file.name != "$keepId.jpg") file.delete()
+            if (keepId == null || file.name != "$keepId.jpg") {
+                if (file.delete()) removed += file.absolutePath
+            }
         }
+        val cachedBackground = background
+        if (cachedBackground != null && cachedBackground.path in removed) background = null
+        val cachedBlurred = blurred
+        if (cachedBlurred != null && cachedBlurred.path in removed) blurred = null
         if (keepId == null) clearCache()
     }
 
@@ -174,7 +207,7 @@ class WallpaperStore(context: Context) {
         return output
     }
 
-    private fun download(url: String): ByteArray {
+    private fun download(url: String, maxBytes: Long): ByteArray {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 30_000
@@ -182,7 +215,20 @@ class WallpaperStore(context: Context) {
         }
         try {
             if (connection.responseCode != 200) error("HTTP ${connection.responseCode}")
-            return connection.inputStream.use { it.readBytes() }
+            if (connection.contentLengthLong > maxBytes) error("response too large")
+            val output = ByteArrayOutputStream()
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(8192)
+                var total = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    if (total > maxBytes) error("response too large")
+                    output.write(buffer, 0, read)
+                }
+            }
+            return output.toByteArray()
         } finally {
             connection.disconnect()
         }

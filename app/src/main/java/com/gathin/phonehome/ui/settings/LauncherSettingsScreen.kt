@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
@@ -45,8 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
@@ -75,10 +82,18 @@ fun LauncherSettingsScreen(
     onClearWallpaper: () -> Unit,
     onOpenSeniorSettings: () -> Unit
 ) {
+    BackHandler(onBack = onBack)
     var showCityDialog by remember { mutableStateOf(false) }
     var showHiddenDialog by remember { mutableStateOf(false) }
+    var confirmClearFavorites by remember { mutableStateOf(false) }
+    var confirmClearWallpaper by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var backupMessage by remember { mutableStateOf<String?>(null) }
+    val backupSavedMessage = stringResource(R.string.settings_backup_saved)
+    val backupSaveFailedMessage = stringResource(R.string.settings_backup_save_failed)
+    val backupReadFailedMessage = stringResource(R.string.settings_backup_read_failed)
+    val backupRestoredMessage = stringResource(R.string.settings_backup_restored)
+    val backupCorruptMessage = stringResource(R.string.settings_backup_file_corrupt)
     val createBackup = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -88,7 +103,7 @@ fun LauncherSettingsScreen(
                     out.write(onExport().toByteArray(Charsets.UTF_8))
                 } != null
             }.getOrDefault(false)
-            backupMessage = if (saved) "Настройки сохранены" else "Не удалось сохранить"
+            backupMessage = if (saved) backupSavedMessage else backupSaveFailedMessage
         }
     }
     val openBackup = rememberLauncherForActivityResult(
@@ -99,9 +114,9 @@ fun LauncherSettingsScreen(
                 context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
             }.getOrNull()
             backupMessage = when {
-                text == null -> "Не удалось прочитать файл"
-                onRestore(text) -> "Настройки восстановлены"
-                else -> "Файл не распознан"
+                text == null -> backupReadFailedMessage
+                runCatching { onRestore(text) }.getOrDefault(false) -> backupRestoredMessage
+                else -> backupCorruptMessage
             }
         }
     }
@@ -123,16 +138,16 @@ fun LauncherSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Назад")
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                 }
                 Text(
-                    text = "Настройки",
+                    text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
             LazyColumn(modifier = Modifier.weight(1f)) {
-                item { SectionTitle("ТЕМА") }
+                item { SectionTitle(stringResource(R.string.settings_section_theme)) }
                 items(ThemeMode.entries.toList()) { mode ->
                     SettingsRow(
                         title = themeLabel(mode),
@@ -140,23 +155,15 @@ fun LauncherSettingsScreen(
                         onClick = { onTheme(mode) }
                     )
                 }
-                item { SectionTitle("СЕТКА") }
+                item { SectionTitle(stringResource(R.string.settings_section_grid)) }
                 items(listOf(4, 5)) { columns ->
                     SettingsRow(
-                        title = "$columns колонки",
+                        title = stringResource(R.string.settings_columns_count, columns),
                         selected = settings.gridColumns == columns || (settings.gridColumns == 0 && columns == 4),
                         onClick = { onColumns(columns) }
                     )
                 }
-                item { SectionTitle("РЯДЫ ИЗБРАННОГО") }
-                items(listOf(2, 3, 4, 5, 6)) { rows ->
-                    SettingsRow(
-                        title = "$rows " + (if (rows <= 4) "ряда" else "рядов") + " (4×" + rows + ")",
-                        selected = settings.favoriteRows == rows,
-                        onClick = { onRows(rows) }
-                    )
-                }
-                item { SectionTitle("РЕЖИМ ДЛЯ ПОЖИЛЫХ") }
+                item { SectionTitle(stringResource(R.string.settings_section_senior)) }
                 item {
                     Row(
                         modifier = Modifier
@@ -166,19 +173,19 @@ fun LauncherSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Крупный интерфейс и защита",
+                            text = stringResource(R.string.settings_senior_summary),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = if (settings.senior.enabled) "Включён" else "Открыть",
+                            text = if (settings.senior.enabled) stringResource(R.string.settings_senior_enabled) else stringResource(R.string.settings_open),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
-                item { SectionTitle("ОБОИ") }
+                item { SectionTitle(stringResource(R.string.settings_section_wallpapers)) }
                 item {
                     Row(
                         modifier = Modifier
@@ -188,13 +195,13 @@ fun LauncherSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Галерея Wallhaven",
+                            text = stringResource(R.string.settings_wallhaven_gallery),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = "Открыть",
+                            text = stringResource(R.string.settings_open),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -202,63 +209,63 @@ fun LauncherSettingsScreen(
                 }
                 if (settings.wallpaperPath != null) {
                     item {
-                        TextButton(onClick = onClearWallpaper) { Text("Убрать обои") }
+                        TextButton(onClick = { confirmClearWallpaper = true }) { Text(stringResource(R.string.settings_remove_wallpaper)) }
                     }
                 }
-                item { SectionTitle("ОФОРМЛЕНИЕ") }
+                item { SectionTitle(stringResource(R.string.settings_section_appearance)) }
                 item {
                     SwitchRow(
-                        title = "Сезонный фон",
+                        title = stringResource(R.string.settings_seasonal_backdrop),
                         checked = settings.seasonalBackdrop,
                         onCheckedChange = onSeasonal
                     )
                 }
                 item {
                     SwitchRow(
-                        title = "Эффект стекла",
+                        title = stringResource(R.string.settings_glass_effect),
                         checked = settings.glassEffect,
                         onCheckedChange = onGlass
                     )
                 }
-                item { SectionTitle("СЕЗОН") }
+                item { SectionTitle(stringResource(R.string.settings_section_season)) }
                 items(Season.entries.toList()) { season ->
                     SettingsRow(
-                        title = season.title,
+                        title = stringResource(season.titleRes),
                         selected = settings.seasonChoice == season.key,
                         onClick = { onSeason(season.key) }
                     )
                 }
-                item { SectionTitle("ПОГОДА") }
+                item { SectionTitle(stringResource(R.string.settings_section_weather)) }
                 item {
                     SwitchRow(
-                        title = "Показывать погоду",
+                        title = stringResource(R.string.settings_show_weather),
                         checked = settings.weatherEnabled,
                         onCheckedChange = onWeather
                     )
                 }
                 item {
                     SettingsRow(
-                        title = "Город: " + settings.weatherCity,
+                        title = stringResource(R.string.settings_city, settings.weatherCity),
                         selected = false,
                         onClick = { showCityDialog = true }
                     )
                 }
-                item { SectionTitle("ПРИЛОЖЕНИЯ") }
+                item { SectionTitle(stringResource(R.string.settings_section_apps)) }
                 item {
                     SwitchRow(
-                        title = "Скрывать подписи",
+                        title = stringResource(R.string.settings_hide_labels),
                         checked = settings.hideLabels,
                         onCheckedChange = onHideLabels
                     )
                 }
                 item {
                     SettingsRow(
-                        title = "Скрытые приложения: " + settings.hiddenPackages.size,
+                        title = stringResource(R.string.settings_hidden_apps_count, settings.hiddenPackages.size),
                         selected = false,
                         onClick = { showHiddenDialog = true }
                     )
                 }
-                item { SectionTitle("ДОК") }
+                item { SectionTitle(stringResource(R.string.settings_section_dock)) }
                 item {
                     DockEditor(
                         dock = settings.dockPackages,
@@ -266,7 +273,7 @@ fun LauncherSettingsScreen(
                         onDock = onDock
                     )
                 }
-                item { SectionTitle("РЕЗЕРВНАЯ КОПИЯ") }
+                item { SectionTitle(stringResource(R.string.settings_section_backup)) }
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -276,13 +283,16 @@ fun LauncherSettingsScreen(
                             onClick = { createBackup.launch("launcher-settings.json") },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Сохранить")
+                            Text(stringResource(R.string.settings_save))
                         }
                         TextButton(
-                            onClick = { openBackup.launch(arrayOf("application/json", "text/plain")) },
+                            onClick = {
+                                backupMessage = null
+                                openBackup.launch(arrayOf("application/json", "text/plain"))
+                            },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Восстановить")
+                            Text(stringResource(R.string.settings_restore))
                         }
                     }
                 }
@@ -296,18 +306,18 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
-                item { SectionTitle("ИЗБРАННОЕ") }
+                item { SectionTitle(stringResource(R.string.settings_section_favorites)) }
                 item {
                     Text(
-                        text = "Удерживайте приложение в меню «Все приложения», чтобы закрепить или убрать его с главного экрана.",
+                        text = stringResource(R.string.settings_favorites_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
                 item {
-                    TextButton(onClick = onClearFavorites) {
-                        Text("Очистить избранное")
+                    TextButton(onClick = { confirmClearFavorites = true }) {
+                        Text(stringResource(R.string.settings_clear_favorites))
                     }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
@@ -332,6 +342,42 @@ fun LauncherSettingsScreen(
             onDismiss = { showHiddenDialog = false }
         )
     }
+    if (confirmClearFavorites) {
+        AlertDialog(
+            onDismissRequest = { confirmClearFavorites = false },
+            title = { Text(stringResource(R.string.settings_clear_favorites_confirm)) },
+            text = { Text(stringResource(R.string.settings_clear_favorites_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClearFavorites = false
+                        onClearFavorites()
+                    }
+                ) { Text(stringResource(R.string.settings_clear)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearFavorites = false }) { Text(stringResource(R.string.settings_cancel)) }
+            }
+        )
+    }
+    if (confirmClearWallpaper) {
+        AlertDialog(
+            onDismissRequest = { confirmClearWallpaper = false },
+            title = { Text(stringResource(R.string.settings_remove_wallpaper_confirm)) },
+            text = { Text(stringResource(R.string.settings_remove_wallpaper_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClearWallpaper = false
+                        onClearWallpaper()
+                    }
+                ) { Text(stringResource(R.string.settings_remove)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearWallpaper = false }) { Text(stringResource(R.string.settings_cancel)) }
+            }
+        )
+    }
 }
 
 @Composable
@@ -343,12 +389,12 @@ private fun HiddenAppsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Скрытые приложения") },
+        title = { Text(stringResource(R.string.settings_hidden_apps_title)) },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 item {
                     Text(
-                        text = "Скрытые приложения не показываются на главном экране и в меню.",
+                        text = stringResource(R.string.settings_hidden_apps_description),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -378,7 +424,7 @@ private fun HiddenAppsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Готово") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_done)) }
         }
     )
 }
@@ -392,21 +438,21 @@ private fun WeatherCityDialog(
     var value by remember(initial) { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Город для погоды") },
+        title = { Text(stringResource(R.string.settings_weather_city_title)) },
         text = {
             OutlinedTextField(
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = { value = it.take(64) },
                 singleLine = true,
-                placeholder = { Text("Например, Пенза") },
+                placeholder = { Text(stringResource(R.string.settings_weather_city_placeholder)) },
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(value.trim()) }) { Text("Сохранить") }
+            TextButton(onClick = { onSave(value.trim()) }, enabled = value.isNotBlank()) { Text(stringResource(R.string.settings_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
         }
     )
 }
@@ -427,7 +473,8 @@ private fun SettingsRow(title: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .semantics { this.selected = selected },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -439,7 +486,7 @@ private fun SettingsRow(title: String, selected: Boolean, onClick: () -> Unit) {
         if (selected) {
             Icon(
                 Icons.Outlined.Check,
-                contentDescription = null,
+                contentDescription = stringResource(R.string.settings_selected),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
@@ -454,7 +501,7 @@ private fun DockEditor(
 ) {
     var pickIndex by remember { mutableStateOf<Int?>(null) }
     Text(
-        text = "Четыре приложения для нижней панели",
+        text = stringResource(R.string.settings_dock_hint),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(vertical = 8.dp)
@@ -495,7 +542,7 @@ private fun DockEditor(
                     }
                 }
                 Text(
-                    text = app?.label ?: "Выбрать",
+                    text = app?.label ?: stringResource(R.string.settings_choose),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -509,29 +556,36 @@ private fun DockEditor(
     if (index != null) {
         AlertDialog(
             onDismissRequest = { pickIndex = null },
-            title = { Text("Приложение для дока") },
+            title = { Text(stringResource(R.string.settings_dock_pick_title)) },
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                     item {
                         TextButton(
                             onClick = {
-                                val updated = dock.toMutableList()
-                                if (index < updated.size) updated.removeAt(index)
-                                onDock(updated)
+                                val current = dock.filter { it.isNotBlank() }.toMutableList()
+                                if (index < current.size) current.removeAt(index)
+                                onDock(current)
                                 pickIndex = null
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Убрать из дока")
+                            Text(stringResource(R.string.settings_dock_remove))
                         }
                     }
                     items(apps, key = { it.key }) { app ->
                         TextButton(
                             onClick = {
-                                val updated = dock.toMutableList()
-                                while (updated.size <= index) updated.add("")
-                                updated[index] = app.packageName
-                                onDock(updated.filter { it.isNotBlank() }.distinct().take(4))
+                                val current = dock.filter { it.isNotBlank() }.toMutableList()
+                                while (current.size < 4) current.add("")
+                                val existing = current.indexOf(app.packageName)
+                                if (existing >= 0) {
+                                    val tmp = current[index]
+                                    current[index] = app.packageName
+                                    current[existing] = tmp
+                                } else {
+                                    current[index] = app.packageName
+                                }
+                                onDock(current.filter { it.isNotBlank() })
                                 pickIndex = null
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -542,7 +596,7 @@ private fun DockEditor(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { pickIndex = null }) { Text("Отмена") }
+                TextButton(onClick = { pickIndex = null }) { Text(stringResource(R.string.settings_cancel)) }
             }
         )
     }
@@ -557,7 +611,8 @@ private fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -570,9 +625,10 @@ private fun SwitchRow(
     }
 }
 
+@Composable
 private fun themeLabel(mode: ThemeMode): String = when (mode) {
-    ThemeMode.SYSTEM -> "Системная"
-    ThemeMode.DARK -> "Тёмная"
-    ThemeMode.LIGHT -> "Светлая"
-    ThemeMode.AMOLED -> "AMOLED (чёрная)"
+    ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+    ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+    ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+    ThemeMode.AMOLED -> stringResource(R.string.settings_theme_amoled)
 }

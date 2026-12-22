@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.AppShortcut
 
@@ -125,10 +128,10 @@ fun AppActionsDialog(
                     if (onRemoveHome != null) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Color(0x33FFFFFF))
-                                .clickable { onRemoveHome() },
+                                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.dialog_remove_from_home)) { onRemoveHome() },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(text = "×", color = Color.White, fontSize = 18.sp)
@@ -168,29 +171,32 @@ fun AppActionsDialog(
                     }
                     Spacer(Modifier.height(2.dp))
                 }
-                DialogAction("Открыть", onOpen)
-                DialogAction(if (favorite) "Убрать с главного экрана" else "Добавить на главный", onToggleFavorite)
+                DialogAction(stringResource(R.string.settings_open), onOpen)
+                DialogAction(
+                    if (favorite) stringResource(R.string.dialog_remove_from_home) else stringResource(R.string.dialog_add_to_home),
+                    onToggleFavorite
+                )
                 if (onMove != null) {
-                    DialogAction("Переместить", onMove)
+                    DialogAction(stringResource(R.string.dialog_move), onMove)
                 }
                 if (onCreateFolder != null) {
-                    DialogAction("Создать папку", onCreateFolder)
+                    DialogAction(stringResource(R.string.dialog_create_folder), onCreateFolder)
                 }
                 if (onAddToFolder != null) {
-                    DialogAction("Добавить в папку", onAddToFolder)
+                    DialogAction(stringResource(R.string.dialog_add_to_folder), onAddToFolder)
                 }
                 if (onAddToDock != null) {
-                    DialogAction("Переместить в док", onAddToDock)
+                    DialogAction(stringResource(R.string.dialog_move_to_dock), onAddToDock)
                 }
                 if (onHide != null) {
-                    DialogAction("Скрыть приложение", onHide)
+                    DialogAction(stringResource(R.string.dialog_hide_app), onHide)
                 }
-                DialogAction("О приложении", onInfo)
+                DialogAction(stringResource(R.string.dialog_about_app), onInfo)
                 if (canUninstall) {
-                    DialogAction("Удалить", onUninstall, color = Color(0xFFFF8A80))
+                    DialogAction(stringResource(R.string.dialog_uninstall), onUninstall, color = Color(0xFFFF8A80))
                 }
                 Spacer(Modifier.height(2.dp))
-                DialogAction("Закрыть", onDismiss, color = Color(0xFFB0B7C0))
+                DialogAction(stringResource(R.string.dialog_close), onDismiss, color = Color(0xFFB0B7C0))
             }
         }
     }
@@ -208,7 +214,8 @@ private fun DialogAction(
         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = text, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     )
 }
