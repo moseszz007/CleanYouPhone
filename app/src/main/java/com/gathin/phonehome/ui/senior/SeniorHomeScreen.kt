@@ -541,14 +541,38 @@ private fun SeniorActionCard(
             modifier = Modifier.size(30.dp)
         )
         Spacer(Modifier.width(8.dp))
-        Text(
-            text = title,
-            color = palette.text,
-            fontSize = metrics.action,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        val measurer = rememberTextMeasurer()
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            val widthPx = with(LocalDensity.current) { maxWidth.toPx() }.toInt().coerceAtLeast(1)
+            val fitSize = remember(title, widthPx, metrics.action) {
+                var value = metrics.action.value
+                var result = MIN_LABEL_SIZE
+                while (value >= MIN_LABEL_SIZE) {
+                    val layout = measurer.measure(
+                        text = AnnotatedString(title),
+                        style = TextStyle(fontSize = value.sp, fontWeight = FontWeight.Bold),
+                        overflow = TextOverflow.Clip,
+                        constraints = Constraints(maxWidth = widthPx)
+                    )
+                    if (layout.lineCount <= 1) {
+                        result = value
+                        break
+                    }
+                    value -= 1f
+                }
+                result.sp
+            }
+            Text(
+                text = title,
+                color = palette.text,
+                fontSize = fitSize,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start
+            )
+        }
     }
 }
 

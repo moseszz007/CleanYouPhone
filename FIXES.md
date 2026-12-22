@@ -57,6 +57,18 @@
 ## Инфраструктура
 - `local.properties` (SDK), `keystore.properties` + `release.keystore` (gitignore), ProGuard keep-правила, `testImplementation org.json:json:20240303`.
 
+## Доработка 2 (22.12.2026, по жалобам на устройстве)
+- **120 Гц (MainActivity.kt):** `applyHighRefreshRate()` в `onCreate`/`onResume` выставляет `WindowManager.LayoutParams.preferredRefreshRate` = максимальная `display.supportedModes[].refreshRate` (API 30+ `display`, иначе `windowManager.defaultDisplay`; API 35+ `Window.setFrameRate` не используется — SDK 34). Подтверждено: `dumpsys display` → `renderFrameRate 120.00001` (было 60.000004).
+- **Жесты HomeGrid.kt (переписаны):**
+  - нормальный режим — один `awaitEachGesture`: тап (отпускание без сдвига > touchSlop до longPressTimeout) → `onLaunch`/`onOpenFolder`; сдвиг до таймаута → отдаём скроллу; long-press → haptic, drag; отпускание без движения → меню (`onLongPress`); отпускание после движения → `finishDrop`; очистка в `finally`;
+  - подсветка дока при входе в dockRect; drag-overlay, корзина и скрытие исходной плитки только после реального движения (`dragActive`), а не сразу по long-press;
+  - `slotAt()` считает ячейку от центра anchor-плитки, колонка ограничивается `0 until columns` (раньше `roundToInt` от левого края уводил дропы в соседнюю ячейку / возвращал null);
+  - `finishDrop(item, pointerRoot, overDock, deleteRect)`: `deleteTargetRect` снимается до `clearDragState()` — корзина срабатывает и по кругу, и по области над сеткой;
+  - reorder-режим: убран `skipFirstDrag` (иконка не отстаёт от пальца), скролл сетки отключён (`userScrollEnabled = !reorderMode`).
+- **Senior (SeniorHomeScreen.kt):** подпись `SeniorActionCard` подбирается `TextMeasurer` до одной строки (`maxLines = 1`, `softWrap = false`, `Ellipsis`, минимум 14sp) — «Сообщения» в верхних кнопках больше не переносится «Сообщени/я».
+
+Проверено на устройстве (Realme RMX3474, Android 14, 1080×2412): `renderFrameRate 120.00001`; тап открывает папку и запускает приложения; drag в сетке (перестановка), в пустую зону (в конец), в док (4-й слот, убирается с сетки), в корзину (удаление с главного); long-press без движения открывает меню; «Переместить» → drag → «Готово» (порядок сохраняется после перезапуска); senior-экран — «Сообщения» и «Телефон» в одну строку. `dumpsys gfxinfo` на drag: 71 кадр, janky 19.7%, 50th 11 мс, 90th 16 мс, 95th 17 мс, GPU 50th 5 мс. Логкат без FATAL/ANR. Сборки: `assembleRelease`, `testDebugUnitTest` — BUILD SUCCESSFUL.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

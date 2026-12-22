@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        applyHighRefreshRate()
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
         }
@@ -64,6 +65,23 @@ class MainActivity : ComponentActivity() {
             CleanPhoneTheme(effectiveMode, seasonPalette?.accent) {
                 LauncherRoot(launcherViewModel)
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyHighRefreshRate()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyHighRefreshRate() {
+        val currentDisplay = if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+        val maxRate = currentDisplay?.supportedModes?.maxOfOrNull { it.refreshRate } ?: return
+        if (maxRate <= 0f) return
+        val attrs = window.attributes
+        if (attrs.preferredRefreshRate != maxRate) {
+            attrs.preferredRefreshRate = maxRate
+            window.attributes = attrs
         }
     }
 
