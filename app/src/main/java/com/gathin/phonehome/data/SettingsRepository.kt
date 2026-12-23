@@ -61,6 +61,8 @@ class SettingsRepository(context: Context) {
         val quickNote = stringPreferencesKey("quick_note")
         val hideLabels = booleanPreferencesKey("hide_labels")
         val hiddenPackages = stringSetPreferencesKey("hidden_packages")
+        val lockedPackages = stringSetPreferencesKey("locked_packages")
+        val appLockPinHash = stringPreferencesKey("app_lock_pin_hash")
         val wallpaperPath = stringPreferencesKey("wallpaper_path")
         val wallpaperCategory = stringPreferencesKey("wallpaper_category")
         val folders = stringPreferencesKey("folders_json")
@@ -118,6 +120,8 @@ class SettingsRepository(context: Context) {
                 quickNote = prefs[Keys.quickNote] ?: "",
                 hideLabels = prefs[Keys.hideLabels] ?: false,
                 hiddenPackages = prefs[Keys.hiddenPackages] ?: emptySet(),
+                lockedPackages = prefs[Keys.lockedPackages] ?: emptySet(),
+                appLockPinHash = prefs[Keys.appLockPinHash] ?: "",
                 folders = parseFolders(prefs[Keys.folders]),
                 wallpaperPath = prefs[Keys.wallpaperPath],
                 wallpaperCategory = prefs[Keys.wallpaperCategory] ?: "nature",
@@ -260,6 +264,20 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    suspend fun setLocked(packageName: String, locked: Boolean) {
+        appContext.launcherDataStore.edit { prefs ->
+            val current = prefs[Keys.lockedPackages] ?: emptySet()
+            prefs[Keys.lockedPackages] = if (locked) current + packageName else current - packageName
+        }
+    }
+
+    suspend fun setAppLockPinHash(hash: String) {
+        appContext.launcherDataStore.edit { prefs ->
+            prefs[Keys.appLockPinHash] = hash
+            if (hash.isEmpty()) prefs[Keys.lockedPackages] = emptySet()
+        }
+    }
+
     suspend fun setWallpaper(path: String?, category: String) {
         appContext.launcherDataStore.edit { prefs ->
             prefs[Keys.wallpaperCategory] = category
@@ -314,6 +332,8 @@ class SettingsRepository(context: Context) {
             payload.quickNote?.let { prefs[Keys.quickNote] = it }
             payload.hideLabels?.let { prefs[Keys.hideLabels] = it }
             payload.hiddenPackages?.let { prefs[Keys.hiddenPackages] = it }
+            payload.lockedPackages?.let { prefs[Keys.lockedPackages] = it }
+            payload.appLockPinHash?.let { prefs[Keys.appLockPinHash] = it }
             payload.folders?.let { prefs[Keys.folders] = foldersToJson(it) }
             if (payload.wallpaperPathPresent) {
                 val path = payload.wallpaperPath

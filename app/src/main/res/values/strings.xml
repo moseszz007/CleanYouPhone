@@ -102,6 +102,20 @@
     <string name="settings_dock_hint">До пяти приложений для нижней панели</string>
     <string name="settings_choose">Выбрать</string>
     <string name="settings_dock_pick_title">Приложение для дока</string>
+    <string name="settings_locked_apps_count">Заблокированные приложения: %1$d</string>
+    <string name="settings_section_app_lock">БЛОКИРОВКА ПРИЛОЖЕНИЙ</string>
+    <string name="settings_lock_pin_on">PIN-код: задан</string>
+    <string name="settings_lock_pin_off">PIN-код: не задан</string>
+    <string name="dialog_lock_app">Заблокировать приложение</string>
+    <string name="dialog_unlock_app">Разблокировать приложение</string>
+    <string name="pin_title_enter">Введите PIN</string>
+    <string name="pin_title_set">Задайте PIN (4 цифры)</string>
+    <string name="pin_message_lock">PIN понадобится при запуске приложения.</string>
+    <string name="pin_message_enter">Приложение защищено PIN-кодом.</string>
+    <string name="pin_error_wrong">Неверный PIN</string>
+    <string name="pin_error_format">PIN должен состоять из 4 цифр</string>
+    <string name="pin_clear">Убрать PIN и блокировки</string>
+    <string name="locked_apps_title">Заблокированные приложения</string>
     <string name="settings_dock_remove">Убрать из дока</string>
 
     <!-- Wallpapers -->

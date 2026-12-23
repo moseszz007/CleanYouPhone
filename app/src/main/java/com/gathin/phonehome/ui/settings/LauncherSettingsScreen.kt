@@ -71,6 +71,7 @@ import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.components.GlassDialog
+import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.season.Season
 
 @Composable
@@ -102,6 +103,9 @@ fun LauncherSettingsScreen(
     onWeatherCity: (String) -> Unit,
     onHideLabels: (Boolean) -> Unit,
     onToggleHidden: (AppInfo) -> Unit,
+    onSetAppLockPin: (String) -> Unit,
+    onClearAppLock: () -> Unit,
+    onToggleLocked: (AppInfo) -> Unit,
     onExport: () -> String,
     onRestore: (String) -> Boolean,
     onOpenWallpapers: () -> Unit,
@@ -111,6 +115,8 @@ fun LauncherSettingsScreen(
     BackHandler(onBack = onBack)
     var showCityDialog by remember { mutableStateOf(false) }
     var showHiddenDialog by remember { mutableStateOf(false) }
+    var showPinDialog by remember { mutableStateOf(false) }
+    var showLockedDialog by remember { mutableStateOf(false) }
     var confirmClearFavorites by remember { mutableStateOf(false) }
     var confirmClearWallpaper by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -513,6 +519,23 @@ fun LauncherSettingsScreen(
                         onDock = onDock
                     )
                 }
+                item { SectionTitle(stringResource(R.string.settings_section_app_lock)) }
+                item {
+                    SettingsRow(
+                        title = stringResource(
+                            if (settings.appLockPinHash.isEmpty()) R.string.settings_lock_pin_off else R.string.settings_lock_pin_on
+                        ),
+                        selected = false,
+                        onClick = { showPinDialog = true }
+                    )
+                }
+                item {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_locked_apps_count, settings.lockedPackages.size),
+                        selected = false,
+                        onClick = { showLockedDialog = true }
+                    )
+                }
                 item { SectionTitle(stringResource(R.string.settings_section_backup)) }
                 item {
                     Row(
@@ -580,6 +603,31 @@ fun LauncherSettingsScreen(
             hidden = settings.hiddenPackages,
             onToggle = onToggleHidden,
             onDismiss = { showHiddenDialog = false }
+        )
+    }
+    if (showPinDialog) {
+        PinDialog(
+            title = stringResource(R.string.pin_title_set),
+            confirmLabel = stringResource(R.string.settings_save),
+            message = stringResource(R.string.pin_message_lock),
+            allowClear = settings.appLockPinHash.isNotEmpty(),
+            onClear = {
+                onClearAppLock()
+                showPinDialog = false
+            },
+            onDismiss = { showPinDialog = false },
+            onConfirm = { pin ->
+                onSetAppLockPin(pin)
+                showPinDialog = false
+            }
+        )
+    }
+    if (showLockedDialog) {
+        LockedAppsDialog(
+            apps = apps,
+            locked = settings.lockedPackages,
+            onToggle = onToggleLocked,
+            onDismiss = { showLockedDialog = false }
         )
     }
     if (confirmClearFavorites) {
@@ -657,6 +705,48 @@ private fun HiddenAppsDialog(
                         )
                         Switch(
                             checked = app.packageName in hidden,
+                            onCheckedChange = { onToggle(app) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_done)) }
+        }
+    )
+}
+
+@Composable
+private fun LockedAppsDialog(
+    apps: List<AppInfo>,
+    locked: Set<String>,
+    onToggle: (AppInfo) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sorted = remember(apps) { apps.sortedBy { it.label.lowercase() } }
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.locked_apps_title),
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                items(sorted, key = { it.key }) { app ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = app.label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = app.packageName in locked,
                             onCheckedChange = { onToggle(app) }
                         )
                     }

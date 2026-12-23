@@ -102,6 +102,20 @@
     <string name="settings_dock_hint">Up to five apps for the bottom panel</string>
     <string name="settings_choose">Choose</string>
     <string name="settings_dock_pick_title">Dock app</string>
+    <string name="settings_locked_apps_count">Locked apps: %1$d</string>
+    <string name="settings_section_app_lock">APP LOCK</string>
+    <string name="settings_lock_pin_on">PIN: set</string>
+    <string name="settings_lock_pin_off">PIN: not set</string>
+    <string name="dialog_lock_app">Lock app</string>
+    <string name="dialog_unlock_app">Unlock app</string>
+    <string name="pin_title_enter">Enter PIN</string>
+    <string name="pin_title_set">Set PIN (4 digits)</string>
+    <string name="pin_message_lock">The PIN will be required when opening the app.</string>
+    <string name="pin_message_enter">This app is protected by a PIN.</string>
+    <string name="pin_error_wrong">Wrong PIN</string>
+    <string name="pin_error_format">PIN must be 4 digits</string>
+    <string name="pin_clear">Remove PIN and locks</string>
+    <string name="locked_apps_title">Locked apps</string>
     <string name="settings_dock_remove">Remove from dock</string>
 
     <!-- Wallpapers -->

@@ -34,6 +34,8 @@ data class LauncherSettings(
     val quickNote: String = "",
     val hideLabels: Boolean = false,
     val hiddenPackages: Set<String> = emptySet(),
+    val lockedPackages: Set<String> = emptySet(),
+    val appLockPinHash: String = "",
     val folders: List<FolderData> = emptyList(),
     val wallpaperPath: String? = null,
     val wallpaperCategory: String = "nature",

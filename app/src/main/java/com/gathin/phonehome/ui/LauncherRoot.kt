@@ -34,10 +34,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
+import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.AppShortcut
 import com.gathin.phonehome.access.LockAccessibilityService
+import com.gathin.phonehome.data.model.AppLock
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
@@ -45,6 +49,7 @@ import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
+import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
 import com.gathin.phonehome.ui.home.HomeScreen
 import com.gathin.phonehome.ui.season.Season
@@ -123,6 +128,22 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
     var dashboardOpen by remember { mutableStateOf(false) }
+    var unlockApp by remember { mutableStateOf<AppInfo?>(null) }
+    var unlockShortcut by remember { mutableStateOf<AppShortcut?>(null) }
+    var unlockError by remember { mutableStateOf<String?>(null) }
+    var pinSetupForLock by remember { mutableStateOf<AppInfo?>(null) }
+    fun launchApp(app: AppInfo, shortcut: AppShortcut? = null) {
+        val locked = app.packageName in settings.lockedPackages && settings.appLockPinHash.isNotEmpty()
+        if (locked) {
+            unlockApp = app
+            unlockShortcut = shortcut
+            unlockError = null
+        } else if (shortcut != null) {
+            viewModel.launchShortcut(app, shortcut)
+        } else {
+            viewModel.launch(app)
+        }
+    }
     fun performGesture(action: String) {
         when (action) {
             GestureActions.DRAWER -> viewModel.openDrawer()
@@ -285,6 +306,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onWeatherCity = viewModel::setWeatherCity,
                 onHideLabels = viewModel::setHideLabels,
                 onToggleHidden = viewModel::toggleHidden,
+                onSetAppLockPin = viewModel::setAppLockPin,
+                onClearAppLock = viewModel::clearAppLock,
+                onToggleLocked = { app -> viewModel.setAppLocked(app, app.packageName !in settings.lockedPackages) },
                 onExport = viewModel::exportSettings,
                 onRestore = viewModel::restoreSettings,
                 onOpenWallpapers = viewModel::openWallpapers,
@@ -296,7 +320,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 apps = seniorApps,
                 allApps = allApps,
                 weather = weather,
-                onLaunch = viewModel::launch,
+                onLaunch = { launchApp(it) },
                 onOpenSettings = viewModel::openSeniorSettings
             )
             else -> {
@@ -334,7 +358,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     reorderMode = reorderMode,
                     onReorder = viewModel::reorderHome,
                     onDoneReorder = viewModel::finishReorder,
-                    onLaunch = viewModel::launch,
+                    onLaunch = { launchApp(it) },
                     onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
                     onRemove = viewModel::toggleFavorite,
                     allApps = allApps,
@@ -373,7 +397,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         background = drawerBackground,
                         showLabels = !settings.hideLabels,
                         onQueryChange = viewModel::setQuery,
-                        onLaunch = viewModel::launch,
+                        onLaunch = { launchApp(it) },
                         onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
                         onWebSearch = viewModel::webSearch,
                         onOpenSettings = {
@@ -402,7 +426,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             canUninstall = !app.isSystem,
             shortcuts = shortcuts,
             onShortcut = { shortcut ->
-                viewModel.launchShortcut(app, shortcut)
+                launchApp(app, shortcut)
                 viewModel.selectApp(null)
             },
             onMove = if (!desktopLocked && (allAppsMode || settings.favoritePackages.contains(app.packageName))) {
@@ -467,10 +491,30 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             } else {
                 null
             },
+            onLockApp = if (!desktopLocked && app.packageName !in settings.lockedPackages) {
+                {
+                    viewModel.selectApp(null)
+                    if (settings.appLockPinHash.isEmpty()) {
+                        pinSetupForLock = app
+                    } else {
+                        viewModel.setAppLocked(app, true)
+                    }
+                }
+            } else {
+                null
+            },
+            onUnlockApp = if (app.packageName in settings.lockedPackages) {
+                {
+                    viewModel.setAppLocked(app, false)
+                    viewModel.selectApp(null)
+                }
+            } else {
+                null
+            },
             anchor = selectedAnchor,
             onDismiss = { viewModel.selectApp(null) },
             onOpen = {
-                viewModel.launch(app)
+                launchApp(app)
                 viewModel.selectApp(null)
             },
             onToggleFavorite = {
@@ -496,6 +540,44 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.closeFolderPicker()
             },
             onDismiss = { viewModel.closeFolderPicker() }
+        )
+    }
+
+    unlockApp?.let { app ->
+        PinDialog(
+            title = stringResource(R.string.pin_title_enter),
+            confirmLabel = stringResource(R.string.settings_open),
+            message = stringResource(R.string.pin_message_enter),
+            error = unlockError,
+            onDismiss = {
+                unlockApp = null
+                unlockShortcut = null
+                unlockError = null
+            },
+            onConfirm = { pin ->
+                if (AppLock.matches(pin, settings.appLockPinHash)) {
+                    val shortcut = unlockShortcut
+                    unlockApp = null
+                    unlockShortcut = null
+                    unlockError = null
+                    if (shortcut != null) viewModel.launchShortcut(app, shortcut) else viewModel.launch(app)
+                } else {
+                    unlockError = context.getString(R.string.pin_error_wrong)
+                }
+            }
+        )
+    }
+
+    pinSetupForLock?.let { app ->
+        PinDialog(
+            title = stringResource(R.string.pin_title_set),
+            confirmLabel = stringResource(R.string.settings_save),
+            message = stringResource(R.string.pin_message_lock),
+            onDismiss = { pinSetupForLock = null },
+            onConfirm = { pin ->
+                viewModel.setAppLockPinAndLock(pin, app)
+                pinSetupForLock = null
+            }
         )
     }
 }

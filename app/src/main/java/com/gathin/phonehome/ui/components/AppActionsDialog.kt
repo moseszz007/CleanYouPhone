@@ -56,6 +56,8 @@ fun AppActionsDialog(
     onRemoveHome: (() -> Unit)? = null,
     onAddToDock: (() -> Unit)? = null,
     onRemoveFromDock: (() -> Unit)? = null,
+    onLockApp: (() -> Unit)? = null,
+    onUnlockApp: (() -> Unit)? = null,
     showFavoriteToggle: Boolean = true,
     anchor: Rect? = null,
     onDismiss: () -> Unit,
@@ -193,6 +195,12 @@ fun AppActionsDialog(
                 }
                 if (onRemoveFromDock != null) {
                     DialogAction(stringResource(R.string.dialog_remove_from_dock), onRemoveFromDock)
+                }
+                if (onUnlockApp != null) {
+                    DialogAction(stringResource(R.string.dialog_unlock_app), onUnlockApp)
+                }
+                if (onLockApp != null) {
+                    DialogAction(stringResource(R.string.dialog_lock_app), onLockApp)
                 }
                 if (onHide != null) {
                     DialogAction(stringResource(R.string.dialog_hide_app), onHide)

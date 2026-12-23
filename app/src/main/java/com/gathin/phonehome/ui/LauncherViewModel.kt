@@ -17,6 +17,7 @@ import com.gathin.phonehome.data.AppShortcut
 import com.gathin.phonehome.data.SettingsRepository
 import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.ShortcutRepository
+import com.gathin.phonehome.data.model.AppLock
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FOLDER_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.FolderData
@@ -848,6 +849,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             delay(350)
             settingsMutex.withLock {
                 settingsRepository.setQuickNote(note)
+            }
+        }
+    }
+
+    fun setAppLocked(app: AppInfo, locked: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setLocked(app.packageName, locked)
+            }
+        }
+    }
+
+    fun setAppLockPin(pin: String) {
+        if (!AppLock.isValidPin(pin)) return
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setAppLockPinHash(AppLock.hashPin(pin))
+            }
+        }
+    }
+
+    fun clearAppLock() {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setAppLockPinHash("")
+            }
+        }
+    }
+
+    fun setAppLockPinAndLock(pin: String, app: AppInfo) {
+        if (!AppLock.isValidPin(pin)) return
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setAppLockPinHash(AppLock.hashPin(pin))
+                settingsRepository.setLocked(app.packageName, true)
             }
         }
     }

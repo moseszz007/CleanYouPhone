@@ -41,6 +41,8 @@ data class BackupPayload(
     val quickNote: String? = null,
     val hideLabels: Boolean? = null,
     val hiddenPackages: Set<String>? = null,
+    val lockedPackages: Set<String>? = null,
+    val appLockPinHash: String? = null,
     val folders: List<FolderData>? = null,
     val wallpaperPath: String? = null,
     val wallpaperPathPresent: Boolean = false,
@@ -81,6 +83,8 @@ object SettingsBackup {
         root.put("quickNote", settings.quickNote)
         root.put("hideLabels", settings.hideLabels)
         root.put("hidden", JSONArray(settings.hiddenPackages.toList()))
+        root.put("locked", JSONArray(settings.lockedPackages.toList()))
+        root.put("appLockPinHash", settings.appLockPinHash)
         root.put("wallpaperCategory", settings.wallpaperCategory)
         root.put("folders", foldersToJson(settings.folders))
         root.put("wallpaperPath", settings.wallpaperPath ?: JSONObject.NULL)
@@ -174,6 +178,10 @@ object SettingsBackup {
             hiddenPackages = if (root.has("hidden")) {
                 root.optJSONArray("hidden").toStringList().toSet()
             } else null,
+            lockedPackages = if (root.has("locked")) {
+                root.optJSONArray("locked").toStringList().toSet()
+            } else null,
+            appLockPinHash = if (root.has("appLockPinHash")) root.optString("appLockPinHash") else null,
             folders = if (root.has("folders")) parseFolders(root.optJSONArray("folders")) else null,
             wallpaperPathPresent = wallpaperPresent,
             wallpaperPath = if (wallpaperPresent && !root.isNull("wallpaperPath")) {
