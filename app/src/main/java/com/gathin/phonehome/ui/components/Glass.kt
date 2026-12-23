@@ -1,6 +1,5 @@
 package com.gathin.phonehome.ui.components
 
-import android.graphics.Bitmap
 import android.os.Build
 import android.view.View
 import android.view.ViewParent
@@ -25,10 +24,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
@@ -137,17 +132,6 @@ private fun lifted(color: Color): Color = Color(
     alpha = 0.90f
 )
 
-private val frostGrain: ImageBitmap by lazy {
-    val size = 64
-    val rnd = java.util.Random(7L)
-    val pixels = IntArray(size * size) {
-        val v = rnd.nextInt(256)
-        val a = 4 + rnd.nextInt(10)
-        (a shl 24) or (v shl 16) or (v shl 8) or v
-    }
-    Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
-}
-
 @Composable
 fun Modifier.iosGlassSurface(
     cornerRadius: Dp = 24.dp,
@@ -230,11 +214,6 @@ fun Modifier.iosGlassSurface(
             } else {
                 null
             }
-            val grainBrush = if (effects) {
-                ShaderBrush(ImageShader(frostGrain, TileMode.Repeated, TileMode.Repeated))
-            } else {
-                null
-            }
             val borderColor = if (darkGlass) {
                 Color.White.copy(alpha = 0.16f)
             } else {
@@ -253,13 +232,6 @@ fun Modifier.iosGlassSurface(
                 }
                 if (fillBrush != null) {
                     drawRoundRect(brush = fillBrush, cornerRadius = CornerRadius(radius))
-                    grainBrush?.let {
-                        drawRoundRect(
-                            brush = it,
-                            cornerRadius = CornerRadius(radius),
-                            alpha = if (darkGlass) 0.55f else 0.35f
-                        )
-                    }
                     drawRoundRect(
                         color = borderColor,
                         cornerRadius = CornerRadius(radius),

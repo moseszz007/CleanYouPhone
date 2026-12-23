@@ -159,8 +159,8 @@ fun HomeGrid(
             return@LaunchedEffect
         }
         val direction = if (page > previous) 1f else -1f
-        pageShift.snapTo(direction * 0.14f)
-        pageShift.animateTo(0f, tween(durationMillis = 190, easing = FastOutSlowInEasing))
+        pageShift.snapTo(direction * 0.10f)
+        pageShift.animateTo(0f, tween(durationMillis = 120, easing = FastOutSlowInEasing))
     }
     val currentPage = rememberUpdatedState(page)
     val currentPageCount = rememberUpdatedState(pageCount)
@@ -572,19 +572,39 @@ fun HomeGrid(
                         "vertical", "consumed" -> return@awaitEachGesture
                         "swipe" -> {
                             var dx = totalX
+                            var handled = false
+                            fun fire(direction: Float) {
+                                if (direction < 0f) {
+                                    val next = currentPage.value + 1
+                                    if (next < currentPageCount.value) pageChangeNow.value(next)
+                                } else {
+                                    val prev = currentPage.value - 1
+                                    if (prev >= 0) pageChangeNow.value(prev) else openLeftNow.value?.invoke()
+                                }
+                            }
+                            if (dx <= -pageThreshold) {
+                                handled = true
+                                fire(-1f)
+                            } else if (dx >= pageThreshold) {
+                                handled = true
+                                fire(1f)
+                            }
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                                if (!change.pressed || change.isConsumed) break
-                                dx += change.position.x - change.previousPosition.x
+                                if (!change.pressed) break
+                                val deltaX = change.position.x - change.previousPosition.x
                                 change.consume()
-                            }
-                            if (dx < -pageThreshold) {
-                                val next = currentPage.value + 1
-                                if (next < currentPageCount.value) pageChangeNow.value(next)
-                            } else if (dx > pageThreshold) {
-                                val prev = currentPage.value - 1
-                                if (prev >= 0) pageChangeNow.value(prev) else openLeftNow.value?.invoke()
+                                if (!handled) {
+                                    dx += deltaX
+                                    if (dx <= -pageThreshold) {
+                                        handled = true
+                                        fire(-1f)
+                                    } else if (dx >= pageThreshold) {
+                                        handled = true
+                                        fire(1f)
+                                    }
+                                }
                             }
                             return@awaitEachGesture
                         }
@@ -626,7 +646,6 @@ fun HomeGrid(
                 .nestedScroll(swipeConnection)
                 .graphicsLayer {
                     translationX = pageShift.value * containerSize.width.toFloat()
-                    alpha = 1f - (abs(pageShift.value) / 0.14f).coerceIn(0f, 1f) * 0.35f
                 },
             contentPadding = PaddingValues(vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -661,7 +680,6 @@ fun HomeGrid(
                 if (entry is HomeItem.Gap) {
                     Box(
                         modifier = Modifier
-                            .then(if (effects) Modifier.animateItem() else Modifier)
                             .fillMaxWidth()
                             .height(
                                 if (cellHeightPx > 0f) with(density) { cellHeightPx.toDp() }
@@ -684,7 +702,6 @@ fun HomeGrid(
                         label = "tilePressScale"
                     )
                     val tileModifier = Modifier
-                        .then(if (effects) Modifier.animateItem() else Modifier)
                         .onGloballyPositioned {
                             val rect = it.boundsInRoot()
                             slotBounds[local] = rect

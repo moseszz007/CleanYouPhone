@@ -5,11 +5,10 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -35,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
 import com.gathin.phonehome.access.LockAccessibilityService
@@ -286,13 +286,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 AnimatedContent(
                     targetState = dashboardOpen,
                     transitionSpec = {
-                        val duration = if (effectsOn) 240 else 0
+                        val duration = if (effectsOn) 170 else 0
+                        val spec = tween<IntOffset>(durationMillis = duration, easing = FastOutSlowInEasing)
                         if (targetState) {
-                            (slideInHorizontally(tween(duration)) { -it } + fadeIn(tween(duration))) togetherWith
-                                (slideOutHorizontally(tween(duration)) { it } + fadeOut(tween(duration)))
+                            slideInHorizontally(spec) { -it } togetherWith slideOutHorizontally(spec) { it }
                         } else {
-                            (slideInHorizontally(tween(duration)) { it } + fadeIn(tween(duration))) togetherWith
-                                (slideOutHorizontally(tween(duration)) { -it } + fadeOut(tween(duration)))
+                            slideInHorizontally(spec) { it } togetherWith slideOutHorizontally(spec) { -it }
                         }
                     },
                     label = "dashboardPage"

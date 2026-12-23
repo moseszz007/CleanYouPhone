@@ -99,12 +99,17 @@ fun DashboardScreen(
             .fillMaxSize()
             .pointerInput(Unit) {
                 var total = 0f
+                var fired = false
                 detectHorizontalDragGestures(
-                    onDragStart = { total = 0f },
-                    onDragEnd = { if (total < -threshold) onClose() },
+                    onDragStart = { total = 0f; fired = false },
+                    onDragEnd = {},
                     onHorizontalDrag = { change, dragAmount ->
                         total += dragAmount
                         change.consume()
+                        if (!fired && total < -threshold) {
+                            fired = true
+                            onClose()
+                        }
                     }
                 )
             }
