@@ -74,7 +74,11 @@ fun HomeScreen(
     onRemoveFromFolder: (FolderData, AppInfo) -> Unit,
     onDeleteFolder: (FolderData) -> Unit,
     onRenameFolder: (FolderData, String) -> Unit,
-    onMoveToDock: (AppInfo) -> Unit,
+    onAddToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
+    onReorderFolder: (String, List<String>) -> Unit = { _, _ -> },
+    onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
+    onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
+    onMoveToDock: (AppInfo, Int?) -> Unit,
     onOpenDrawer: () -> Unit,
     onExpandNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -212,6 +216,8 @@ fun HomeScreen(
                         dockDropRect = dockBounds,
                         onDockHover = { over -> dockHighlight = over },
                         onDropToDock = onMoveToDock,
+                        onDropToFolder = onDropToFolder,
+                        onCombineToFolder = onCombineToFolder,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -264,6 +270,8 @@ fun HomeScreen(
                     dockDropRect = dockBounds,
                     onDockHover = { over -> dockHighlight = over },
                     onDropToDock = onMoveToDock,
+                    onDropToFolder = onDropToFolder,
+                    onCombineToFolder = onCombineToFolder,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -309,11 +317,19 @@ fun HomeScreen(
         )
     }
     openFolder?.let { folder ->
+        val allFolders = homeItems.filterIsInstance<HomeItem.Folder>().map { it.folder }
+        val orderedApps = folder.packages.mapNotNull { pkg -> allApps.firstOrNull { it.packageName == pkg } }
+        val availableApps = allApps
+            .filter { app -> allFolders.none { app.packageName in it.packages } }
+            .distinctBy { it.packageName }
         FolderPopup(
             folder = folder,
-            apps = allApps.filter { it.packageName in folder.packages },
+            apps = orderedApps,
+            availableApps = availableApps,
             onLaunch = onLaunch,
             onRemove = { app -> onRemoveFromFolder(folder, app) },
+            onAdd = { app -> onAddToFolder(folder, app) },
+            onReorder = { packages -> onReorderFolder(folder.id, packages) },
             onDelete = {
                 onDeleteFolder(folder)
                 openFolderId = null

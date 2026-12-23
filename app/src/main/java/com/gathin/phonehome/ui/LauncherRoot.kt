@@ -237,6 +237,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onRemoveFromFolder = { folder, app -> viewModel.removeFromFolder(folder.id, app.packageName) },
                     onDeleteFolder = { folder -> viewModel.deleteFolder(folder.id) },
                     onRenameFolder = { folder, name -> viewModel.renameFolder(folder.id, name) },
+                    onAddToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
+                    onReorderFolder = viewModel::reorderFolderApps,
+                    onDropToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
+                    onCombineToFolder = viewModel::createFolderFromApps,
                     onMoveToDock = viewModel::moveToDock,
                     onOpenDrawer = viewModel::openDrawer,
                     onExpandNotifications = { if (!StatusBarUtils.expandNotifications(context)) { Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed), Toast.LENGTH_SHORT).show() } },
@@ -327,6 +331,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             ) {
                 {
                     viewModel.moveToDock(app)
+                    viewModel.selectApp(null)
+                }
+            } else {
+                null
+            },
+            onRemoveFromDock = if (app.packageName in effectiveDock) {
+                {
+                    viewModel.removeFromDock(app)
                     viewModel.selectApp(null)
                 }
             } else {

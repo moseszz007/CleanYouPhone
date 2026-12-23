@@ -127,6 +127,7 @@
     <string name="dialog_create_folder">Создать папку</string>
     <string name="dialog_add_to_folder">Добавить в папку</string>
     <string name="dialog_move_to_dock">Переместить в док</string>
+    <string name="dialog_remove_from_dock">Убрать из дока</string>
     <string name="dialog_hide_app">Скрыть приложение</string>
     <string name="dialog_about_app">О приложении</string>
     <string name="dialog_uninstall">Удалить</string>
@@ -137,6 +138,9 @@
     <!-- Folders -->
     <string name="folder_picker_empty">Нет папок</string>
     <string name="folder_empty">Папка пуста</string>
+    <string name="folder_add_app">Добавить приложение</string>
+    <string name="folder_picker_no_apps">Нет приложений для добавления</string>
+    <string name="folder_remove_zone">Убрать из папки</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_delete">Удалить папку</string>
     <string name="folder_name_title">Имя папки</string>

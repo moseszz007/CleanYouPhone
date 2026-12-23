@@ -55,6 +55,7 @@ fun AppActionsDialog(
     onHide: (() -> Unit)? = null,
     onRemoveHome: (() -> Unit)? = null,
     onAddToDock: (() -> Unit)? = null,
+    onRemoveFromDock: (() -> Unit)? = null,
     anchor: Rect? = null,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
@@ -187,6 +188,9 @@ fun AppActionsDialog(
                 }
                 if (onAddToDock != null) {
                     DialogAction(stringResource(R.string.dialog_move_to_dock), onAddToDock)
+                }
+                if (onRemoveFromDock != null) {
+                    DialogAction(stringResource(R.string.dialog_remove_from_dock), onRemoveFromDock)
                 }
                 if (onHide != null) {
                     DialogAction(stringResource(R.string.dialog_hide_app), onHide)

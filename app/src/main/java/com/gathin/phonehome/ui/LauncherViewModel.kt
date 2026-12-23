@@ -399,6 +399,60 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 settingsRepository.setFolders(current.folders + folder)
                 settingsRepository.setFavorite(app.packageName, false)
                 settingsRepository.setFavoriteOrder(order)
+                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                if (app.packageName in dock) settingsRepository.setDock(dock - app.packageName)
+            }
+        }
+    }
+
+    fun createFolderFromApps(target: AppInfo, dragged: AppInfo) {
+        if (target.packageName == dragged.packageName) return
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                if (current.folders.any { target.packageName in it.packages || dragged.packageName in it.packages }) return@withLock
+                val folder = FolderData(
+                    UUID.randomUUID().toString(),
+                    getApplication<Application>().getString(R.string.folder_default_name),
+                    listOf(target.packageName, dragged.packageName)
+                )
+                val token = FOLDER_TOKEN_PREFIX + folder.id
+                val order = if (target.packageName in current.favoriteOrder) {
+                    current.favoriteOrder.mapNotNull { item ->
+                        when (item) {
+                            token -> null
+                            target.packageName -> token
+                            dragged.packageName -> null
+                            else -> item
+                        }
+                    }
+                } else {
+                    current.favoriteOrder.filterNot { it == dragged.packageName || it == token } + token
+                }
+                settingsRepository.setFolders(current.folders + folder)
+                settingsRepository.setFavorite(target.packageName, false)
+                settingsRepository.setFavorite(dragged.packageName, false)
+                settingsRepository.setFavoriteOrder(order)
+                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                if (target.packageName in dock || dragged.packageName in dock) {
+                    settingsRepository.setDock(dock - target.packageName - dragged.packageName)
+                }
+            }
+        }
+    }
+
+    fun reorderFolderApps(folderId: String, packages: List<String>) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val updated = current.folders.map { folder ->
+                    if (folder.id != folderId) folder
+                    else {
+                        val valid = packages.filter { it in folder.packages }.distinct()
+                        folder.copy(packages = valid + folder.packages.filterNot { it in valid })
+                    }
+                }
+                settingsRepository.setFolders(updated)
             }
         }
     }
@@ -418,6 +472,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 settingsRepository.setFolders(updated)
                 settingsRepository.setFavorite(app.packageName, false)
                 settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                if (app.packageName in dock) settingsRepository.setDock(dock - app.packageName)
             }
         }
     }
@@ -507,16 +563,39 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setDock(packages) }
     }
 
-    fun moveToDock(app: AppInfo) {
+    fun moveToDock(app: AppInfo, dockIndex: Int? = null) {
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
-                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
-                if (app.packageName in dock) return@withLock
-                val updated = if (dock.size < 4) dock + app.packageName else dock.dropLast(1) + app.packageName
-                settingsRepository.setDock(updated)
-                settingsRepository.setFavorite(app.packageName, false)
-                settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+                val base = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val wasInDock = app.packageName in base
+                if (wasInDock && dockIndex == null) return@withLock
+                val dock = base.filterNot { it == app.packageName }.toMutableList()
+                val target = (dockIndex ?: dock.size).coerceIn(0, dock.size)
+                dock.add(target, app.packageName)
+                val displaced = mutableListOf<String>()
+                while (dock.size > 4) displaced += dock.removeAt(dock.lastIndex)
+                if (dock == base && displaced.isEmpty() && !wasInDock) return@withLock
+                val order = current.favoriteOrder.filterNot { it == app.packageName }
+                if (dock != base) settingsRepository.setDock(dock)
+                if (!wasInDock) settingsRepository.setFavorite(app.packageName, false)
+                if (displaced.isNotEmpty()) {
+                    displaced.forEach { pkg -> settingsRepository.setFavorite(pkg, true) }
+                    settingsRepository.setFavoriteOrder((order + displaced).distinct())
+                } else if (order.size != current.favoriteOrder.size) {
+                    settingsRepository.setFavoriteOrder(order)
+                }
+            }
+        }
+    }
+
+    fun removeFromDock(app: AppInfo) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val base = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                if (app.packageName !in base) return@withLock
+                settingsRepository.setDock(base.filterNot { it == app.packageName })
             }
         }
     }

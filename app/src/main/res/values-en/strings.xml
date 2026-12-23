@@ -127,6 +127,7 @@
     <string name="dialog_create_folder">Create folder</string>
     <string name="dialog_add_to_folder">Add to folder</string>
     <string name="dialog_move_to_dock">Move to dock</string>
+    <string name="dialog_remove_from_dock">Remove from dock</string>
     <string name="dialog_hide_app">Hide app</string>
     <string name="dialog_about_app">App info</string>
     <string name="dialog_uninstall">Uninstall</string>
@@ -137,6 +138,9 @@
     <!-- Folders -->
     <string name="folder_picker_empty">No folders</string>
     <string name="folder_empty">Folder is empty</string>
+    <string name="folder_add_app">Add app</string>
+    <string name="folder_picker_no_apps">No apps to add</string>
+    <string name="folder_remove_zone">Remove from folder</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_delete">Delete folder</string>
     <string name="folder_name_title">Folder name</string>
