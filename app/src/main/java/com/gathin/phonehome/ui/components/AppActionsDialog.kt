@@ -56,6 +56,7 @@ fun AppActionsDialog(
     onRemoveHome: (() -> Unit)? = null,
     onAddToDock: (() -> Unit)? = null,
     onRemoveFromDock: (() -> Unit)? = null,
+    showFavoriteToggle: Boolean = true,
     anchor: Rect? = null,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
@@ -173,10 +174,12 @@ fun AppActionsDialog(
                     Spacer(Modifier.height(2.dp))
                 }
                 DialogAction(stringResource(R.string.settings_open), onOpen)
-                DialogAction(
-                    if (favorite) stringResource(R.string.dialog_remove_from_home) else stringResource(R.string.dialog_add_to_home),
-                    onToggleFavorite
-                )
+                if (showFavoriteToggle) {
+                    DialogAction(
+                        if (favorite) stringResource(R.string.dialog_remove_from_home) else stringResource(R.string.dialog_add_to_home),
+                        onToggleFavorite
+                    )
+                }
                 if (onMove != null) {
                     DialogAction(stringResource(R.string.dialog_move), onMove)
                 }

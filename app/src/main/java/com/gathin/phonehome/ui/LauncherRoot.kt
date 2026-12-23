@@ -14,7 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -25,9 +27,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
+import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
+import com.gathin.phonehome.ui.dashboard.DashboardScreen
 import com.gathin.phonehome.ui.home.HomeScreen
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.season.SeasonalBackdrop
@@ -61,6 +65,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val wallpaperError by viewModel.wallpaperError.collectAsStateWithLifecycle()
     val applyingWallpaper by viewModel.applyingWallpaper.collectAsStateWithLifecycle()
     val wallpaperCategory by viewModel.wallpaperCategory.collectAsStateWithLifecycle()
+    val wallpaperSource by viewModel.wallpaperSource.collectAsStateWithLifecycle()
+    val wallpaperLuminance by viewModel.wallpaperLuminance.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
     val reorderMode by viewModel.reorderMode.collectAsStateWithLifecycle()
     val shortcuts by viewModel.shortcuts.collectAsStateWithLifecycle()
@@ -76,6 +82,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     } else {
         if (settings.gridColumns in 4..5) settings.gridColumns else 4
     }
+    val allAppsMode = settings.homeMode == HomeMode.ALL_APPS
     val effectiveDock = remember(settings.dockPackages, dockApps) {
         if (settings.dockPackages.isEmpty()) dockApps.map { it.packageName } else settings.dockPackages
     }
@@ -84,9 +91,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val accent = if (settings.seasonalBackdrop) palette(season).accent else null
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val currentWallpaper = wallpaper
+    var dashboardOpen by remember { mutableStateOf(false) }
+    val wallpaperScrim = remember(wallpaperLuminance, darkTheme) {
+        val lum = wallpaperLuminance ?: 0.5f
+        if (darkTheme) (0.46f + lum * 0.42f).coerceIn(0.46f, 0.86f)
+        else (0.62f + lum * 0.30f).coerceIn(0.62f, 0.90f)
+    }
 
     BackHandler {
         when {
+            dashboardOpen -> dashboardOpen = false
             reorderMode -> viewModel.finishReorder()
             wallpapersOpen -> viewModel.closeWallpapers()
             seniorSettingsOpen -> viewModel.closeSeniorSettings()
@@ -94,6 +108,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             drawerOpen -> viewModel.closeDrawer()
             else -> { /* Home игнорирует Back */ }
         }
+    }
+
+    LaunchedEffect(homeEpoch) {
+        dashboardOpen = false
     }
 
     LaunchedEffect(launchError) {
@@ -121,7 +139,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         .fillMaxSize()
                         .background(
                             MaterialTheme.colorScheme.background.copy(
-                                alpha = if (darkTheme) 0.45f else 0.72f
+                                alpha = wallpaperScrim
                             )
                         )
                 )
@@ -160,6 +178,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             wallpapersOpen -> WallpaperScreen(
                 wallpapers = wallpapers,
                 category = wallpaperCategory,
+                source = wallpaperSource,
                 columns = if (landscape) 4 else 2,
                 loading = wallpaperLoading,
                 error = wallpaperError,
@@ -168,6 +187,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 hasMore = wallpaperHasMore,
                 onBack = viewModel::closeWallpapers,
                 onCategory = viewModel::selectWallpaperCategory,
+                onSource = viewModel::selectWallpaperSource,
                 onLoadMore = { viewModel.loadWallpapers(reset = false) },
                 onRetry = { viewModel.loadWallpapers(reset = true) },
                 onApply = viewModel::applyWallpaper,
@@ -194,6 +214,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onTheme = viewModel::setThemeMode,
                 onColumns = viewModel::setGridColumns,
                 onRows = viewModel::setFavoriteRows,
+                onHomeMode = viewModel::setHomeMode,
+                onHomePages = viewModel::setHomePages,
                 onDock = viewModel::setDock,
                 onClearFavorites = viewModel::clearFavorites,
                 onSeasonal = viewModel::setSeasonalBackdrop,
@@ -217,6 +239,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onLaunch = viewModel::launch,
                 onOpenSettings = viewModel::openSeniorSettings
             )
+            dashboardOpen -> DashboardScreen(
+                weather = weather,
+                onClose = { dashboardOpen = false }
+            )
             else -> {
                 HomeScreen(
                     homeItems = homeItems,
@@ -228,7 +254,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     weather = weather,
                     showLabels = !settings.hideLabels,
                     reorderMode = reorderMode,
-                    onReorder = viewModel::reorderFavorites,
+                    onReorder = viewModel::reorderHome,
                     onDoneReorder = viewModel::finishReorder,
                     onLaunch = viewModel::launch,
                     onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
@@ -240,8 +266,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onAddToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
                     onReorderFolder = viewModel::reorderFolderApps,
                     onDropToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
-                    onCombineToFolder = viewModel::createFolderFromApps,
                     onMoveToDock = viewModel::moveToDock,
+                    allAppsMode = allAppsMode,
+                    homePages = settings.homePages,
+                    onSetHomePages = viewModel::setHomePages,
+                    onOpenDashboard = { dashboardOpen = true },
                     onOpenDrawer = viewModel::openDrawer,
                     onExpandNotifications = { if (!StatusBarUtils.expandNotifications(context)) { Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed), Toast.LENGTH_SHORT).show() } },
                     onOpenSettings = viewModel::openSettings,
@@ -252,7 +281,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     homeEpoch = homeEpoch
                 )
                 AnimatedVisibility(
-                    visible = drawerOpen,
+                    visible = drawerOpen && !allAppsMode,
                     enter = slideInVertically(tween(200)) { it },
                     exit = slideOutVertically(tween(180)) { it }
                 ) {
@@ -283,7 +312,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.launchShortcut(app, shortcut)
                 viewModel.selectApp(null)
             },
-            onMove = if (settings.favoritePackages.contains(app.packageName)) {
+            onMove = if (allAppsMode || settings.favoritePackages.contains(app.packageName)) {
                 {
                     viewModel.selectApp(null)
                     viewModel.startReorder()
@@ -291,8 +320,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             } else {
                 null
             },
+            showFavoriteToggle = !allAppsMode,
             onCreateFolder = if (
-                settings.favoritePackages.contains(app.packageName) &&
+                (allAppsMode || settings.favoritePackages.contains(app.packageName)) &&
                 folders.none { app.packageName in it.packages }
             ) {
                 {
@@ -317,7 +347,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.toggleHidden(app)
                 viewModel.selectApp(null)
             },
-            onRemoveHome = if (settings.favoritePackages.contains(app.packageName)) {
+            onRemoveHome = if (!allAppsMode && settings.favoritePackages.contains(app.packageName)) {
                 {
                     viewModel.toggleFavorite(app)
                     viewModel.selectApp(null)
@@ -326,8 +356,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 null
             },
             onAddToDock = if (
-                settings.favoritePackages.contains(app.packageName) &&
-                app.packageName !in settings.dockPackages
+                (allAppsMode || settings.favoritePackages.contains(app.packageName)) &&
+                app.packageName !in effectiveDock
             ) {
                 {
                     viewModel.moveToDock(app)

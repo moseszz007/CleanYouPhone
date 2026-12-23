@@ -1,0 +1,774 @@
+package com.gathin.phonehome.ui.dashboard
+
+import android.app.Activity
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.gathin.phonehome.R
+import com.gathin.phonehome.data.weather.WeatherData
+import com.gathin.phonehome.data.weather.iconRes
+import com.gathin.phonehome.data.weather.weatherCondition
+import com.gathin.phonehome.data.weather.weatherIconRes
+import com.gathin.phonehome.ui.components.iosGlassSurface
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun DashboardScreen(
+    weather: WeatherData?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val threshold = with(LocalDensity.current) { 80.dp.toPx() }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                var total = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { total = 0f },
+                    onDragEnd = { if (total < -threshold) onClose() },
+                    onHorizontalDrag = { change, dragAmount ->
+                        total += dragAmount
+                        change.consume()
+                    }
+                )
+            }
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item(key = "header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                }
+            }
+            item(key = "calendar") { CalendarCard() }
+            item(key = "weather") { WeatherCard(weather) }
+            item(key = "calculator") { CalculatorCard() }
+            item(key = "widgets") { AppWidgetsCard() }
+            item(key = "hint") {
+                Text(
+                    text = stringResource(R.string.dashboard_close_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlassCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .iosGlassSurface(cornerRadius = 26.dp)
+            .padding(16.dp)
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun CardTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.size(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+    }
+}
+
+@Composable
+private fun CalendarCard() {
+    val today = remember { LocalDate.now() }
+    var month by remember { mutableStateOf(YearMonth.from(today)) }
+    val locale = remember { Locale("ru") }
+    val monthTitle = remember(month) {
+        val formatted = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+        formatted.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    }
+    val weekdays = remember { listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс") }
+    val firstDay = remember(month) { month.atDay(1) }
+    val offset = remember(month) { firstDay.dayOfWeek.value - 1 }
+    val daysCount = remember(month) { month.lengthOfMonth() }
+    val totalCells = ((offset + daysCount + 6) / 7) * 7
+    val cells = remember(month) {
+        (0 until totalCells).map { index ->
+            val day = index - offset + 1
+            if (day in 1..daysCount) day else null
+        }
+    }
+    GlassCard {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CardTitle(Icons.Outlined.CalendarMonth, monthTitle)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { month = month.minusMonths(1) }, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Filled.ChevronLeft,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                IconButton(onClick = { month = month.plusMonths(1) }, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth()) {
+                weekdays.forEach { label ->
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            cells.chunked(7).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { day ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (day != null) {
+                                val isToday = month == YearMonth.from(today) && day == today.dayOfMonth
+                                if (isToday) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = day.toString(),
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = day.toString(),
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
+                                        fontSize = 13.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun weatherGradient(code: Int, day: Boolean): List<Color> {
+    if (!day) {
+        return when {
+            code >= 95 -> listOf(Color(0xFF35285F), Color(0xFF171029))
+            code in 50..67 || code in 80..84 -> listOf(Color(0xFF243B57), Color(0xFF0F1B2B))
+            else -> listOf(Color(0xFF1D2A4A), Color(0xFF0D1324))
+        }
+    }
+    return when {
+        code == 0 -> listOf(Color(0xFF3E9BEA), Color(0xFF1D5DA8))
+        code == 1 || code == 2 -> listOf(Color(0xFF4E8FC6), Color(0xFF295A86))
+        code == 3 -> listOf(Color(0xFF667585), Color(0xFF3A4653))
+        code == 45 || code == 48 -> listOf(Color(0xFF77808A), Color(0xFF4A545E))
+        code in 50..67 || code in 80..84 -> listOf(Color(0xFF2F6391), Color(0xFF16324F))
+        code in 68..79 || code in 85..90 -> listOf(Color(0xFF86AED0), Color(0xFF4C7396))
+        code >= 95 -> listOf(Color(0xFF4B3C86), Color(0xFF1D1740))
+        else -> listOf(Color(0xFF667585), Color(0xFF3A4653))
+    }
+}
+
+@Composable
+private fun WeatherCard(weather: WeatherData?) {
+    if (weather == null) {
+        GlassCard {
+            Column {
+                CardTitle(Icons.Outlined.Cloud, stringResource(R.string.dashboard_weather_title))
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.dashboard_weather_unavailable),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                )
+            }
+        }
+        return
+    }
+    val shape = RoundedCornerShape(26.dp)
+    val gradient = remember(weather.code, weather.day) { weatherGradient(weather.code, weather.day) }
+    val locale = remember { Locale("ru") }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.linearGradient(gradient))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+            .padding(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = weather.city,
+                    color = Color.White.copy(alpha = 0.86f),
+                    fontSize = 14.sp
+                )
+                Text(
+                    text = "${weather.temperature}°",
+                    color = Color.White,
+                    fontSize = 44.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = weatherCondition(weather.code),
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 14.sp
+                )
+            }
+            Image(
+                painter = painterResource(weather.iconRes()),
+                contentDescription = null,
+                modifier = Modifier.size(68.dp)
+            )
+        }
+        if (weather.forecast.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.18f))
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                weather.forecast.take(7).forEach { day ->
+                    val dayLabel = remember(day.date) {
+                        runCatching {
+                            LocalDate.parse(day.date).format(DateTimeFormatter.ofPattern("EE", locale))
+                                .replace(".", "")
+                                .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+                        }.getOrDefault(day.date.takeLast(2))
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = dayLabel,
+                            color = Color.White.copy(alpha = 0.82f),
+                            fontSize = 11.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Image(
+                            painter = painterResource(weatherIconRes(day.code, true)),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "${day.max}°",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${day.min}°",
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalculatorCard() {
+    var expression by remember { mutableStateOf("") }
+    var justEvaluated by remember { mutableStateOf(false) }
+    var showError by remember { mutableStateOf(false) }
+    val preview = remember(expression) {
+        if (expression.isBlank()) null else CalculatorEngine.evaluate(expression)?.let { CalculatorEngine.format(it) }
+    }
+    fun display(text: String): String = text.replace("*", "×").replace("/", "÷").replace("-", "−")
+    fun press(token: String) {
+        when (token) {
+            "C" -> {
+                expression = ""
+                justEvaluated = false
+                showError = false
+            }
+            "⌫" -> {
+                expression = expression.dropLast(1)
+                justEvaluated = false
+                showError = false
+            }
+            "=" -> {
+                val value = CalculatorEngine.evaluate(expression)
+                if (value == null) {
+                    if (expression.isNotBlank()) showError = true
+                } else {
+                    expression = CalculatorEngine.format(value)
+                    justEvaluated = true
+                    showError = false
+                }
+            }
+            else -> {
+                showError = false
+                if (justEvaluated) {
+                    val isOperator = token.length == 1 && token[0] in "+-*/"
+                    if (!isOperator) expression = ""
+                    justEvaluated = false
+                }
+                val operators = "+-*/"
+                if (token.length == 1 && token[0] in operators && expression.isNotEmpty() && expression.last() in operators) {
+                    expression = expression.dropLast(1) + token
+                } else if (token == "." && expression.isNotEmpty() && expression.last() == '.') {
+                    // ignore duplicate dot
+                } else {
+                    expression += token
+                }
+            }
+        }
+    }
+    GlassCard {
+        Column {
+            CardTitle(Icons.Outlined.Calculate, stringResource(R.string.dashboard_calculator_title))
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = if (expression.isEmpty()) "0" else display(expression),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (showError) {
+                        Text(
+                            text = stringResource(R.string.dashboard_calc_error),
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 14.sp
+                        )
+                    } else if (preview != null && preview != expression) {
+                        Text(
+                            text = "= $preview",
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
+                            fontSize = 15.sp
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            val rows = listOf(
+                listOf("C", "⌫", "%", "÷"),
+                listOf("7", "8", "9", "×"),
+                listOf("4", "5", "6", "−"),
+                listOf("1", "2", "3", "+")
+            )
+            fun toToken(label: String): String = when (label) {
+                "÷" -> "/"
+                "×" -> "*"
+                "−" -> "-"
+                else -> label
+            }
+            rows.forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    row.forEach { label ->
+                        val token = toToken(label)
+                        val isOperator = label in listOf("÷", "×", "−", "+", "%", "C", "⌫")
+                        CalcKey(
+                            label = label,
+                            modifier = Modifier.weight(1f),
+                            operatorKey = isOperator,
+                            onClick = { press(token) }
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CalcKey(label = "0", modifier = Modifier.weight(2f), operatorKey = false, onClick = { press("0") })
+                CalcKey(label = ".", modifier = Modifier.weight(1f), operatorKey = false, onClick = { press(".") })
+                CalcKey(label = "=", modifier = Modifier.weight(1f), operatorKey = false, primary = true, onClick = { press("=") })
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalcKey(
+    label: String,
+    modifier: Modifier = Modifier,
+    operatorKey: Boolean,
+    primary: Boolean = false,
+    onClick: () -> Unit
+) {
+    val background = when {
+        primary -> MaterialTheme.colorScheme.primary
+        operatorKey -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        else -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)
+    }
+    val textColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground
+    Box(
+        modifier = modifier
+            .height(46.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(background)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            fontSize = if (label == "=") 20.sp else 18.sp,
+            fontWeight = if (primary || operatorKey) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun AppWidgetsCard() {
+    val context = LocalContext.current
+    val manager = remember { AppWidgetManager.getInstance(context) }
+    val prefs = remember { context.getSharedPreferences("dashboard_widgets", Context.MODE_PRIVATE) }
+    val hostId = remember {
+        val existing = prefs.getInt("host_id", 0)
+        if (existing > 0) existing else {
+            val created = 10000 + (System.currentTimeMillis() % 50000).toInt()
+            prefs.edit().putInt("host_id", created).apply()
+            created
+        }
+    }
+    val host = remember { AppWidgetHost(context, hostId) }
+    var widgetIds by remember {
+        mutableStateOf(
+            prefs.getString("ids", "").orEmpty()
+                .split(',')
+                .mapNotNull { it.trim().toIntOrNull() }
+                .filter { runCatching { manager.getAppWidgetInfo(it) != null }.getOrDefault(false) }
+        )
+    }
+    var showPicker by remember { mutableStateOf(false) }
+    var pendingBindId by remember { mutableStateOf<Int?>(null) }
+    var bindFailed by remember { mutableStateOf(false) }
+    val providers = remember {
+        runCatching { manager.installedProviders.filter { it.provider.packageName != context.packageName } }.getOrDefault(emptyList())
+    }
+    val bindLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val id = pendingBindId
+        pendingBindId = null
+        if (id != null) {
+            if (result.resultCode == Activity.RESULT_OK) {
+                widgetIds = (widgetIds + id).distinct()
+                prefs.edit().putString("ids", widgetIds.joinToString(",")).apply()
+            } else {
+                runCatching { host.deleteAppWidgetId(id) }
+            }
+        }
+    }
+    DisposableEffect(host) {
+        runCatching { host.startListening() }
+        onDispose { runCatching { host.stopListening() } }
+    }
+    fun persistIds(ids: List<Int>) {
+        prefs.edit().putString("ids", ids.joinToString(",")).apply()
+    }
+    fun addProvider(provider: AppWidgetProviderInfo) {
+        bindFailed = false
+        val id = runCatching { host.allocateAppWidgetId() }.getOrNull() ?: return
+        val allowed = runCatching { manager.bindAppWidgetIdIfAllowed(id, provider.provider) }.getOrDefault(false)
+        if (allowed) {
+            widgetIds = (widgetIds + id).distinct()
+            persistIds(widgetIds)
+        } else {
+            pendingBindId = id
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
+            }
+            runCatching { bindLauncher.launch(intent) }.onFailure {
+                runCatching { host.deleteAppWidgetId(id) }
+                pendingBindId = null
+                bindFailed = true
+            }
+        }
+    }
+    GlassCard {
+        Column {
+            CardTitle(Icons.Outlined.Widgets, stringResource(R.string.dashboard_widgets_title))
+            Spacer(Modifier.height(2.dp))
+            TextButton(
+                onClick = { showPicker = true },
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(4.dp))
+                Text(
+                    text = stringResource(R.string.dashboard_widgets_add),
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+            if (bindFailed) {
+                Text(
+                    text = stringResource(R.string.dashboard_widgets_bind_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
+            if (widgetIds.isEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.dashboard_widgets_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                )
+            } else {
+                widgetIds.forEach { id ->
+                    key(id) {
+                        val info = remember { runCatching { manager.getAppWidgetInfo(id) }.getOrNull() }
+                        if (info != null) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 10.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
+                                    .padding(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val label = remember {
+                                        runCatching { info.loadLabel(context.packageManager).toString() }
+                                            .getOrDefault(info.provider.packageName)
+                                    }
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(start = 4.dp)
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            runCatching { host.deleteAppWidgetId(id) }
+                                            widgetIds = widgetIds.filterNot { it == id }
+                                            persistIds(widgetIds)
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Close,
+                                            contentDescription = stringResource(R.string.dashboard_widgets_remove),
+                                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                                AndroidView(
+                                    factory = { ctx -> host.createView(ctx, id, info) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(stringResource(R.string.dashboard_widgets_pick_title)) },
+            text = {
+                if (providers.isEmpty()) {
+                    Text(stringResource(R.string.dashboard_widgets_empty))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        items(
+                            items = providers,
+                            key = { it.provider.flattenToString() + "#" + it.label }
+                        ) { provider ->
+                            val label = remember(provider) {
+                                runCatching { provider.loadLabel(context.packageManager).toString() }
+                                    .getOrDefault(provider.provider.packageName)
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        showPicker = false
+                                        addProvider(provider)
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = provider.provider.packageName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text(stringResource(R.string.dialog_close))
+                }
+            }
+        )
+    }
+}

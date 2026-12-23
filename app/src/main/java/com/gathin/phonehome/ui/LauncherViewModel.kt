@@ -20,6 +20,7 @@ import com.gathin.phonehome.data.model.FOLDER_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GAP_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.HomeItem
+import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
@@ -28,6 +29,7 @@ import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.wallpaper.Wallpaper
 import com.gathin.phonehome.data.wallpaper.WallpaperApi
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
+import com.gathin.phonehome.data.wallpaper.WallpaperSource
 import com.gathin.phonehome.data.wallpaper.WallpaperStore
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.WeatherRepository
@@ -101,8 +103,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _wallpaperCategory = MutableStateFlow(WallpaperCategory.NATURE)
     val wallpaperCategory: StateFlow<WallpaperCategory> = _wallpaperCategory.asStateFlow()
 
+    private val _wallpaperSource = MutableStateFlow(WallpaperSource.WALLHAVEN)
+    val wallpaperSource: StateFlow<WallpaperSource> = _wallpaperSource.asStateFlow()
+
     private val _wallpaperBackground = MutableStateFlow<ImageBitmap?>(null)
     val wallpaperBackground: StateFlow<ImageBitmap?> = _wallpaperBackground.asStateFlow()
+
+    private val _wallpaperLuminance = MutableStateFlow<Float?>(null)
+    val wallpaperLuminance: StateFlow<Float?> = _wallpaperLuminance.asStateFlow()
 
     private val _drawerBackground = MutableStateFlow<ImageBitmap?>(null)
     val drawerBackground: StateFlow<ImageBitmap?> = _drawerBackground.asStateFlow()
@@ -141,8 +149,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val homeItems: StateFlow<List<HomeItem>> = combine(apps, settings) { list, s ->
-        val visible = list.filter { it.packageName !in s.hiddenPackages }
-        if (!s.favoritesInitialized) {
+        val visible = list.filter { it.packageName !in s.hiddenPackages }.distinctBy { it.packageName }
+        if (s.homeMode == HomeMode.ALL_APPS) {
+            val byPackage = visible.associateBy { it.packageName }
+            val byFolder = s.folders.associateBy { it.id }
+            val inFolders = s.folders.flatMap { it.packages }.toSet()
+            val dockPackages = s.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }.toSet()
+            val seen = mutableSetOf<String>()
+            val items = mutableListOf<HomeItem>()
+            s.screenOrder.forEach { token ->
+                if (!seen.add(token)) return@forEach
+                if (token.startsWith(FOLDER_TOKEN_PREFIX)) {
+                    val id = token.removePrefix(FOLDER_TOKEN_PREFIX)
+                    byFolder[id]?.let { items += HomeItem.Folder(it) }
+                } else if (token.startsWith(GAP_TOKEN_PREFIX)) {
+                    items += HomeItem.Gap(token.removePrefix(GAP_TOKEN_PREFIX))
+                } else if (token in byPackage && token !in inFolders) {
+                    items += HomeItem.App(byPackage.getValue(token))
+                }
+            }
+            visible
+                .filter { it.packageName !in inFolders && it.packageName !in dockPackages && seen.add(it.packageName) }
+                .forEach { items += HomeItem.App(it) }
+            s.folders
+                .filter { FOLDER_TOKEN_PREFIX + it.id !in seen }
+                .forEach { items += HomeItem.Folder(it) }
+            items
+        } else if (!s.favoritesInitialized) {
             visible.take(12).map { HomeItem.App(it) }
         } else {
             val byPackage = visible.associateBy { it.packageName }
@@ -216,7 +249,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .map { it.wallpaperPath }
                 .distinctUntilChanged()
                 .collect { path ->
-                    _wallpaperBackground.value = path?.let { wallpaperStore.loadBackground(it) }
+                    val background = path?.let { wallpaperStore.loadBackground(it) }
+                    _wallpaperBackground.value = background
+                    _wallpaperLuminance.value = background?.let { wallpaperStore.luminance(it) }
                     _drawerBackground.value = path?.let { wallpaperStore.loadBlurredBackground(it) }
                 }
         }
@@ -345,8 +380,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
     fun finishReorder() { _reorderMode.value = false }
 
-    fun reorderFavorites(packages: List<String>) {
-        viewModelScope.launch { settingsRepository.setFavoriteOrder(packages) }
+    fun reorderHome(packages: List<String>) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    settingsRepository.setScreenOrder(packages)
+                } else {
+                    settingsRepository.setFavoriteOrder(packages)
+                }
+            }
+        }
+    }
+
+    fun setHomeMode(mode: HomeMode) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setHomeMode(mode)
+            }
+        }
+    }
+
+    fun setHomePages(pages: Int) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setHomePages(pages)
+            }
+        }
     }
 
     fun launch(app: AppInfo) {
@@ -376,6 +436,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
+                if (current.homeMode == HomeMode.ALL_APPS) return@withLock
                 val favorite = current.favoritePackages.contains(app.packageName)
                 val order = if (favorite) current.favoriteOrder - app.packageName else current.favoriteOrder + app.packageName
                 settingsRepository.setFavorite(app.packageName, !favorite)
@@ -391,52 +452,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 if (current.folders.any { app.packageName in it.packages }) return@withLock
                 val folder = FolderData(UUID.randomUUID().toString(), getApplication<Application>().getString(R.string.folder_default_name), listOf(app.packageName))
                 val token = FOLDER_TOKEN_PREFIX + folder.id
-                val order = if (app.packageName in current.favoriteOrder) {
-                    current.favoriteOrder.map { if (it == app.packageName) token else it }
+                val allMode = current.homeMode == HomeMode.ALL_APPS
+                val base = if (allMode) current.screenOrder else current.favoriteOrder
+                val order = if (app.packageName in base) {
+                    base.map { if (it == app.packageName) token else it }
                 } else {
-                    current.favoriteOrder + token
+                    base + token
                 }
                 settingsRepository.setFolders(current.folders + folder)
-                settingsRepository.setFavorite(app.packageName, false)
-                settingsRepository.setFavoriteOrder(order)
+                if (allMode) {
+                    settingsRepository.setScreenOrder(order)
+                } else {
+                    settingsRepository.setFavorite(app.packageName, false)
+                    settingsRepository.setFavoriteOrder(order)
+                }
                 val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
                 if (app.packageName in dock) settingsRepository.setDock(dock - app.packageName)
-            }
-        }
-    }
-
-    fun createFolderFromApps(target: AppInfo, dragged: AppInfo) {
-        if (target.packageName == dragged.packageName) return
-        viewModelScope.launch {
-            settingsMutex.withLock {
-                val current = settingsRepository.settings.first()
-                if (current.folders.any { target.packageName in it.packages || dragged.packageName in it.packages }) return@withLock
-                val folder = FolderData(
-                    UUID.randomUUID().toString(),
-                    getApplication<Application>().getString(R.string.folder_default_name),
-                    listOf(target.packageName, dragged.packageName)
-                )
-                val token = FOLDER_TOKEN_PREFIX + folder.id
-                val order = if (target.packageName in current.favoriteOrder) {
-                    current.favoriteOrder.mapNotNull { item ->
-                        when (item) {
-                            token -> null
-                            target.packageName -> token
-                            dragged.packageName -> null
-                            else -> item
-                        }
-                    }
-                } else {
-                    current.favoriteOrder.filterNot { it == dragged.packageName || it == token } + token
-                }
-                settingsRepository.setFolders(current.folders + folder)
-                settingsRepository.setFavorite(target.packageName, false)
-                settingsRepository.setFavorite(dragged.packageName, false)
-                settingsRepository.setFavoriteOrder(order)
-                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
-                if (target.packageName in dock || dragged.packageName in dock) {
-                    settingsRepository.setDock(dock - target.packageName - dragged.packageName)
-                }
             }
         }
     }
@@ -470,8 +501,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
                 settingsRepository.setFolders(updated)
-                settingsRepository.setFavorite(app.packageName, false)
-                settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    settingsRepository.setScreenOrder(current.screenOrder - app.packageName)
+                } else {
+                    settingsRepository.setFavorite(app.packageName, false)
+                    settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+                }
                 val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
                 if (app.packageName in dock) settingsRepository.setDock(dock - app.packageName)
             }
@@ -491,16 +526,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
                 val folderRemoved = updated.none { it.id == folderId }
                 val folderToken = FOLDER_TOKEN_PREFIX + folderId
-                val base = current.favoriteOrder.filterNot { it == packageName || (folderRemoved && it == folderToken) }
-                val order = if (folderRemoved) {
-                    base + packageName
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    val base = current.screenOrder.filterNot { it == packageName || (folderRemoved && it == folderToken) }
+                    val order = if (folderRemoved) {
+                        base + packageName
+                    } else {
+                        val index = base.indexOf(folderToken)
+                        if (index >= 0) base.toMutableList().apply { add(index + 1, packageName) } else base + packageName
+                    }
+                    settingsRepository.setFolders(updated)
+                    settingsRepository.setScreenOrder(order)
                 } else {
-                    val index = base.indexOf(folderToken)
-                    if (index >= 0) base.toMutableList().apply { add(index + 1, packageName) } else base + packageName
+                    val base = current.favoriteOrder.filterNot { it == packageName || (folderRemoved && it == folderToken) }
+                    val order = if (folderRemoved) {
+                        base + packageName
+                    } else {
+                        val index = base.indexOf(folderToken)
+                        if (index >= 0) base.toMutableList().apply { add(index + 1, packageName) } else base + packageName
+                    }
+                    settingsRepository.setFolders(updated)
+                    settingsRepository.setFavorite(packageName, true)
+                    settingsRepository.setFavoriteOrder(order)
                 }
-                settingsRepository.setFolders(updated)
-                settingsRepository.setFavorite(packageName, true)
-                settingsRepository.setFavoriteOrder(order)
             }
         }
     }
@@ -511,18 +558,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val current = settingsRepository.settings.first()
                 val folder = current.folders.firstOrNull { it.id == folderId } ?: return@withLock
                 val folderToken = FOLDER_TOKEN_PREFIX + folderId
-                val hadToken = folderToken in current.favoriteOrder
-                val expanded = current.favoriteOrder.flatMap { token ->
-                    if (token == folderToken) folder.packages else listOf(token)
-                }
-                val order = if (hadToken) {
-                    expanded.distinct()
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    val hadToken = folderToken in current.screenOrder
+                    val expanded = current.screenOrder.flatMap { token ->
+                        if (token == folderToken) folder.packages else listOf(token)
+                    }
+                    val order = if (hadToken) {
+                        expanded.distinct()
+                    } else {
+                        (expanded + folder.packages).distinct()
+                    }
+                    settingsRepository.setFolders(current.folders.filterNot { it.id == folderId })
+                    settingsRepository.setScreenOrder(order)
                 } else {
-                    (expanded + folder.packages).distinct()
+                    val hadToken = folderToken in current.favoriteOrder
+                    val expanded = current.favoriteOrder.flatMap { token ->
+                        if (token == folderToken) folder.packages else listOf(token)
+                    }
+                    val order = if (hadToken) {
+                        expanded.distinct()
+                    } else {
+                        (expanded + folder.packages).distinct()
+                    }
+                    settingsRepository.setFolders(current.folders.filterNot { it.id == folderId })
+                    settingsRepository.setFavoriteOrder(order)
+                    folder.packages.forEach { settingsRepository.setFavorite(it, true) }
                 }
-                settingsRepository.setFolders(current.folders.filterNot { it.id == folderId })
-                settingsRepository.setFavoriteOrder(order)
-                folder.packages.forEach { settingsRepository.setFavorite(it, true) }
             }
         }
     }
@@ -542,9 +603,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
-                val order = current.favoriteOrder.filterNot { it.startsWith(GAP_TOKEN_PREFIX) }
-                if (order.size == current.favoriteOrder.size) return@withLock
-                settingsRepository.setFavoriteOrder(order)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    val order = current.screenOrder.filterNot { it.startsWith(GAP_TOKEN_PREFIX) }
+                    if (order.size == current.screenOrder.size) return@withLock
+                    settingsRepository.setScreenOrder(order)
+                } else {
+                    val order = current.favoriteOrder.filterNot { it.startsWith(GAP_TOKEN_PREFIX) }
+                    if (order.size == current.favoriteOrder.size) return@withLock
+                    settingsRepository.setFavoriteOrder(order)
+                }
             }
         }
     }
@@ -576,14 +643,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val displaced = mutableListOf<String>()
                 while (dock.size > 4) displaced += dock.removeAt(dock.lastIndex)
                 if (dock == base && displaced.isEmpty() && !wasInDock) return@withLock
-                val order = current.favoriteOrder.filterNot { it == app.packageName }
                 if (dock != base) settingsRepository.setDock(dock)
-                if (!wasInDock) settingsRepository.setFavorite(app.packageName, false)
-                if (displaced.isNotEmpty()) {
-                    displaced.forEach { pkg -> settingsRepository.setFavorite(pkg, true) }
-                    settingsRepository.setFavoriteOrder((order + displaced).distinct())
-                } else if (order.size != current.favoriteOrder.size) {
-                    settingsRepository.setFavoriteOrder(order)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    val order = current.screenOrder.filterNot { it == app.packageName }
+                    if (displaced.isNotEmpty()) {
+                        settingsRepository.setScreenOrder((order + displaced).distinct())
+                    } else if (order.size != current.screenOrder.size) {
+                        settingsRepository.setScreenOrder(order)
+                    }
+                } else {
+                    val order = current.favoriteOrder.filterNot { it == app.packageName }
+                    if (!wasInDock) settingsRepository.setFavorite(app.packageName, false)
+                    if (displaced.isNotEmpty()) {
+                        displaced.forEach { pkg -> settingsRepository.setFavorite(pkg, true) }
+                        settingsRepository.setFavoriteOrder((order + displaced).distinct())
+                    } else if (order.size != current.favoriteOrder.size) {
+                        settingsRepository.setFavoriteOrder(order)
+                    }
                 }
             }
         }
@@ -596,6 +672,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val base = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
                 if (app.packageName !in base) return@withLock
                 settingsRepository.setDock(base.filterNot { it == app.packageName })
+                if (current.homeMode == HomeMode.ALL_APPS && app.packageName !in current.screenOrder) {
+                    settingsRepository.setScreenOrder(current.screenOrder + app.packageName)
+                }
             }
         }
     }
@@ -652,16 +731,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         loadWallpapers(reset = true)
     }
 
+    fun selectWallpaperSource(source: WallpaperSource) {
+        if (_wallpaperSource.value == source) return
+        _wallpaperSource.value = source
+        wallpaperSeed = null
+        wallpaperPage = 0
+        loadWallpapers(reset = true)
+    }
+
     fun loadWallpapers(reset: Boolean) {
         wallpaperJob?.cancel()
         wallpaperJob = viewModelScope.launch {
             _wallpaperLoading.value = true
             _wallpaperError.value = null
-            if (reset) wallpaperSeed = null
+            if (reset) {
+                wallpaperSeed = null
+                _wallpapers.value = emptyList()
+            }
             try {
                 val page = if (reset) 1 else wallpaperPage + 1
                 val category = _wallpaperCategory.value
-                val result = runCatching { WallpaperApi.search(category, page, wallpaperSeed) }
+                val source = _wallpaperSource.value
+                val result = runCatching { WallpaperApi.search(source, category, page, wallpaperSeed) }
                 result.onSuccess { wp ->
                     _wallpapers.value = if (reset) wp.items else (_wallpapers.value + wp.items).distinctBy { it.id }
                     wallpaperPage = page
@@ -669,7 +760,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     _wallpaperHasMore.value = page < wp.lastPage
                 }.onFailure { error ->
                     if (error is CancellationException) throw error
-                    _wallpaperError.value = error.message ?: getApplication<Application>().getString(R.string.vm_wallpaper_load_failed)
+                    val app = getApplication<Application>()
+                    _wallpaperError.value = if (source == WallpaperSource.REDDIT) {
+                        app.getString(R.string.vm_wallpaper_reddit_blocked)
+                    } else {
+                        error.message ?: app.getString(R.string.vm_wallpaper_load_failed)
+                    }
                 }
             } finally {
                 if (isActive) _wallpaperLoading.value = false
@@ -705,6 +801,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             settingsRepository.setWallpaper(null, settings.value.wallpaperCategory)
             wallpaperStore.clearOld(null)
             _wallpaperBackground.value = null
+            _wallpaperLuminance.value = null
             _drawerBackground.value = null
         }
     }

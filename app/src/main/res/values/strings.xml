@@ -15,6 +15,10 @@
     <string name="settings_theme_dark">Тёмная</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_amoled">AMOLED (чёрная)</string>
+    <string name="settings_section_home">ГЛАВНЫЙ ЭКРАН</string>
+    <string name="home_mode_all_title">Все приложения на экранах</string>
+    <string name="home_mode_drawer_title">Рабочий стол и меню приложений</string>
+    <string name="settings_home_pages">Рабочих столов: %1$d</string>
     <string name="settings_section_grid">СЕТКА</string>
     <string name="settings_columns_count">%1$d колонки</string>
     <string name="settings_section_senior">РЕЖИМ ДЛЯ ПОЖИЛЫХ</string>
@@ -158,6 +162,8 @@
     <!-- Home screen -->
     <string name="home_empty_hint">Удерживайте приложение в меню «Все приложения», чтобы закрепить его здесь</string>
     <string name="home_drag_hint">Перетащите значки</string>
+    <string name="home_add_page">Экран +</string>
+    <string name="page_indicator_description">Страница %1$d из %2$d</string>
     <string name="home_folder_description">Папка %1$s</string>
     <string name="home_folder_description_count">Папка %1$s, приложений: %2$d</string>
     <string name="home_actions">Действия</string>
@@ -204,4 +210,29 @@
     <string name="vm_wallpaper_load_failed">Не удалось загрузить обои</string>
     <string name="vm_wallpaper_download_failed">Не удалось скачать обои</string>
     <string name="vm_wallpaper_apply_failed">Не удалось применить обои</string>
+    <string name="vm_wallpaper_reddit_blocked">Reddit недоступен из этой сети. Попробуйте Wallhaven или Unsplash.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Виджеты</string>
+    <string name="dashboard_calendar_title">Календарь</string>
+    <string name="dashboard_weather_title">Погода на неделю</string>
+    <string name="dashboard_calculator_title">Калькулятор</string>
+    <string name="dashboard_widgets_title">Виджеты приложений</string>
+    <string name="dashboard_weather_loading">Загрузка погоды…</string>
+    <string name="dashboard_weather_unavailable">Погода недоступна</string>
+    <string name="dashboard_weather_minmax">%1$d° / %2$d°</string>
+    <string name="dashboard_calc_error">Ошибка</string>
+    <string name="dashboard_widgets_add">Добавить виджет</string>
+    <string name="dashboard_widgets_empty">Виджетов пока нет. Нажмите «Добавить виджет», чтобы разместить виджет приложения.</string>
+    <string name="dashboard_widgets_pick_title">Выберите виджет</string>
+    <string name="dashboard_widgets_remove">Удалить виджет</string>
+    <string name="dashboard_widgets_bind_failed">Не удалось добавить виджет</string>
+    <string name="dashboard_close_hint">Свайп влево — вернуться на главный</string>
+
+    <!-- Wallpaper sources -->
+    <string name="wallpaper_source_wallhaven">Wallhaven</string>
+    <string name="wallpaper_source_unsplash">Unsplash</string>
+    <string name="wallpaper_source_reddit">Reddit</string>
+    <string name="wallpapers_source_title">Источник</string>
+    <string name="wallpapers_auto_scrim">Фон автоматически затемняется под яркость обоев</string>
 </resources>

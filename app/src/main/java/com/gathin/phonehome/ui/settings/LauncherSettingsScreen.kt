@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.season.Season
@@ -67,6 +68,8 @@ fun LauncherSettingsScreen(
     onTheme: (ThemeMode) -> Unit,
     onColumns: (Int) -> Unit,
     onRows: (Int) -> Unit,
+    onHomeMode: (HomeMode) -> Unit,
+    onHomePages: (Int) -> Unit,
     onDock: (List<String>) -> Unit,
     onClearFavorites: () -> Unit,
     onSeasonal: (Boolean) -> Unit,
@@ -162,6 +165,39 @@ fun LauncherSettingsScreen(
                         selected = settings.gridColumns == columns || (settings.gridColumns == 0 && columns == 4),
                         onClick = { onColumns(columns) }
                     )
+                }
+                item { SectionTitle(stringResource(R.string.settings_section_home)) }
+                items(listOf(HomeMode.ALL_APPS, HomeMode.DRAWER)) { mode ->
+                    SettingsRow(
+                        title = stringResource(
+                            if (mode == HomeMode.ALL_APPS) R.string.home_mode_all_title else R.string.home_mode_drawer_title
+                        ),
+                        selected = settings.homeMode == mode,
+                        onClick = { onHomeMode(mode) }
+                    )
+                }
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_home_pages, settings.homePages),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { onHomePages(settings.homePages - 1) },
+                            enabled = settings.homePages > 1
+                        ) { Text("−") }
+                        TextButton(
+                            onClick = { onHomePages(settings.homePages + 1) },
+                            enabled = settings.homePages < 6
+                        ) { Text("+") }
+                    }
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_senior)) }
                 item {

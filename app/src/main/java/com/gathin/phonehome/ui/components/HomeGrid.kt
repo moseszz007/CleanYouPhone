@@ -6,8 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,11 +40,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +73,7 @@ import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.HomeItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -81,9 +84,12 @@ fun HomeGrid(
     allApps: List<AppInfo>,
     columns: Int,
     rows: Int = 2,
+    page: Int = 0,
+    pageCount: Int = 1,
     showLabels: Boolean = true,
     reorderMode: Boolean = false,
     editingLocked: Boolean = false,
+    allAppsMode: Boolean = false,
     onLaunch: (AppInfo) -> Unit,
     onLongPress: (AppInfo, Rect?) -> Unit,
     onRemove: (AppInfo) -> Unit,
@@ -93,14 +99,16 @@ fun HomeGrid(
     onDoneReorder: () -> Unit,
     onSwipeUp: () -> Unit,
     onSwipeDown: () -> Unit,
+    onOpenLeftPage: (() -> Unit)? = null,
+    onPageChange: (Int) -> Unit = {},
+    onAddPage: (() -> Unit)? = null,
     dockDropRect: Rect? = null,
     onDockHover: (Boolean) -> Unit = {},
     onDropToDock: (AppInfo, Int?) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
-    onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
-    if (items.isEmpty() && !reorderMode) {
+    if (items.isEmpty() && !reorderMode && !allAppsMode && page == 0) {
         Text(
             text = stringResource(R.string.home_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -109,44 +117,179 @@ fun HomeGrid(
         )
         return
     }
+    val pageSize = (columns * rows).coerceAtLeast(1)
     var order by remember { mutableStateOf(items) }
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragActive by remember { mutableStateOf(false) }
-    var hoverFolderKey by remember { mutableStateOf<String?>(null) }
-    var combineKey by remember { mutableStateOf<String?>(null) }
-    var combineArmed by remember { mutableStateOf(false) }
-    LaunchedEffect(items, reorderMode) {
-        if (!reorderMode && draggingKey == null) order = items
-    }
-    val gridState = rememberLazyGridState()
-    // Plain map: reads/writes happen only from layout/gesture callbacks, no snapshot invalidation.
-    val bounds = remember { HashMap<String, Rect>() }
     var draggingItem by remember { mutableStateOf<HomeItem?>(null) }
+    var hoverFolderKey by remember { mutableStateOf<String?>(null) }
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var dragLocal by remember { mutableStateOf(Offset.Zero) }
     var deleteTargetRect by remember { mutableStateOf<Rect?>(null) }
     var cellHeightPx by remember { mutableStateOf(0f) }
     var itemGestureActive by remember { mutableStateOf(false) }
-    val dockRect by rememberUpdatedState(dockDropRect)
-    val hoverToDock by rememberUpdatedState(onDockHover)
-    val dropToDock by rememberUpdatedState(onDropToDock)
-    val dropToFolder by rememberUpdatedState(onDropToFolder)
-    val combineToFolder by rememberUpdatedState(onCombineToFolder)
-    val reorderNow by rememberUpdatedState(reorderMode)
+    var dragEdgeDir by remember { mutableStateOf(0) }
+    var reorderDirty by remember { mutableStateOf(false) }
+    val slotBounds = remember { HashMap<Int, Rect>() }
+    val gridState = rememberLazyGridState()
+    val currentPage = rememberUpdatedState(page)
+    val currentPageCount = rememberUpdatedState(pageCount)
+    val pageSizeNow = rememberUpdatedState(pageSize)
+    val launchNow = rememberUpdatedState(onLaunch)
+    val longPressNow = rememberUpdatedState(onLongPress)
+    val openFolderNow = rememberUpdatedState(onOpenFolder)
+    val deleteFolderNow = rememberUpdatedState(onDeleteFolder)
+    val removeNow = rememberUpdatedState(onRemove)
+    val reorderNow = rememberUpdatedState(onReorder)
+    val pageChangeNow = rememberUpdatedState(onPageChange)
+    val openLeftNow = rememberUpdatedState(onOpenLeftPage)
+    val addPageNow = rememberUpdatedState(onAddPage)
+    val dockRect = rememberUpdatedState(dockDropRect)
+    val hoverToDock = rememberUpdatedState(onDockHover)
+    val dropToDock = rememberUpdatedState(onDropToDock)
+    val dropToFolder = rememberUpdatedState(onDropToFolder)
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val overlaySize = with(density) { 80.dp.toPx() }
-    val spacingPx = with(density) { 8.dp.toPx() }
+    val edgeZonePx = with(density) { 24.dp.toPx() }
+    val swipeThresholdPx = with(density) { 20.dp.toPx() }
+
+    LaunchedEffect(items, reorderMode) {
+        if (!reorderMode && draggingKey == null) order = items
+    }
+
+    LaunchedEffect(dragEdgeDir, draggingKey) {
+        val dir = dragEdgeDir
+        if (dir != 0 && draggingKey != null) {
+            delay(500L)
+            if (dragEdgeDir == dir && draggingKey != null) {
+                val current = currentPage.value
+                val count = currentPageCount.value
+                val target = current + dir
+                if (target in 0 until count) {
+                    pageChangeNow.value(target)
+                } else if (dir > 0 && target == count && count < 6) {
+                    addPageNow.value?.invoke()
+                    pageChangeNow.value(target)
+                }
+                dragEdgeDir = 0
+            }
+        }
+    }
+
+    fun clearDragState() {
+        hoverToDock.value(false)
+        dragActive = false
+        draggingKey = null
+        draggingItem = null
+        deleteTargetRect = null
+        itemGestureActive = false
+        hoverFolderKey = null
+        dragEdgeDir = 0
+        reorderDirty = false
+    }
+
+    fun trimmedOrder(list: List<HomeItem>): List<HomeItem> = list.dropLastWhile { it is HomeItem.Gap }
+
+    fun slotAtPointer(pointerRoot: Offset): Int? {
+        val offset = currentPage.value * pageSizeNow.value
+        val total = pageSizeNow.value
+        for (local in 0 until total) {
+            val rect = slotBounds[local] ?: continue
+            if (rect.contains(pointerRoot)) return offset + local
+        }
+        return null
+    }
+
+    fun swapSlots(fromGlobal: Int, toGlobal: Int) {
+        if (fromGlobal < 0 || toGlobal < 0 || fromGlobal == toGlobal) return
+        if (toGlobal >= order.size || fromGlobal >= order.size) return
+        val list = order.toMutableList()
+        val tmp = list[fromGlobal]
+        list[fromGlobal] = list[toGlobal]
+        list[toGlobal] = tmp
+        order = list
+        reorderDirty = true
+    }
+
+    fun moveToSlot(item: HomeItem, targetGlobal: Int) {
+        val from = order.indexOfFirst { it.key == item.key }
+        if (from < 0 || targetGlobal == from) return
+        val list = order.toMutableList()
+        list[from] = HomeItem.Gap("hole-" + UUID.randomUUID().toString())
+        while (list.size <= targetGlobal) list.add(HomeItem.Gap("pad-" + UUID.randomUUID().toString()))
+        list[targetGlobal] = item
+        val clean = trimmedOrder(list)
+        order = clean
+        reorderNow.value(clean.map { it.token })
+    }
+
+    fun finishDrop(item: HomeItem, pointerRoot: Offset, overDock: Boolean, deleteRect: Rect?) {
+        val myGlobal = order.indexOfFirst { it.key == item.key }
+        val global = slotAtPointer(pointerRoot)
+        val entry = global?.let { g -> order.getOrNull(g) ?: HomeItem.Gap("empty") }
+        val aboveGrid = pointerRoot.y < containerOrigin.y
+        val overDelete = deleteRect?.contains(pointerRoot) == true
+        val dockSlot = dockRect.value?.let { rect ->
+            if (rect.width > 0f) {
+                (((pointerRoot.x - rect.left) / (rect.width / 4f)).toInt()).coerceIn(0, 3)
+            } else {
+                0
+            }
+        } ?: 0
+        when {
+            overDock && item is HomeItem.App -> {
+                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                order = clean
+                reorderNow.value(clean.map { it.token })
+                dropToDock.value(item.app, dockSlot)
+            }
+            !allAppsMode && global == null && (overDelete || aboveGrid) -> {
+                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                order = clean
+                reorderNow.value(clean.map { it.token })
+                when (item) {
+                    is HomeItem.App -> removeNow.value(item.app)
+                    is HomeItem.Folder -> deleteFolderNow.value(item.folder)
+                    else -> Unit
+                }
+            }
+            entry is HomeItem.Folder && item is HomeItem.App -> {
+                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                order = clean
+                reorderNow.value(clean.map { it.token })
+                dropToFolder.value(entry.folder, item.app)
+            }
+            global != null && global != myGlobal -> {
+                val target = order.getOrNull(global)
+                if (target == null || target is HomeItem.Gap) {
+                    moveToSlot(item, global)
+                } else if (myGlobal >= 0) {
+                    swapSlots(myGlobal, global)
+                    val clean = trimmedOrder(order)
+                    order = clean
+                    reorderNow.value(clean.map { it.token })
+                }
+            }
+            else -> {
+                if (reorderDirty) {
+                    val clean = trimmedOrder(order)
+                    order = clean
+                    reorderNow.value(clean.map { it.token })
+                }
+            }
+        }
+    }
 
     val swipeUp by rememberUpdatedState(onSwipeUp)
     val swipeDown by rememberUpdatedState(onSwipeDown)
-    val swipeThresholdPx = with(density) { 20.dp.toPx() }
     val swipeConnection = remember(density) {
         var accumulated = 0f
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (source != NestedScrollSource.Drag || draggingKey != null) return Offset.Zero
-                if (itemGestureActive || reorderNow) return Offset.Zero
+                if (itemGestureActive || reorderMode) return Offset.Zero
                 if (available.y < 0f && !gridState.canScrollForward) {
                     accumulated += available.y
                     if (accumulated < -swipeThresholdPx) {
@@ -174,164 +317,201 @@ fun HomeGrid(
         }
     }
 
-    fun clearDragState() {
-        hoverToDock(false)
-        dragActive = false
-        draggingKey = null
-        draggingItem = null
-        deleteTargetRect = null
-        itemGestureActive = false
-        hoverFolderKey = null
-        combineKey = null
-        combineArmed = false
-    }
-
-    LaunchedEffect(combineKey, draggingKey) {
-        val key = combineKey
-        if (key != null && draggingKey != null) {
-            delay(600L)
-            if (combineKey == key && draggingKey != null) {
-                combineArmed = true
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    suspend fun AwaitPointerEventScope.runDrag(
+        pointerId: PointerId,
+        item: HomeItem,
+        startPointerRoot: Offset,
+        dragBase: Offset,
+        startActive: Boolean
+    ) {
+        var pointerRoot = startPointerRoot
+        var lastOverDock = false
+        var moved = startActive
+        var movedDistance = if (startActive) Float.MAX_VALUE else 0f
+        val slop = viewConfiguration.touchSlop
+        itemGestureActive = true
+        dragActive = startActive
+        reorderDirty = false
+        draggingKey = item.key
+        draggingItem = item
+        dragLocal = dragBase
+        dragEdgeDir = 0
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                if (!change.pressed) {
+                    change.consume()
+                    break
+                }
+                val delta = Offset(
+                    change.position.x - change.previousPosition.x,
+                    change.position.y - change.previousPosition.y
+                )
+                change.consume()
+                if (delta != Offset.Zero) {
+                    movedDistance += delta.getDistance()
+                    if (movedDistance > slop) {
+                        moved = true
+                        if (!dragActive) dragActive = true
+                    }
+                    pointerRoot += delta
+                    dragLocal = dragBase + (pointerRoot - startPointerRoot)
+                    val myGlobal = order.indexOfFirst { it.key == item.key }
+                    val slot = slotAtPointer(pointerRoot)
+                    val entry = slot?.let { g -> order.getOrNull(g) }
+                    val folderKey = if (item is HomeItem.App && entry is HomeItem.Folder) entry.key else null
+                    if (folderKey != hoverFolderKey) hoverFolderKey = folderKey
+                    if (dragActive && slot != null && slot != myGlobal && myGlobal >= 0) {
+                        val target = order.getOrNull(slot)
+                        if (target != null && target !is HomeItem.Gap) {
+                            val skip = item is HomeItem.App && target is HomeItem.Folder
+                            if (!skip) swapSlots(myGlobal, slot)
+                        }
+                    }
+                    val overDock = item is HomeItem.App && dockRect.value?.contains(pointerRoot) == true
+                    if (overDock != lastOverDock) {
+                        lastOverDock = overDock
+                        hoverToDock.value(overDock)
+                    }
+                    val rightEdge = containerOrigin.x + containerSize.width
+                    val dir = when {
+                        pointerRoot.x > rightEdge - edgeZonePx -> 1
+                        pointerRoot.x < containerOrigin.x + edgeZonePx -> -1
+                        else -> 0
+                    }
+                    if (dir != dragEdgeDir) dragEdgeDir = dir
+                }
             }
-        }
-    }
-
-    fun targetAt(itemKey: String, pointerRoot: Offset): String? = order.firstOrNull { other ->
-        other.key != itemKey && bounds[other.key]?.contains(pointerRoot) == true
-    }?.key
-
-    fun updateHover(item: HomeItem, pointerRoot: Offset) {
-        if (item !is HomeItem.App) return
-        val target = targetAt(item.key, pointerRoot)?.let { key -> order.firstOrNull { it.key == key } }
-        val folderKey = if (target is HomeItem.Folder) target.key else null
-        if (folderKey != hoverFolderKey) hoverFolderKey = folderKey
-        val appKey = if (target is HomeItem.App) target.key else null
-        if (appKey != combineKey) {
-            combineKey = appKey
-            combineArmed = false
-        }
-    }
-
-    fun commitReorder(itemKey: String, targetKey: String?) {
-        if (targetKey == null) return
-        val from = order.indexOfFirst { it.key == itemKey }
-        val to = order.indexOfFirst { it.key == targetKey }
-        if (from >= 0 && to >= 0 && from != to) {
-            val updated = order.toMutableList()
-            updated.add(to, updated.removeAt(from))
-            order = updated
-            onReorder(updated.map { it.token })
-        }
-    }
-
-    fun removeFromHome(item: HomeItem) {
-        val updated = order.filterNot { it.key == item.key }
-        order = updated
-        onReorder(updated.map { it.token })
-        when (item) {
-            is HomeItem.App -> onRemove(item.app)
-            is HomeItem.Folder -> onDeleteFolder(item.folder)
-            is HomeItem.Gap -> Unit
-        }
-    }
-
-    fun slotAt(pointerRoot: Offset): Int? {
-        val limit = minOf(order.size, columns * rows)
-        val anchorIndex = (0 until limit).firstOrNull { bounds[order[it].key] != null } ?: return null
-        val anchor = bounds[order[anchorIndex].key] ?: return null
-        var colStep = 0f
-        var rowStep = 0f
-        for (i in 0 until limit) {
-            val rect = bounds[order[i].key] ?: continue
-            if (colStep <= 0f && abs(rect.top - anchor.top) < 1f && abs(rect.left - anchor.left) > 1f) {
-                colStep = abs(rect.left - anchor.left)
-            }
-            if (rowStep <= 0f && abs(rect.left - anchor.left) < 1f && abs(rect.top - anchor.top) > 1f) {
-                rowStep = abs(rect.top - anchor.top)
-            }
-            if (colStep > 0f && rowStep > 0f) break
-        }
-        if (colStep <= 0f) colStep = anchor.width + spacingPx
-        if (rowStep <= 0f) rowStep = anchor.height + spacingPx
-        val anchorCol = anchorIndex % columns
-        val anchorRow = anchorIndex / columns
-        val centerX = anchor.left + anchor.width / 2f
-        val centerY = anchor.top + anchor.height / 2f
-        val col = ((pointerRoot.x - centerX) / colStep).roundToInt() + anchorCol
-        val row = ((pointerRoot.y - centerY) / rowStep).roundToInt() + anchorRow
-        if (row < 0) return null
-        if (row >= rows) return rows * columns
-        return row * columns + col.coerceIn(0, columns - 1)
-    }
-
-    fun moveToSlot(item: HomeItem, slot: Int?) {
-        if (slot == null) return
-        val from = order.indexOfFirst { it.key == item.key }
-        if (from < 0) return
-        val list = order.toMutableList()
-        list.removeAt(from)
-        val target = slot.coerceIn(0, list.size)
-        if (target == from) return
-        list.add(target, item)
-        order = list
-        onReorder(list.map { it.token })
-    }
-
-    fun fillGap(item: HomeItem, gap: HomeItem.Gap) {
-        val from = order.indexOfFirst { it.key == item.key }
-        if (from < 0) return
-        val list = order.toMutableList()
-        list.removeAt(from)
-        val idx = list.indexOfFirst { it.key == gap.key }
-        if (idx < 0) return
-        list[idx] = item
-        order = list
-        onReorder(list.map { it.token })
-    }
-
-    fun finishDrop(item: HomeItem, pointerRoot: Offset, overDock: Boolean, deleteRect: Rect?, combined: Boolean) {
-        val targetKey = targetAt(item.key, pointerRoot)
-        val target = targetKey?.let { key -> order.firstOrNull { it.key == key } }
-        val aboveGrid = pointerRoot.y < containerOrigin.y
-        val droppedOnDelete = targetKey == null &&
-            (deleteRect?.contains(pointerRoot) == true || aboveGrid)
-        val dockSlot = dockRect?.let { rect ->
-            if (rect.width > 0f) {
-                (((pointerRoot.x - rect.left) / (rect.width / 4f)).toInt()).coerceIn(0, 3)
+            if (moved) {
+                finishDrop(item, pointerRoot, lastOverDock, deleteTargetRect)
             } else {
-                0
+                val myGlobal = order.indexOfFirst { it.key == item.key }
+                val anchor = myGlobal.takeIf { it >= 0 }?.let { g ->
+                    slotBounds[g - currentPage.value * pageSizeNow.value]
+                }
+                when (item) {
+                    is HomeItem.App -> longPressNow.value(item.app, anchor)
+                    is HomeItem.Folder -> openFolderNow.value(item.folder)
+                    else -> Unit
+                }
             }
-        } ?: 0
-        when {
-            overDock && item is HomeItem.App -> {
-                val updated = order.filterNot { it.key == item.key }
-                order = updated
-                onReorder(updated.map { it.token })
-                dropToDock(item.app, dockSlot)
-            }
-            droppedOnDelete -> removeFromHome(item)
-            target is HomeItem.Folder && item is HomeItem.App -> {
-                val updated = order.filterNot { it.key == item.key }
-                order = updated
-                dropToFolder(target.folder, item.app)
-            }
-            combined && combineKey == targetKey && target is HomeItem.App && item is HomeItem.App -> {
-                val updated = order.filterNot { it.key == item.key }
-                order = updated
-                combineToFolder(target.app, item.app)
-            }
-            target is HomeItem.Gap -> fillGap(item, target)
-            target != null -> commitReorder(item.key, target.key)
-            else -> moveToSlot(item, slotAt(pointerRoot))
+        } finally {
+            if (draggingKey == item.key) clearDragState()
         }
     }
 
     Box(
-        modifier = modifier.onGloballyPositioned {
-            containerOrigin = it.boundsInRoot().topLeft
-        }
+        modifier = modifier
+            .onGloballyPositioned {
+                val rect = it.boundsInRoot()
+                containerOrigin = rect.topLeft
+                containerSize = IntSize(rect.width.toInt(), rect.height.toInt())
+            }
+            .pointerInput(reorderMode, editingLocked) {
+                val pageThreshold = 56.dp.toPx()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val pointerId = down.id
+                    val downRoot = containerOrigin + down.position
+                    val startGlobal = slotAtPointer(downRoot)
+                    val startEntry = startGlobal?.let { g -> order.getOrNull(g) }
+                    val startItem: HomeItem? = when (startEntry) {
+                        is HomeItem.App -> startEntry
+                        is HomeItem.Folder -> startEntry
+                        else -> null
+                    }
+                    val slop = viewConfiguration.touchSlop
+                    if (reorderMode) {
+                        if (startItem == null) return@awaitEachGesture
+                        val startLocal = down.position
+                        var total = Offset.Zero
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == pointerId } ?: return@awaitEachGesture
+                            if (!change.pressed) return@awaitEachGesture
+                            total += Offset(
+                                change.position.x - change.previousPosition.x,
+                                change.position.y - change.previousPosition.y
+                            )
+                            if (total.getDistance() > slop) {
+                                change.consume()
+                                val pointerLocal = startLocal + total
+                                val pointerRoot = containerOrigin + pointerLocal
+                                val dragBase = pointerLocal - Offset(overlaySize / 2f, overlaySize / 2f)
+                                runDrag(pointerId, startItem, pointerRoot, dragBase, startActive = true)
+                                return@awaitEachGesture
+                            }
+                        }
+                    }
+                    val longPressTimeout = viewConfiguration.longPressTimeoutMillis
+                    var totalX = 0f
+                    var totalY = 0f
+                    val early = withTimeoutOrNull(longPressTimeout) {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == pointerId }
+                            if (change == null || !change.pressed) return@withTimeoutOrNull "up"
+                            if (change.isConsumed) return@withTimeoutOrNull "consumed"
+                            totalX += change.position.x - change.previousPosition.x
+                            totalY += change.position.y - change.previousPosition.y
+                            if (abs(totalX) > slop || abs(totalY) > slop) {
+                                return@withTimeoutOrNull if (abs(totalX) > abs(totalY)) "swipe" else "vertical"
+                            }
+                        }
+                        @Suppress("UNREACHABLE_CODE") "timeout"
+                    }
+                    when (early) {
+                        "up" -> {
+                            if (startItem != null) {
+                                when (startItem) {
+                                    is HomeItem.App -> launchNow.value(startItem.app)
+                                    is HomeItem.Folder -> openFolderNow.value(startItem.folder)
+                                    else -> Unit
+                                }
+                            }
+                            return@awaitEachGesture
+                        }
+                        "vertical", "consumed" -> return@awaitEachGesture
+                        "swipe" -> {
+                            var dx = totalX
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                if (!change.pressed || change.isConsumed) break
+                                dx += change.position.x - change.previousPosition.x
+                                change.consume()
+                            }
+                            if (dx < -pageThreshold) {
+                                val next = currentPage.value + 1
+                                if (next < currentPageCount.value) pageChangeNow.value(next)
+                            } else if (dx > pageThreshold) {
+                                val prev = currentPage.value - 1
+                                if (prev >= 0) pageChangeNow.value(prev) else openLeftNow.value?.invoke()
+                            }
+                            return@awaitEachGesture
+                        }
+                    }
+                    if (editingLocked || startItem == null) return@awaitEachGesture
+                    val startSlot = startGlobal ?: return@awaitEachGesture
+                    val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
+                    if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture
+                    val local = startSlot - currentPage.value * pageSizeNow.value
+                    val tileRect = slotBounds[local] ?: return@awaitEachGesture
+                    val startPointerRoot = containerOrigin + pressedChange.position
+                    val dragBase = tileRect.topLeft - containerOrigin + Offset(
+                        (tileRect.width - overlaySize) / 2f,
+                        (tileRect.height - overlaySize) / 2f
+                    )
+                    runDrag(pointerId, startItem, startPointerRoot, dragBase, startActive = false)
+                }
+            }
     ) {
+        val pageOffset = page * pageSize
+        val displayItems = (0 until pageSize).map { local ->
+            order.getOrNull(pageOffset + local) ?: HomeItem.Gap("empty-$page-$local")
+        }
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(columns),
@@ -344,7 +524,7 @@ fun HomeGrid(
             userScrollEnabled = !reorderMode
         ) {
             if (reorderMode) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "reorder-header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -355,12 +535,20 @@ fun HomeGrid(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
+                        if (onAddPage != null && pageCount < 6) {
+                            TextButton(onClick = {
+                                onAddPage.invoke()
+                                onPageChange(page + 1)
+                            }) {
+                                Text(stringResource(R.string.home_add_page))
+                            }
+                        }
                         TextButton(onClick = onDoneReorder) { Text(stringResource(R.string.settings_done)) }
                     }
                 }
             }
-            items(order.take(columns * rows), key = { it.key }) { item ->
-                if (item is HomeItem.Gap) {
+            itemsIndexed(displayItems, key = { _, entry -> entry.key }) { local, entry ->
+                if (entry is HomeItem.Gap) {
                     Box(
                         modifier = Modifier
                             .animateItem()
@@ -369,201 +557,40 @@ fun HomeGrid(
                                 if (cellHeightPx > 0f) with(density) { cellHeightPx.toDp() }
                                 else if (showLabels) 89.dp else 68.dp
                             )
-                            .onGloballyPositioned { bounds[item.key] = it.boundsInRoot() }
+                            .onGloballyPositioned { slotBounds[local] = it.boundsInRoot() }
                     )
-                    DisposableEffect(item.key) {
-                        onDispose { bounds.remove(item.key) }
-                    }
                 } else {
-                    DisposableEffect(item.key) {
-                        onDispose {
-                            bounds.remove(item.key)
-                            if (draggingKey == item.key) {
-                                clearDragState()
-                            }
-                        }
-                    }
-                    val folderDescription = if (item is HomeItem.Folder) {
-                        stringResource(R.string.home_folder_description, item.folder.name)
+                    val folderDescription = if (entry is HomeItem.Folder) {
+                        stringResource(R.string.home_folder_description, entry.folder.name)
                     } else ""
-                    val gestureModifier = when {
-                        reorderMode -> Modifier.pointerInput(item.key, reorderMode) {
-                            var startPointerRoot = Offset.Zero
-                            var pointerRoot = Offset.Zero
-                            var dragBase = Offset.Zero
-                            var lastOverDock = false
-                            detectDragGestures(
-                                onDragStart = { startOffset ->
-                                    val rect = bounds[item.key] ?: return@detectDragGestures
-                                    startPointerRoot = rect.topLeft + startOffset
-                                    pointerRoot = startPointerRoot
-                                    dragBase = rect.topLeft - containerOrigin + Offset(
-                                        (rect.width - overlaySize) / 2f,
-                                        (rect.height - overlaySize) / 2f
-                                    )
-                                    dragLocal = dragBase
-                                    lastOverDock = false
-                                    itemGestureActive = true
-                                    dragActive = true
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    draggingKey = item.key
-                                    draggingItem = item
-                                },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    pointerRoot += dragAmount
-                                    dragLocal = dragBase + (pointerRoot - startPointerRoot)
-                                    val overDock = item is HomeItem.App &&
-                                        dockRect?.contains(pointerRoot) == true
-                                    if (overDock != lastOverDock) {
-                                        lastOverDock = overDock
-                                        hoverToDock(overDock)
-                                    }
-                                    updateHover(item, pointerRoot)
-                                },
-                                onDragEnd = {
-                                    val overDock = item is HomeItem.App &&
-                                        dockRect?.contains(pointerRoot) == true
-                                    val deleteRect = deleteTargetRect
-                                    val finalPointer = pointerRoot
-                                    finishDrop(item, finalPointer, overDock, deleteRect, false)
-                                    clearDragState()
-                                },
-                                onDragCancel = {
-                                    clearDragState()
-                                }
-                            )
-                        }
-                        editingLocked -> Modifier.pointerInput(item.key) {
-                            detectTapGestures {
-                                when (item) {
-                                    is HomeItem.App -> onLaunch(item.app)
-                                    is HomeItem.Folder -> onOpenFolder(item.folder)
-                                    is HomeItem.Gap -> Unit
-                                }
-                            }
-                        }
-                        else -> Modifier.pointerInput(item.key, reorderMode, editingLocked) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val pointerId = down.id
-                                val rect = bounds[item.key] ?: return@awaitEachGesture
-                                val longPressTimeout = viewConfiguration.longPressTimeoutMillis
-                                val slop = viewConfiguration.touchSlop
-                                var totalMove = 0f
-                                var moved = false
-                                var completed = false
-                                val early = withTimeoutOrNull(longPressTimeout) {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == pointerId }
-                                        if (change == null || !change.pressed) return@withTimeoutOrNull "up"
-                                        if (change.isConsumed) return@withTimeoutOrNull "cancel"
-                                        totalMove += (change.position - change.previousPosition).getDistance()
-                                        if (totalMove > slop) return@withTimeoutOrNull "move"
-                                    }
-                                    @Suppress("UNREACHABLE_CODE") "cancel"
-                                }
-                                when (early) {
-                                    "up" -> {
-                                        when (item) {
-                                            is HomeItem.App -> onLaunch(item.app)
-                                            is HomeItem.Folder -> onOpenFolder(item.folder)
-                                            is HomeItem.Gap -> Unit
-                                        }
-                                        return@awaitEachGesture
-                                    }
-                                    "move", "cancel" -> return@awaitEachGesture
-                                }
-                                val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
-                                if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture
-                                val startPointerRoot = rect.topLeft + pressedChange.position
-                                var pointerRoot = startPointerRoot
-                                val dragBase = rect.topLeft - containerOrigin + Offset(
-                                    (rect.width - overlaySize) / 2f,
-                                    (rect.height - overlaySize) / 2f
-                                )
-                                var lastOverDock = false
-                                var movedDistance = 0f
-                                itemGestureActive = true
-                                dragActive = false
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                draggingKey = item.key
-                                draggingItem = item
-                                dragLocal = dragBase
-                                try {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                                        if (!change.pressed) {
-                                            change.consume()
-                                            completed = true
-                                            break
-                                        }
-                                        val delta = change.position - change.previousPosition
-                                        change.consume()
-                                        if (delta != Offset.Zero) {
-                                            movedDistance += delta.getDistance()
-                                            if (movedDistance > slop) {
-                                                moved = true
-                                                if (!dragActive) dragActive = true
-                                            }
-                                            pointerRoot += delta
-                                            dragLocal = dragBase + (pointerRoot - startPointerRoot)
-                                            val overDock = item is HomeItem.App &&
-                                                dockRect?.contains(pointerRoot) == true
-                                            if (overDock != lastOverDock) {
-                                                lastOverDock = overDock
-                                                hoverToDock(overDock)
-                                            }
-                                            updateHover(item, pointerRoot)
-                                        }
-                                    }
-                                    if (completed) {
-                                        if (moved) {
-                                            val overDock = item is HomeItem.App &&
-                                                dockRect?.contains(pointerRoot) == true
-                                            val deleteRect = deleteTargetRect
-                                            finishDrop(item, pointerRoot, overDock, deleteRect, combineArmed)
-                                        } else {
-                                            when (item) {
-                                                is HomeItem.App ->
-                                                    onLongPress(item.app, bounds[item.key])
-                                                is HomeItem.Folder -> onOpenFolder(item.folder)
-                                                is HomeItem.Gap -> Unit
-                                            }
-                                        }
-                                    }
-                                } finally {
-                                    if (draggingKey == item.key) clearDragState()
-                                }
-                            }
-                        }
-                    }
+                    val highlighted = entry is HomeItem.Folder && hoverFolderKey == entry.key
                     val tileModifier = Modifier
                         .animateItem()
                         .onGloballyPositioned {
-                            bounds[item.key] = it.boundsInRoot()
+                            val rect = it.boundsInRoot()
+                            slotBounds[local] = rect
                             if (cellHeightPx == 0f) cellHeightPx = it.size.height.toFloat()
                         }
-                        .then(gestureModifier)
                         .semantics {
-                            when (item) {
+                            when (entry) {
                                 is HomeItem.App -> {
-                                    contentDescription = item.app.label
-                                    onClick { onLaunch(item.app); true }
-                                    onLongClick { onLongPress(item.app, bounds[item.key]); true }
+                                    contentDescription = entry.app.label
+                                    onClick { launchNow.value(entry.app); true }
+                                    onLongClick {
+                                        val g = order.indexOfFirst { it.key == entry.key }
+                                        val anchor = if (g >= 0) slotBounds[g - currentPage.value * pageSizeNow.value] else null
+                                        longPressNow.value(entry.app, anchor)
+                                        true
+                                    }
                                 }
                                 is HomeItem.Folder -> {
                                     contentDescription = folderDescription
-                                    onClick { onOpenFolder(item.folder); true }
-                                    onLongClick { onOpenFolder(item.folder); true }
+                                    onClick { openFolderNow.value(entry.folder); true }
+                                    onLongClick { openFolderNow.value(entry.folder); true }
                                 }
-                                is HomeItem.Gap -> Unit
+                                else -> Unit
                             }
                         }
-                    val highlighted = (item is HomeItem.Folder && hoverFolderKey == item.key) ||
-                        (item is HomeItem.App && combineArmed && combineKey == item.key)
                     Box(
                         modifier = tileModifier
                             .then(
@@ -578,11 +605,11 @@ fun HomeGrid(
                                 }
                             )
                             .graphicsLayer {
-                                alpha = if (dragActive && draggingKey == item.key) 0f else 1f
+                                alpha = if (dragActive && draggingKey == entry.key) 0f else 1f
                             }
                     ) {
                         ItemContent(
-                            item = item,
+                            item = entry,
                             allApps = allApps,
                             showLabels = showLabels,
                             modifier = Modifier.fillMaxWidth()
@@ -591,7 +618,7 @@ fun HomeGrid(
                 }
             }
         }
-        if (dragActive && draggingKey != null) {
+        if (!allAppsMode && dragActive && draggingKey != null) {
             val deleteLiftY = if (containerOrigin.y > with(density) { 140.dp.toPx() }) {
                 (-72).dp
             } else {
@@ -691,7 +718,10 @@ private fun TileContent(
                 text = app.label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 11.sp,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
+                ),
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 5.dp)

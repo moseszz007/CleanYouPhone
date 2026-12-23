@@ -53,11 +53,13 @@ import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.wallpaper.Wallpaper
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
+import com.gathin.phonehome.data.wallpaper.WallpaperSource
 
 @Composable
 fun WallpaperScreen(
     wallpapers: List<Wallpaper>,
     category: WallpaperCategory,
+    source: WallpaperSource,
     columns: Int,
     loading: Boolean,
     error: String?,
@@ -66,6 +68,7 @@ fun WallpaperScreen(
     hasWallpaper: Boolean,
     onBack: () -> Unit,
     onCategory: (WallpaperCategory) -> Unit,
+    onSource: (WallpaperSource) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onApply: (Wallpaper) -> Unit,
@@ -106,7 +109,19 @@ fun WallpaperScreen(
             }
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
+                contentPadding = PaddingValues(top = 4.dp, bottom = 2.dp)
+            ) {
+                items(WallpaperSource.entries.toList()) { item ->
+                    FilterChip(
+                        selected = item == source,
+                        onClick = { onSource(item) },
+                        label = { Text(stringResource(item.titleRes)) }
+                    )
+                }
+            }
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 4.dp)
             ) {
                 items(WallpaperCategory.entries.toList()) { item ->
                     FilterChip(

@@ -1,6 +1,7 @@
 package com.gathin.phonehome.data
 
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
@@ -12,6 +13,9 @@ import org.json.JSONObject
 data class BackupPayload(
     val favoritePackages: Set<String>? = null,
     val favoriteOrder: List<String>? = null,
+    val homeMode: HomeMode? = null,
+    val homePages: Int? = null,
+    val screenOrder: List<String>? = null,
     val dockPackages: List<String>? = null,
     val gridColumns: Int? = null,
     val favoriteRows: Int? = null,
@@ -36,6 +40,9 @@ object SettingsBackup {
         root.put("version", 1)
         root.put("favorites", JSONArray(settings.favoritePackages.toList()))
         root.put("favoriteOrder", JSONArray(settings.favoriteOrder))
+        root.put("homeMode", settings.homeMode.name)
+        root.put("homePages", settings.homePages)
+        root.put("screenOrder", JSONArray(settings.screenOrder))
         root.put("dock", JSONArray(settings.dockPackages))
         root.put("gridColumns", settings.gridColumns)
         root.put("favoriteRows", settings.favoriteRows)
@@ -64,6 +71,15 @@ object SettingsBackup {
             } else null,
             favoriteOrder = if (root.has("favoriteOrder")) {
                 root.optJSONArray("favoriteOrder").toStringList()
+            } else null,
+            homeMode = if (root.has("homeMode")) {
+                runCatching { HomeMode.valueOf(root.optString("homeMode")) }.getOrNull()
+            } else null,
+            homePages = if (root.has("homePages")) {
+                root.optInt("homePages").takeIf { it in 1..6 }
+            } else null,
+            screenOrder = if (root.has("screenOrder")) {
+                root.optJSONArray("screenOrder").toStringList()
             } else null,
             dockPackages = if (root.has("dock")) {
                 root.optJSONArray("dock").toStringList()

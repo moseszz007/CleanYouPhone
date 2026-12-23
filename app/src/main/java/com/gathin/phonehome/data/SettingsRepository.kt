@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
@@ -31,6 +32,9 @@ class SettingsRepository(context: Context) {
     private object Keys {
         val favorites = stringSetPreferencesKey("favorites")
         val favoriteOrder = stringPreferencesKey("favorite_order")
+        val homeMode = stringPreferencesKey("home_mode")
+        val homePages = intPreferencesKey("home_pages")
+        val screenOrder = stringPreferencesKey("screen_order")
         val columns = intPreferencesKey("grid_columns")
         val rows = intPreferencesKey("favorite_rows")
         val theme = stringPreferencesKey("theme_mode")
@@ -55,6 +59,13 @@ class SettingsRepository(context: Context) {
             LauncherSettings(
                 favoritePackages = prefs[Keys.favorites] ?: emptySet(),
                 favoriteOrder = prefs[Keys.favoriteOrder]
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?: emptyList(),
+                homeMode = HomeMode.fromKey(prefs[Keys.homeMode]),
+                homePages = (prefs[Keys.homePages] ?: 1).coerceIn(1, 6),
+                screenOrder = prefs[Keys.screenOrder]
                     ?.split(",")
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() }
@@ -92,6 +103,18 @@ class SettingsRepository(context: Context) {
 
     suspend fun setFavoriteOrder(packages: List<String>) {
         appContext.launcherDataStore.edit { it[Keys.favoriteOrder] = packages.joinToString(",") }
+    }
+
+    suspend fun setHomeMode(mode: HomeMode) {
+        appContext.launcherDataStore.edit { it[Keys.homeMode] = mode.name }
+    }
+
+    suspend fun setHomePages(pages: Int) {
+        appContext.launcherDataStore.edit { it[Keys.homePages] = pages.coerceIn(1, 6) }
+    }
+
+    suspend fun setScreenOrder(packages: List<String>) {
+        appContext.launcherDataStore.edit { it[Keys.screenOrder] = packages.joinToString(",") }
     }
 
     suspend fun setFavoritesInitialized(value: Boolean) {
@@ -178,6 +201,9 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { prefs ->
             payload.favoritePackages?.let { prefs[Keys.favorites] = it }
             payload.favoriteOrder?.let { prefs[Keys.favoriteOrder] = it.joinToString(",") }
+            payload.homeMode?.let { prefs[Keys.homeMode] = it.name }
+            payload.homePages?.let { prefs[Keys.homePages] = it }
+            payload.screenOrder?.let { prefs[Keys.screenOrder] = it.joinToString(",") }
             payload.gridColumns?.let { prefs[Keys.columns] = it }
             payload.favoriteRows?.let { prefs[Keys.rows] = it }
             payload.themeMode?.let { prefs[Keys.theme] = it.name }

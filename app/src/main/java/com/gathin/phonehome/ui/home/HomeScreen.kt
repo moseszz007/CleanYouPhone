@@ -1,6 +1,9 @@
 package com.gathin.phonehome.ui.home
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -18,10 +21,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,8 +50,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.HomeItem
@@ -77,8 +88,11 @@ fun HomeScreen(
     onAddToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onReorderFolder: (String, List<String>) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
-    onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     onMoveToDock: (AppInfo, Int?) -> Unit,
+    allAppsMode: Boolean = false,
+    homePages: Int = 1,
+    onSetHomePages: (Int) -> Unit = {},
+    onOpenDashboard: () -> Unit = {},
     onOpenDrawer: () -> Unit,
     onExpandNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -93,6 +107,8 @@ fun HomeScreen(
     var dockBounds by remember { mutableStateOf<Rect?>(null) }
     var dockHighlight by remember { mutableStateOf(false) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
+    var page by remember { mutableStateOf(0) }
+    val allAppsModeNow by rememberUpdatedState(allAppsMode)
     val openFolder = openFolderId?.let { id ->
         homeItems.filterIsInstance<HomeItem.Folder>().firstOrNull { it.folder.id == id }?.folder
     }
@@ -104,7 +120,9 @@ fun HomeScreen(
     LaunchedEffect(homeEpoch) {
         menuAnchor = null
         openFolderId = null
+        page = 0
     }
+    LaunchedEffect(allAppsMode) { page = 0 }
     val clockMenuModifier = Modifier.pointerInput(Unit) {
         detectTapGestures(onLongPress = { pos -> menuAnchor = clockOrigin + pos })
     }
@@ -124,7 +142,7 @@ fun HomeScreen(
                 drag += delta
                 if (!fired && drag < -swipeThresholdPx) {
                     fired = true
-                    openDrawerNow()
+                    if (!allAppsModeNow) openDrawerNow()
                 } else if (!fired && drag > swipeThresholdPx) {
                     fired = true
                     expandNotificationsNow()
@@ -195,31 +213,48 @@ fun HomeScreen(
                         .fillMaxWidth()
                 ) {
                     val rowStep = if (showLabels) 98.dp else 78.dp
-                    val fitRows = (maxHeight / rowStep).toInt().coerceAtLeast(1)
-                    HomeGrid(
-                        items = homeItems,
-                        allApps = allApps,
-                        columns = columns,
-                        rows = fitRows,
-                        showLabels = showLabels,
-                        editingLocked = editingLocked,
-                        reorderMode = reorderMode,
-                        onLaunch = onLaunch,
-                        onLongPress = onLongPress,
-                        onRemove = onRemove,
-                        onOpenFolder = { openFolderId = it.id },
-                        onDeleteFolder = onDeleteFolder,
-                        onReorder = onReorder,
-                        onDoneReorder = onDoneReorder,
-                        onSwipeUp = onOpenDrawer,
-                        onSwipeDown = onExpandNotifications,
-                        dockDropRect = dockBounds,
-                        onDockHover = { over -> dockHighlight = over },
-                        onDropToDock = onMoveToDock,
-                        onDropToFolder = onDropToFolder,
-                        onCombineToFolder = onCombineToFolder,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
+                    val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
+                    val pageSize = columns * fitRows
+                    val neededPages = ((homeItems.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+                    val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
+                    LaunchedEffect(pageCount) {
+                        if (page > pageCount - 1) page = pageCount - 1
+                    }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            HomeGrid(
+                                items = homeItems,
+                                allApps = allApps,
+                                columns = columns,
+                                rows = fitRows,
+                                page = page,
+                                pageCount = pageCount,
+                                showLabels = showLabels,
+                                editingLocked = editingLocked,
+                                reorderMode = reorderMode,
+                                allAppsMode = allAppsMode,
+                                onLaunch = onLaunch,
+                                onLongPress = onLongPress,
+                                onRemove = onRemove,
+                                onOpenFolder = { openFolderId = it.id },
+                                onDeleteFolder = onDeleteFolder,
+                                onReorder = onReorder,
+                                onDoneReorder = onDoneReorder,
+                                onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
+                                onSwipeDown = onExpandNotifications,
+                                onOpenLeftPage = onOpenDashboard,
+                                onPageChange = { page = it },
+                                onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
+                                dockDropRect = dockBounds,
+                                onDockHover = { over -> dockHighlight = over },
+                                onDropToDock = onMoveToDock,
+                                onDropToFolder = onDropToFolder,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        PageIndicator(page = page, pageCount = pageCount)
+                    }
                 }
             }
         }
@@ -249,31 +284,48 @@ fun HomeScreen(
                     .fillMaxWidth()
             ) {
                 val rowStep = if (showLabels) 98.dp else 78.dp
-                val fitRows = (maxHeight / rowStep).toInt().coerceAtLeast(1)
-                HomeGrid(
-                    items = homeItems,
-                    allApps = allApps,
-                    columns = columns,
-                    rows = fitRows,
-                    showLabels = showLabels,
-                    editingLocked = editingLocked,
-                    reorderMode = reorderMode,
-                    onLaunch = onLaunch,
-                    onLongPress = onLongPress,
-                    onRemove = onRemove,
-                    onOpenFolder = { openFolderId = it.id },
-                    onDeleteFolder = onDeleteFolder,
-                    onReorder = onReorder,
-                    onDoneReorder = onDoneReorder,
-                    onSwipeUp = onOpenDrawer,
-                    onSwipeDown = onExpandNotifications,
-                    dockDropRect = dockBounds,
-                    onDockHover = { over -> dockHighlight = over },
-                    onDropToDock = onMoveToDock,
-                    onDropToFolder = onDropToFolder,
-                    onCombineToFolder = onCombineToFolder,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
+                val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
+                val pageSize = columns * fitRows
+                val neededPages = ((homeItems.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+                val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
+                LaunchedEffect(pageCount) {
+                    if (page > pageCount - 1) page = pageCount - 1
+                }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        HomeGrid(
+                            items = homeItems,
+                            allApps = allApps,
+                            columns = columns,
+                            rows = fitRows,
+                            page = page,
+                            pageCount = pageCount,
+                            showLabels = showLabels,
+                            editingLocked = editingLocked,
+                            reorderMode = reorderMode,
+                            allAppsMode = allAppsMode,
+                            onLaunch = onLaunch,
+                            onLongPress = onLongPress,
+                            onRemove = onRemove,
+                            onOpenFolder = { openFolderId = it.id },
+                            onDeleteFolder = onDeleteFolder,
+                            onReorder = onReorder,
+                            onDoneReorder = onDoneReorder,
+                            onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
+                            onSwipeDown = onExpandNotifications,
+                            onOpenLeftPage = onOpenDashboard,
+                            onPageChange = { page = it },
+                            onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
+                            dockDropRect = dockBounds,
+                            onDockHover = { over -> dockHighlight = over },
+                            onDropToDock = onMoveToDock,
+                            onDropToFolder = onDropToFolder,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    PageIndicator(page = page, pageCount = pageCount)
+                }
             }
             Box(
                 modifier = Modifier
@@ -337,5 +389,43 @@ fun HomeScreen(
             onRename = { name -> onRenameFolder(folder, name) },
             onDismiss = { openFolderId = null }
         )
+    }
+}
+
+@Composable
+private fun PageIndicator(
+    page: Int,
+    pageCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val description = stringResource(R.string.page_indicator_description, page + 1, pageCount.coerceAtLeast(1))
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(18.dp)
+            .semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (pageCount > 1) {
+            for (index in 0 until pageCount) {
+                val active = index == page
+                val dotSize by animateDpAsState(
+                    targetValue = if (active) 6.dp else 4.dp,
+                    label = "pageDotSize"
+                )
+                val dotAlpha by animateFloatAsState(
+                    targetValue = if (active) 0.72f else 0.26f,
+                    label = "pageDotAlpha"
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .size(dotSize)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = dotAlpha))
+                )
+            }
+        }
     }
 }

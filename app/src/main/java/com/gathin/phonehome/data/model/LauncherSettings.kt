@@ -6,6 +6,9 @@ import androidx.compose.runtime.Immutable
 data class LauncherSettings(
     val favoritePackages: Set<String> = emptySet(),
     val favoriteOrder: List<String> = emptyList(),
+    val homeMode: HomeMode = HomeMode.DRAWER,
+    val homePages: Int = 1,
+    val screenOrder: List<String> = emptyList(),
     val gridColumns: Int = 0,
     val favoriteRows: Int = 2,
     val themeMode: ThemeMode = ThemeMode.DARK,

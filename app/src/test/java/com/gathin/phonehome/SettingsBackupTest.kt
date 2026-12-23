@@ -3,6 +3,7 @@ package com.gathin.phonehome
 import com.gathin.phonehome.data.BackupPayload
 import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
@@ -33,6 +34,9 @@ class SettingsBackupTest {
         val settings = LauncherSettings(
             favoritePackages = setOf("com.a", "com.b"),
             favoriteOrder = listOf("com.b", "com.a"),
+            homeMode = HomeMode.ALL_APPS,
+            homePages = 3,
+            screenOrder = listOf("com.a", "folder:id1", "com.c"),
             dockPackages = listOf("com.dock"),
             gridColumns = 5,
             favoriteRows = 3,
@@ -58,6 +62,9 @@ class SettingsBackupTest {
         val expected = BackupPayload(
             favoritePackages = setOf("com.a", "com.b"),
             favoriteOrder = listOf("com.b", "com.a"),
+            homeMode = HomeMode.ALL_APPS,
+            homePages = 3,
+            screenOrder = listOf("com.a", "folder:id1", "com.c"),
             dockPackages = listOf("com.dock"),
             gridColumns = 5,
             favoriteRows = 3,

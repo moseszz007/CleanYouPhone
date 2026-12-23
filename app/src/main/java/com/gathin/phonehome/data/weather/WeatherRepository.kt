@@ -9,13 +9,21 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+data class WeatherDay(
+    val date: String,
+    val code: Int,
+    val min: Int,
+    val max: Int
+)
+
 data class WeatherData(
     val city: String,
     val temperature: Int,
     val code: Int,
     val day: Boolean,
     val min: Int,
-    val max: Int
+    val max: Int,
+    val forecast: List<WeatherDay> = emptyList()
 )
 
 class WeatherRepository {
@@ -67,7 +75,7 @@ class WeatherRepository {
         }
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
             "&current=temperature_2m,weather_code,is_day" +
-            "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1"
+            "&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=7"
         val root = JSONObject(request(url))
         val current = root.optJSONObject("current") ?: error("no current weather")
         val temperature = Math.round(current.optDouble("temperature_2m", 0.0)).toInt()
@@ -75,15 +83,33 @@ class WeatherRepository {
         val day = current.optInt("is_day", 1) == 1
         var min = temperature
         var max = temperature
+        val forecast = mutableListOf<WeatherDay>()
         root.optJSONObject("daily")?.let { daily ->
-            daily.optJSONArray("temperature_2m_min")?.let { array ->
-                if (array.length() > 0) min = Math.round(array.optDouble(0, temperature.toDouble())).toInt()
+            val minArray = daily.optJSONArray("temperature_2m_min")
+            val maxArray = daily.optJSONArray("temperature_2m_max")
+            val codeArray = daily.optJSONArray("weather_code")
+            val timeArray = daily.optJSONArray("time")
+            if (minArray != null && minArray.length() > 0) {
+                min = Math.round(minArray.optDouble(0, temperature.toDouble())).toInt()
             }
-            daily.optJSONArray("temperature_2m_max")?.let { array ->
-                if (array.length() > 0) max = Math.round(array.optDouble(0, temperature.toDouble())).toInt()
+            if (maxArray != null && maxArray.length() > 0) {
+                max = Math.round(maxArray.optDouble(0, temperature.toDouble())).toInt()
+            }
+            val count = minOf(
+                timeArray?.length() ?: 0,
+                minArray?.length() ?: 0,
+                maxArray?.length() ?: 0
+            )
+            for (i in 0 until count) {
+                forecast += WeatherDay(
+                    date = timeArray?.optString(i).orEmpty(),
+                    code = codeArray?.optInt(i, 0) ?: 0,
+                    min = Math.round(minArray?.optDouble(i, 0.0) ?: 0.0).toInt(),
+                    max = Math.round(maxArray?.optDouble(i, 0.0) ?: 0.0).toInt()
+                )
             }
         }
-        return WeatherData(resolvedCity, temperature, code, day, min, max)
+        return WeatherData(resolvedCity, temperature, code, day, min, max, forecast)
     }
 
     private fun request(address: String): String {
@@ -103,7 +129,7 @@ class WeatherRepository {
     }
 }
 
-fun WeatherData.condition(): String = when {
+fun weatherCondition(code: Int): String = when {
     code == 0 -> "Ясно"
     code == 1 || code == 2 -> "Переменная облачность"
     code == 3 -> "Облачно"
@@ -113,6 +139,8 @@ fun WeatherData.condition(): String = when {
     code >= 95 -> "Гроза"
     else -> "Облачно"
 }
+
+fun WeatherData.condition(): String = weatherCondition(code)
 
 fun WeatherData.conditionRes(): Int = when {
     code == 0 -> R.string.weather_clear
@@ -125,7 +153,7 @@ fun WeatherData.conditionRes(): Int = when {
     else -> R.string.weather_cloudy
 }
 
-fun WeatherData.iconRes(): Int = when {
+fun weatherIconRes(code: Int, day: Boolean): Int = when {
     code == 0 -> if (day) R.drawable.ic_weather_sun else R.drawable.ic_weather_moon
     code == 1 || code == 2 -> if (day) R.drawable.ic_weather_partly else R.drawable.ic_weather_cloud
     code == 3 -> R.drawable.ic_weather_cloud
@@ -135,3 +163,5 @@ fun WeatherData.iconRes(): Int = when {
     code >= 95 -> R.drawable.ic_weather_thunder
     else -> R.drawable.ic_weather_cloud
 }
+
+fun WeatherData.iconRes(): Int = weatherIconRes(code, day)

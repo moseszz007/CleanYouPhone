@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +128,27 @@ class WallpaperStore(context: Context) {
         blurred = null
     }
 
+    fun luminance(bitmap: ImageBitmap): Float {
+        return try {
+            val source = bitmap.asAndroidBitmap()
+            val size = 32
+            val scaled = Bitmap.createScaledBitmap(source, size, size, true)
+            val pixels = IntArray(size * size)
+            scaled.getPixels(pixels, 0, size, 0, 0, size, size)
+            if (scaled !== source) scaled.recycle()
+            var sum = 0.0
+            for (p in pixels) {
+                val r = ((p shr 16) and 0xFF) / 255.0
+                val g = ((p shr 8) and 0xFF) / 255.0
+                val b = (p and 0xFF) / 255.0
+                sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
+            }
+            (sum / pixels.size).toFloat().coerceIn(0f, 1f)
+        } catch (e: Exception) {
+            0.5f
+        }
+    }
+
     fun clearOld(keepId: String?) {
         val removed = mutableSetOf<String>()
         dir.listFiles()?.forEach { file ->
@@ -211,7 +233,7 @@ class WallpaperStore(context: Context) {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 30_000
-            setRequestProperty("User-Agent", "CleanPhone/1.0 (Android launcher)")
+            setRequestProperty("User-Agent", "android:com.gathin.phonehome:v1.0 (by /u/CleanPhoneLauncher)")
         }
         try {
             if (connection.responseCode != 200) error("HTTP ${connection.responseCode}")

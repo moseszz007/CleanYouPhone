@@ -15,6 +15,10 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_amoled">AMOLED (black)</string>
+    <string name="settings_section_home">HOME SCREEN</string>
+    <string name="home_mode_all_title">All apps on screens</string>
+    <string name="home_mode_drawer_title">Home screen and app drawer</string>
+    <string name="settings_home_pages">Screens: %1$d</string>
     <string name="settings_section_grid">GRID</string>
     <string name="settings_columns_count">%1$d columns</string>
     <string name="settings_section_senior">SENIOR MODE</string>
@@ -156,6 +160,8 @@
     <!-- Home screen -->
     <string name="home_empty_hint">Hold an app in the “All apps” menu to pin it here</string>
     <string name="home_drag_hint">Drag icons</string>
+    <string name="home_add_page">Screen +</string>
+    <string name="page_indicator_description">Page %1$d of %2$d</string>
     <string name="home_folder_description">Folder %1$s</string>
     <string name="home_folder_description_count">Folder %1$s, apps: %2$d</string>
     <string name="home_actions">Actions</string>
@@ -202,4 +208,29 @@
     <string name="vm_wallpaper_load_failed">Failed to load wallpapers</string>
     <string name="vm_wallpaper_download_failed">Failed to download wallpaper</string>
     <string name="vm_wallpaper_apply_failed">Failed to apply wallpaper</string>
+    <string name="vm_wallpaper_reddit_blocked">Reddit is unavailable on this network. Try Wallhaven or Unsplash.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Widgets</string>
+    <string name="dashboard_calendar_title">Calendar</string>
+    <string name="dashboard_weather_title">7-day forecast</string>
+    <string name="dashboard_calculator_title">Calculator</string>
+    <string name="dashboard_widgets_title">App widgets</string>
+    <string name="dashboard_weather_loading">Loading weather…</string>
+    <string name="dashboard_weather_unavailable">Weather unavailable</string>
+    <string name="dashboard_weather_minmax">%1$d° / %2$d°</string>
+    <string name="dashboard_calc_error">Error</string>
+    <string name="dashboard_widgets_add">Add widget</string>
+    <string name="dashboard_widgets_empty">No widgets yet. Tap “Add widget” to place an app widget.</string>
+    <string name="dashboard_widgets_pick_title">Choose a widget</string>
+    <string name="dashboard_widgets_remove">Remove widget</string>
+    <string name="dashboard_widgets_bind_failed">Could not add widget</string>
+    <string name="dashboard_close_hint">Swipe left to return home</string>
+
+    <!-- Wallpaper sources -->
+    <string name="wallpaper_source_wallhaven">Wallhaven</string>
+    <string name="wallpaper_source_unsplash">Unsplash</string>
+    <string name="wallpaper_source_reddit">Reddit</string>
+    <string name="wallpapers_source_title">Source</string>
+    <string name="wallpapers_auto_scrim">Background dims automatically to match wallpaper brightness</string>
 </resources>
