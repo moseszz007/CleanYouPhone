@@ -95,6 +95,7 @@ fun HomeScreen(
     onAddToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onReorderFolder: (String, List<String>) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
+    onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     onMoveToDock: (AppInfo, Int?) -> Unit,
     allAppsMode: Boolean = false,    homePages: Int = 1,
     homeWidgets: List<String> = emptyList(),
@@ -271,6 +272,7 @@ fun HomeScreen(
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
                                 onDropToFolder = onDropToFolder,
+                                onCombineToFolder = onCombineToFolder,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -343,6 +345,7 @@ fun HomeScreen(
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,
                             onDropToFolder = onDropToFolder,
+                            onCombineToFolder = onCombineToFolder,
                             modifier = Modifier.fillMaxSize()
                         )
                     }

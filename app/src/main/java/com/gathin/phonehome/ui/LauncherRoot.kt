@@ -326,6 +326,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onAddToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
                     onReorderFolder = viewModel::reorderFolderApps,
                     onDropToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
+                    onCombineToFolder = viewModel::combineToFolder,
                     onMoveToDock = viewModel::moveToDock,
                     allAppsMode = allAppsMode,
                     homePages = settings.homePages,

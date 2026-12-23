@@ -115,6 +115,7 @@ fun HomeGrid(
     onDockHover: (Boolean) -> Unit = {},
     onDropToDock: (AppInfo, Int?) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
+    onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty() && !reorderMode && !allAppsMode && page == 0) {
@@ -132,6 +133,8 @@ fun HomeGrid(
     var dragActive by remember { mutableStateOf(false) }
     var draggingItem by remember { mutableStateOf<HomeItem?>(null) }
     var hoverFolderKey by remember { mutableStateOf<String?>(null) }
+    var combineKey by remember { mutableStateOf<String?>(null) }
+    var combineArmed by remember { mutableStateOf(false) }
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var dragLocal by remember { mutableStateOf(Offset.Zero) }
@@ -177,6 +180,7 @@ fun HomeGrid(
     val hoverToDock = rememberUpdatedState(onDockHover)
     val dropToDock = rememberUpdatedState(onDropToDock)
     val dropToFolder = rememberUpdatedState(onDropToFolder)
+    val combineToFolder = rememberUpdatedState(onCombineToFolder)
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val overlaySize = with(density) { 80.dp.toPx() }
@@ -210,6 +214,17 @@ fun HomeGrid(
         }
     }
 
+    LaunchedEffect(combineKey, draggingKey) {
+        val key = combineKey
+        if (key != null && draggingKey != null) {
+            delay(600L)
+            if (combineKey == key && draggingKey != null) {
+                combineArmed = true
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }
+    }
+
     fun clearDragState() {
         hoverToDock.value(false)
         dragActive = false
@@ -218,6 +233,8 @@ fun HomeGrid(
         deleteTargetRect = null
         itemGestureActive = false
         hoverFolderKey = null
+        combineKey = null
+        combineArmed = false
         dragEdgeDir = 0
         reorderDirty = false
         pressedKey = null
@@ -258,7 +275,13 @@ fun HomeGrid(
         reorderNow.value(clean.map { it.token })
     }
 
-    fun finishDrop(item: HomeItem, pointerRoot: Offset, overDock: Boolean, deleteRect: Rect?) {
+    fun finishDrop(
+        item: HomeItem,
+        pointerRoot: Offset,
+        overDock: Boolean,
+        deleteRect: Rect?,
+        combineTarget: HomeItem.App? = null
+    ) {
         val myGlobal = order.indexOfFirst { it.key == item.key }
         val global = slotAtPointer(pointerRoot)
         val entry = global?.let { g -> order.getOrNull(g) ?: HomeItem.Gap("empty") }
@@ -294,6 +317,11 @@ fun HomeGrid(
                 order = clean
                 reorderNow.value(clean.map { it.token })
                 dropToFolder.value(entry.folder, item.app)
+            }
+            combineTarget != null && item is HomeItem.App && combineTarget.key != item.key -> {
+                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                order = clean
+                combineToFolder.value(combineTarget.app, item.app)
             }
             global != null && global != myGlobal -> {
                 val target = order.getOrNull(global)
@@ -371,6 +399,9 @@ fun HomeGrid(
         draggingItem = item
         dragLocal = dragBase
         dragEdgeDir = 0
+        hoverFolderKey = null
+        combineKey = null
+        combineArmed = false
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         try {
             while (true) {
@@ -398,11 +429,21 @@ fun HomeGrid(
                     val entry = slot?.let { g -> order.getOrNull(g) }
                     val folderKey = if (item is HomeItem.App && entry is HomeItem.Folder) entry.key else null
                     if (folderKey != hoverFolderKey) hoverFolderKey = folderKey
+                    val appKey = if (item is HomeItem.App && entry is HomeItem.App && entry.key != item.key) {
+                        entry.key
+                    } else {
+                        null
+                    }
+                    if (appKey != combineKey) {
+                        combineKey = appKey
+                        combineArmed = false
+                    }
                     if (dragActive && slot != null && slot != myGlobal && myGlobal >= 0) {
                         val target = order.getOrNull(slot)
                         if (target != null && target !is HomeItem.Gap) {
-                            val skip = item is HomeItem.App && target is HomeItem.Folder
-                            if (!skip) swapSlots(myGlobal, slot)
+                            val overFolder = item is HomeItem.App && target is HomeItem.Folder
+                            val waitingForCombine = item is HomeItem.App && target is HomeItem.App
+                            if (!overFolder && !waitingForCombine) swapSlots(myGlobal, slot)
                         }
                     }
                     val overDock = item is HomeItem.App && dockRect.value?.contains(pointerRoot) == true
@@ -420,7 +461,14 @@ fun HomeGrid(
                 }
             }
             if (moved) {
-                finishDrop(item, pointerRoot, lastOverDock, deleteTargetRect)
+                val combineTarget = if (combineArmed && combineKey != null) {
+                    val g = slotAtPointer(pointerRoot)
+                    val e = g?.let { order.getOrNull(it) }
+                    if (e is HomeItem.App && e.key == combineKey && e.key != item.key) e else null
+                } else {
+                    null
+                }
+                finishDrop(item, pointerRoot, lastOverDock, deleteTargetRect, combineTarget)
             } else {
                 val myGlobal = order.indexOfFirst { it.key == item.key }
                 val anchor = myGlobal.takeIf { it >= 0 }?.let { g ->
@@ -625,7 +673,10 @@ fun HomeGrid(
                     val folderDescription = if (entry is HomeItem.Folder) {
                         stringResource(R.string.home_folder_description, entry.folder.name)
                     } else ""
-                    val highlighted = entry is HomeItem.Folder && hoverFolderKey == entry.key
+                    val highlightedFolder = entry is HomeItem.Folder && hoverFolderKey == entry.key
+                    val highlightedCombine = entry is HomeItem.App && combineKey == entry.key
+                    val highlighted = highlightedFolder || highlightedCombine
+                    val combineArmedNow = highlightedCombine && combineArmed
                     val pressed = pressedKey == entry.key && draggingKey == null
                     val pressScale by animateFloatAsState(
                         targetValue = if (effects && pressed) 0.93f else 1f,
@@ -664,8 +715,10 @@ fun HomeGrid(
                             .then(
                                 if (highlighted) {
                                     Modifier.border(
-                                        2.dp,
-                                        MaterialTheme.colorScheme.primary,
+                                        if (combineArmedNow) 3.dp else 2.dp,
+                                        MaterialTheme.colorScheme.primary.copy(
+                                            alpha = if (highlightedCombine && !combineArmedNow) 0.55f else 1f
+                                        ),
                                         RoundedCornerShape(22.dp)
                                     )
                                 } else {

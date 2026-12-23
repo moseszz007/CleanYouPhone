@@ -548,6 +548,42 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun combineToFolder(first: AppInfo, second: AppInfo) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                if (first.packageName == second.packageName) return@withLock
+                if (current.folders.any { first.packageName in it.packages || second.packageName in it.packages }) return@withLock
+                val folder = FolderData(
+                    UUID.randomUUID().toString(),
+                    getApplication<Application>().getString(R.string.folder_default_name),
+                    listOf(first.packageName, second.packageName)
+                )
+                val token = FOLDER_TOKEN_PREFIX + folder.id
+                val allMode = current.homeMode == HomeMode.ALL_APPS
+                val base = if (allMode) current.screenOrder else current.favoriteOrder
+                val order = base.mapNotNull { t ->
+                    when (t) {
+                        second.packageName -> null
+                        first.packageName -> token
+                        else -> t
+                    }
+                }.let { list -> if (token in list) list else list + token }
+                settingsRepository.setFolders(current.folders + folder)
+                if (allMode) {
+                    settingsRepository.setScreenOrder(order)
+                } else {
+                    settingsRepository.setFavorite(first.packageName, false)
+                    settingsRepository.setFavorite(second.packageName, false)
+                    settingsRepository.setFavoriteOrder(order)
+                }
+                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val updatedDock = dock.filterNot { it == first.packageName || it == second.packageName }
+                if (updatedDock.size != dock.size) settingsRepository.setDock(updatedDock)
+            }
+        }
+    }
+
     fun reorderFolderApps(folderId: String, packages: List<String>) {
         viewModelScope.launch {
             settingsMutex.withLock {
