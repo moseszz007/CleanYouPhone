@@ -35,9 +35,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,7 +80,9 @@ import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.HomeItem
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import kotlin.math.abs
@@ -149,6 +153,9 @@ fun HomeGrid(
     val slotBounds = remember { HashMap<Int, Rect>() }
     val gridState = rememberLazyGridState()
     val pageShift = remember { Animatable(0f) }
+    var swipeDrag by remember { mutableFloatStateOf(0f) }
+    var swipeSettleJob by remember { mutableStateOf<Job?>(null) }
+    val gridScope = rememberCoroutineScope()
     var lastAnimatedPage by remember { mutableStateOf(page) }
     LaunchedEffect(page) {
         if (page == lastAnimatedPage) return@LaunchedEffect
@@ -573,6 +580,16 @@ fun HomeGrid(
                         "swipe" -> {
                             var dx = totalX
                             var handled = false
+                            val maxDrag = (containerSize.width * 0.42f).coerceAtLeast(1f)
+                            fun applyDrag(value: Float) {
+                                val canFollow = if (value < 0f) {
+                                    currentPage.value + 1 < currentPageCount.value
+                                } else {
+                                    currentPage.value > 0 || openLeftNow.value != null
+                                }
+                                val clamped = value.coerceIn(-maxDrag, maxDrag)
+                                swipeDrag = if (canFollow) clamped else clamped * 0.22f
+                            }
                             fun fire(direction: Float) {
                                 if (direction < 0f) {
                                     val next = currentPage.value + 1
@@ -582,11 +599,16 @@ fun HomeGrid(
                                     if (prev >= 0) pageChangeNow.value(prev) else openLeftNow.value?.invoke()
                                 }
                             }
+                            swipeSettleJob?.cancel()
+                            swipeDrag = 0f
+                            applyDrag(dx)
                             if (dx <= -pageThreshold) {
                                 handled = true
+                                swipeDrag = 0f
                                 fire(-1f)
                             } else if (dx >= pageThreshold) {
                                 handled = true
+                                swipeDrag = 0f
                                 fire(1f)
                             }
                             while (true) {
@@ -599,10 +621,23 @@ fun HomeGrid(
                                     dx += deltaX
                                     if (dx <= -pageThreshold) {
                                         handled = true
+                                        swipeDrag = 0f
                                         fire(-1f)
                                     } else if (dx >= pageThreshold) {
                                         handled = true
+                                        swipeDrag = 0f
                                         fire(1f)
+                                    } else {
+                                        applyDrag(dx)
+                                    }
+                                }
+                            }
+                            if (!handled) {
+                                val start = swipeDrag
+                                swipeSettleJob = gridScope.launch {
+                                    val anim = Animatable(start)
+                                    anim.animateTo(0f, tween(durationMillis = 160, easing = FastOutSlowInEasing)) {
+                                        swipeDrag = value
                                     }
                                 }
                             }
@@ -645,7 +680,7 @@ fun HomeGrid(
                 .fillMaxSize()
                 .nestedScroll(swipeConnection)
                 .graphicsLayer {
-                    translationX = pageShift.value * containerSize.width.toFloat()
+                    translationX = pageShift.value * containerSize.width.toFloat() + swipeDrag
                 },
             contentPadding = PaddingValues(vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

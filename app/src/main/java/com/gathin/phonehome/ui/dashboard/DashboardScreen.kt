@@ -43,11 +43,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,6 +92,8 @@ import java.util.Locale
 @Composable
 fun DashboardScreen(
     weather: WeatherData?,
+    note: String = "",
+    onNoteChange: (String) -> Unit = {},
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -138,6 +142,7 @@ fun DashboardScreen(
             item(key = "calendar") { CalendarCard() }
             item(key = "weather") { WeatherCard(weather) }
             item(key = "calculator") { CalculatorCard() }
+            item(key = "notes") { NotesCard(note, onNoteChange) }
             item(key = "widgets") { AppWidgetsCard() }
             item(key = "hint") {
                 Text(
@@ -150,6 +155,33 @@ fun DashboardScreen(
                         .padding(top = 4.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun NotesCard(note: String, onNoteChange: (String) -> Unit) {
+    GlassCard {
+        Column {
+            CardTitle(Icons.Outlined.Edit, stringResource(R.string.dashboard_notes_title))
+            Spacer(Modifier.height(10.dp))
+            var text by remember(note) { mutableStateOf(note) }
+            OutlinedTextField(
+                value = text,
+                onValueChange = { value ->
+                    if (value.length <= 2000) {
+                        text = value
+                        onNoteChange(value)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 104.dp),
+                placeholder = { Text(stringResource(R.string.dashboard_notes_hint)) },
+                minLines = 3,
+                maxLines = 8,
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }

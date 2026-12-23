@@ -840,6 +840,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setWeatherCity(city) }
     }
 
+    private var quickNoteJob: Job? = null
+
+    fun setQuickNote(note: String) {
+        quickNoteJob?.cancel()
+        quickNoteJob = viewModelScope.launch {
+            delay(350)
+            settingsMutex.withLock {
+                settingsRepository.setQuickNote(note)
+            }
+        }
+    }
+
     fun setHideLabels(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setHideLabels(enabled) }
     }

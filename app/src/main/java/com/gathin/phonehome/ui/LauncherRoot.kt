@@ -316,6 +316,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     if (showDashboard) {
                         DashboardScreen(
                             weather = weather,
+                            note = settings.quickNote,
+                            onNoteChange = viewModel::setQuickNote,
                             onClose = { dashboardOpen = false }
                         )
                     } else {

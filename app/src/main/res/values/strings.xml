@@ -256,6 +256,8 @@
 
     <!-- Dashboard -->
     <string name="dashboard_title">Виджеты</string>
+    <string name="dashboard_notes_title">Заметки</string>
+    <string name="dashboard_notes_hint">Быстрая заметка…</string>
     <string name="dashboard_calendar_title">Календарь</string>
     <string name="dashboard_weather_title">Погода на неделю</string>
     <string name="dashboard_calculator_title">Калькулятор</string>

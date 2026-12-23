@@ -58,6 +58,7 @@ class SettingsRepository(context: Context) {
         val glass = booleanPreferencesKey("glass_effect")
         val weatherEnabled = booleanPreferencesKey("weather_enabled")
         val weatherCity = stringPreferencesKey("weather_city")
+        val quickNote = stringPreferencesKey("quick_note")
         val hideLabels = booleanPreferencesKey("hide_labels")
         val hiddenPackages = stringSetPreferencesKey("hidden_packages")
         val wallpaperPath = stringPreferencesKey("wallpaper_path")
@@ -114,6 +115,7 @@ class SettingsRepository(context: Context) {
                 glassEffect = prefs[Keys.glass] ?: true,
                 weatherEnabled = prefs[Keys.weatherEnabled] ?: true,
                 weatherCity = prefs[Keys.weatherCity] ?: "Пенза",
+                quickNote = prefs[Keys.quickNote] ?: "",
                 hideLabels = prefs[Keys.hideLabels] ?: false,
                 hiddenPackages = prefs[Keys.hiddenPackages] ?: emptySet(),
                 folders = parseFolders(prefs[Keys.folders]),
@@ -243,6 +245,10 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { it[Keys.weatherCity] = value }
     }
 
+    suspend fun setQuickNote(note: String) {
+        appContext.launcherDataStore.edit { it[Keys.quickNote] = note.take(2000) }
+    }
+
     suspend fun setHideLabels(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.hideLabels] = enabled }
     }
@@ -305,6 +311,7 @@ class SettingsRepository(context: Context) {
             payload.glassEffect?.let { prefs[Keys.glass] = it }
             payload.weatherEnabled?.let { prefs[Keys.weatherEnabled] = it }
             payload.weatherCity?.let { prefs[Keys.weatherCity] = it }
+            payload.quickNote?.let { prefs[Keys.quickNote] = it }
             payload.hideLabels?.let { prefs[Keys.hideLabels] = it }
             payload.hiddenPackages?.let { prefs[Keys.hiddenPackages] = it }
             payload.folders?.let { prefs[Keys.folders] = foldersToJson(it) }

@@ -254,6 +254,8 @@
 
     <!-- Dashboard -->
     <string name="dashboard_title">Widgets</string>
+    <string name="dashboard_notes_title">Notes</string>
+    <string name="dashboard_notes_hint">Quick note…</string>
     <string name="dashboard_calendar_title">Calendar</string>
     <string name="dashboard_weather_title">7-day forecast</string>
     <string name="dashboard_calculator_title">Calculator</string>

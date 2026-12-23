@@ -31,6 +31,7 @@ data class LauncherSettings(
     val glassEffect: Boolean = true,
     val weatherEnabled: Boolean = true,
     val weatherCity: String = "Пенза",
+    val quickNote: String = "",
     val hideLabels: Boolean = false,
     val hiddenPackages: Set<String> = emptySet(),
     val folders: List<FolderData> = emptyList(),
