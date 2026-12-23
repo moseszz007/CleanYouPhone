@@ -113,6 +113,7 @@ fun FolderPopup(
     ) {
         Box(
             modifier = Modifier
+                .dialogBlur()
                 .widthIn(max = 340.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))

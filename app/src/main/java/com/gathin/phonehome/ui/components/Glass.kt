@@ -1,8 +1,17 @@
 package com.gathin.phonehome.ui.components
 
+import android.os.Build
+import android.view.View
+import android.view.ViewParent
+import android.view.Window
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -12,11 +21,24 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
 @Composable
 fun Modifier.glassSurface(
@@ -113,25 +135,63 @@ private fun lifted(color: Color): Color = Color(
 fun Modifier.iosGlassSurface(
     cornerRadius: Dp = 24.dp,
     strong: Boolean = false,
-    accent: Color? = null
+    accent: Color? = null,
+    backdropEnabled: Boolean = true
 ): Modifier {
     val effects = LocalEffectsEnabled.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(cornerRadius)
-    val fill = when {
-        strong -> Color(0xEB1C1C1E)
-        dark -> Color(0xB81C1C1E)
-        else -> Color(0xD9FFFFFF)
-    }
+    val bounds = remember { mutableStateOf(Rect.Zero) }
     val onDark = dark || strong
     val rim = if (onDark) Color(0x26FFFFFF) else Color(0x14000000)
     val edge = if (onDark) Color(0x1FFFFFFF) else Color(0x1A000000)
     val sheenTop = if (onDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.55f)
+    val solidFill = when {
+        strong -> Color(0xEB1C1C1E)
+        dark -> Color(0xB81C1C1E)
+        else -> Color(0xD9FFFFFF)
+    }
     return this
+        .onGloballyPositioned { bounds.value = it.boundsInRoot() }
         .clip(shape)
         .drawWithCache {
             val radius = cornerRadius.toPx()
             val stroke = 1.dp.toPx()
+            val image = backdrop.image
+            val rootSize = backdrop.rootSize
+            val card = bounds.value
+            val useBackdrop = backdropEnabled &&
+                effects &&
+                backdrop.enabled &&
+                image != null &&
+                rootSize.width > 0 &&
+                rootSize.height > 0 &&
+                card.width > 0f &&
+                card.height > 0f
+            val crop = if (useBackdrop && image != null) computeBackdropCrop(image, rootSize, card) else null
+            val fillTop: Color
+            val fillBottom: Color
+            if (useBackdrop) {
+                when {
+                    strong -> {
+                        fillTop = Color(0xC41C1C1E)
+                        fillBottom = Color(0xA31C1C1E)
+                    }
+                    dark -> {
+                        fillTop = Color(0x8F1C1C1E)
+                        fillBottom = Color(0x731C1C1E)
+                    }
+                    else -> {
+                        fillTop = Color(0xB8FFFFFF)
+                        fillBottom = Color(0x99FFFFFF)
+                    }
+                }
+            } else {
+                fillTop = solidFill
+                fillBottom = solidFill
+            }
+            val fillBrush = if (fillTop == fillBottom) null else Brush.verticalGradient(listOf(fillTop, fillBottom))
             val sheenBrush = if (effects) {
                 Brush.verticalGradient(
                     colors = listOf(sheenTop, Color.Transparent),
@@ -142,7 +202,21 @@ fun Modifier.iosGlassSurface(
                 null
             }
             onDrawBehind {
-                drawRoundRect(color = fill, cornerRadius = CornerRadius(radius))
+                if (image != null && crop != null) {
+                    drawImage(
+                        image = image,
+                        srcOffset = IntOffset(crop.left, crop.top),
+                        srcSize = IntSize(crop.width, crop.height),
+                        dstOffset = IntOffset.Zero,
+                        dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                        filterQuality = FilterQuality.Low
+                    )
+                }
+                if (fillBrush != null) {
+                    drawRoundRect(brush = fillBrush, cornerRadius = CornerRadius(radius))
+                } else {
+                    drawRoundRect(color = fillTop, cornerRadius = CornerRadius(radius))
+                }
                 if (sheenBrush != null) {
                     drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
                     drawRoundRect(
@@ -166,4 +240,67 @@ fun Modifier.iosGlassSurface(
                 }
             }
         }
+}
+
+internal fun computeBackdropCrop(
+    image: ImageBitmap,
+    rootSize: IntSize,
+    card: Rect
+): IntRect? {
+    if (image.width <= 0 || image.height <= 0) return null
+    if (rootSize.width <= 0 || rootSize.height <= 0) return null
+    if (card.width <= 0f || card.height <= 0f) return null
+    val sw = rootSize.width.toFloat()
+    val sh = rootSize.height.toFloat()
+    val iw = image.width.toFloat()
+    val ih = image.height.toFloat()
+    val scale = maxOf(sw / iw, sh / ih)
+    val drawnW = iw * scale
+    val drawnH = ih * scale
+    val offX = (sw - drawnW) / 2f
+    val offY = (sh - drawnH) / 2f
+    val left = floor((card.left - offX) / scale).toInt()
+    val top = floor((card.top - offY) / scale).toInt()
+    val right = ceil((card.right - offX) / scale).toInt()
+    val bottom = ceil((card.bottom - offY) / scale).toInt()
+    val l = left.coerceIn(0, image.width - 1)
+    val t = top.coerceIn(0, image.height - 1)
+    val r = right.coerceIn(l + 1, image.width)
+    val b = bottom.coerceIn(t + 1, image.height)
+    if (r <= l || b <= t) return null
+    return IntRect(l, t, r, b)
+}
+
+/**
+ * Applies system background blur (Android 12+) to a Compose Dialog window.
+ * Cheap: the blur is done by the compositor, nothing per-frame in the app process.
+ */
+@Composable
+fun Modifier.dialogBlur(radius: Dp = 38.dp): Modifier {
+    val effects = LocalEffectsEnabled.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    if (!effects) return this
+    DisposableEffect(view) {
+        val window = findDialogWindow(view)
+        if (window != null && Build.VERSION.SDK_INT >= 31) {
+            val px = with(density) { radius.roundToPx() }
+            runCatching { window.setBackgroundBlurRadius(px) }
+        }
+        onDispose {
+            if (window != null && Build.VERSION.SDK_INT >= 31) {
+                runCatching { window.setBackgroundBlurRadius(0) }
+            }
+        }
+    }
+    return this
+}
+
+private fun findDialogWindow(view: View): Window? {
+    var parent: ViewParent? = view.parent
+    while (parent != null) {
+        if (parent is DialogWindowProvider) return parent.window
+        parent = (parent as? View)?.parent
+    }
+    return null
 }

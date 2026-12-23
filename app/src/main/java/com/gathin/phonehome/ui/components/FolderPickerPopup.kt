@@ -39,6 +39,7 @@ fun FolderPickerPopup(
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
+                .dialogBlur()
                 .width(300.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .iosGlassSurface(cornerRadius = 24.dp, strong = true)

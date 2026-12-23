@@ -20,10 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +35,7 @@ import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
+import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
 import com.gathin.phonehome.ui.home.HomeScreen
 import com.gathin.phonehome.ui.season.Season
@@ -135,10 +138,15 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
 
+    val glassBackdrop = LocalGlassBackdrop.current
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .onGloballyPositioned { coords ->
+                val size = coords.size
+                if (glassBackdrop.rootSize != size) glassBackdrop.rootSize = size
+            }
     ) {
         when {
             currentWallpaper != null -> {
@@ -161,17 +169,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .drawBehind {
-                                drawRect(
-                                    brush = Brush.radialGradient(
-                                        colorStops = arrayOf(
-                                            0.55f to Color.Transparent,
-                                            1f to Color.Black.copy(alpha = 0.35f)
-                                        ),
-                                        center = center,
-                                        radius = size.maxDimension * 0.72f
-                                    )
+                            .drawWithCache {
+                                val vignette = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0.55f to Color.Transparent,
+                                        1f to Color.Black.copy(alpha = 0.35f)
+                                    ),
+                                    center = center,
+                                    radius = size.maxDimension * 0.72f
                                 )
+                                onDrawBehind { drawRect(brush = vignette) }
                             }
                     )
                 }

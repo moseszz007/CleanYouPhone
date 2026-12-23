@@ -1,12 +1,29 @@
 package com.gathin.phonehome.ui.components
 
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntSize
 
 /**
  * Global visual-effects switch: false when the user disables effects or enables Lite mode.
  * Used to skip glass gradients, shadows, item animations, scale feedback etc.
  */
 val LocalEffectsEnabled = compositionLocalOf { true }
+
+/**
+ * Pre-blurred wallpaper + root size, used by glass surfaces to paint a blurred backdrop crop
+ * behind each card (cheap "frosted glass" without per-frame backdrop blur).
+ */
+class GlassBackdropState {
+    var image by mutableStateOf<ImageBitmap?>(null)
+    var rootSize by mutableStateOf(IntSize.Zero)
+    var enabled by mutableStateOf(true)
+}
+
+val LocalGlassBackdrop = compositionLocalOf { GlassBackdropState() }
 
 /** Icon scale multiplier (0.8..1.2), derived from the "icon size" setting. */
 val LocalIconScale = compositionLocalOf { 1f }

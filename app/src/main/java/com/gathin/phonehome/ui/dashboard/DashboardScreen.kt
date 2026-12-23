@@ -157,7 +157,7 @@ private fun GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .iosGlassSurface(cornerRadius = 26.dp)
+            .iosGlassSurface(cornerRadius = 26.dp, backdropEnabled = false)
             .padding(16.dp)
     ) {
         content()

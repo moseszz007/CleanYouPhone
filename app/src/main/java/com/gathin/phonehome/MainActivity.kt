@@ -19,7 +19,9 @@ import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.LauncherRoot
 import com.gathin.phonehome.ui.LauncherViewModel
+import com.gathin.phonehome.ui.components.GlassBackdropState
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
+import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.LocalIconScale
 import com.gathin.phonehome.ui.components.LocalLabelScale
 import com.gathin.phonehome.ui.components.LocalNotificationBadges
@@ -40,6 +42,13 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val settings by launcherViewModel.settings.collectAsStateWithLifecycle()
+            val blurredWallpaper by launcherViewModel.drawerBackground.collectAsStateWithLifecycle()
+            val backdrop = androidx.compose.runtime.remember { GlassBackdropState() }
+            val effectsOn = settings.effectsEnabled && !settings.lightMode
+            SideEffect {
+                backdrop.enabled = effectsOn
+                backdrop.image = if (effectsOn) blurredWallpaper else null
+            }
             val senior = settings.senior
             val effectiveMode = if (senior.enabled) {
                 when (senior.scheme) {
@@ -72,6 +81,7 @@ class MainActivity : ComponentActivity() {
                 val badges by NotificationBadges.badges.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode),
+                    LocalGlassBackdrop provides backdrop,
                     LocalIconScale provides (settings.iconSize / 100f),
                     LocalLabelScale provides (settings.labelSize / 100f),
                     LocalNotificationBadges provides (if (settings.notificationDots) badges else emptyMap())
