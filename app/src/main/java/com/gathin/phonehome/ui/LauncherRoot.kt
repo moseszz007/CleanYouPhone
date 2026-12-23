@@ -226,6 +226,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onLoadMore = { viewModel.loadWallpapers(reset = false) },
                 onRetry = { viewModel.loadWallpapers(reset = true) },
                 onApply = viewModel::applyWallpaper,
+                onPickLocal = viewModel::applyLocalWallpaper,
                 onClear = viewModel::clearWallpaper,
                 loadThumb = { wallpaperItem -> viewModel.wallpaperThumb(wallpaperItem) }
             )
@@ -343,13 +344,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onDoubleTapEmpty = doubleTapCallback
                 )
                 AnimatedVisibility(
-                    visible = drawerOpen && !allAppsMode,
+                    visible = drawerOpen,
                     enter = slideInVertically(tween(if (effectsOn) 200 else 0)) { it },
                     exit = slideOutVertically(tween(if (effectsOn) 180 else 0)) { it }
                 ) {
                     AppDrawer(
                         query = query,
-                        apps = filteredApps,
+                        apps = if (allAppsMode && query.isBlank()) emptyList() else filteredApps,
                         columns = columns,
                         background = drawerBackground,
                         showLabels = !settings.hideLabels,

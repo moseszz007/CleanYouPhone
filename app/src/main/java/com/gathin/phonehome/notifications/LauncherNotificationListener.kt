@@ -1,6 +1,8 @@
 package com.gathin.phonehome.notifications
 
 import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,5 +62,14 @@ class LauncherNotificationListener : NotificationListenerService() {
 
     private fun refresh() {
         runCatching { NotificationBadges.updateFrom(this) }
+    }
+
+    companion object {
+        fun requestRebind(context: Context) {
+            runCatching {
+                val component = ComponentName(context, LauncherNotificationListener::class.java)
+                requestRebind(component)
+            }
+        }
     }
 }

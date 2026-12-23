@@ -26,6 +26,7 @@ data class BackupPayload(
     val dockSlots: Int? = null,
     val homeWidgets: List<String>? = null,
     val dockPackages: List<String>? = null,
+    val dockConfigured: Boolean? = null,
     val gridColumns: Int? = null,
     val favoriteRows: Int? = null,
     val themeMode: ThemeMode? = null,
@@ -62,6 +63,7 @@ object SettingsBackup {
         root.put("dockSlots", settings.dockSlots)
         root.put("homeWidgets", JSONArray(settings.homeWidgets))
         root.put("dock", JSONArray(settings.dockPackages))
+        root.put("dockConfigured", settings.dockConfigured)
         root.put("gridColumns", settings.gridColumns)
         root.put("favoriteRows", settings.favoriteRows)
         root.put("themeMode", settings.themeMode.name)
@@ -128,6 +130,9 @@ object SettingsBackup {
             } else null,
             dockPackages = if (root.has("dock")) {
                 root.optJSONArray("dock").toStringList()
+            } else null,
+            dockConfigured = if (root.has("dockConfigured")) {
+                root.optBoolean("dockConfigured", false)
             } else null,
             gridColumns = if (root.has("gridColumns")) {
                 root.optInt("gridColumns").takeIf { it in 0..8 }

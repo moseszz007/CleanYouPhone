@@ -25,6 +25,7 @@ import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.LocalIconScale
 import com.gathin.phonehome.ui.components.LocalLabelScale
 import com.gathin.phonehome.ui.components.LocalNotificationBadges
+import com.gathin.phonehome.notifications.LauncherNotificationListener
 import com.gathin.phonehome.notifications.NotificationBadges
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.season.palette
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applyHighRefreshRate()
+        LauncherNotificationListener.requestRebind(this)
     }
 
     @Suppress("DEPRECATION")

@@ -48,6 +48,7 @@ class SettingsRepository(context: Context) {
         val rows = intPreferencesKey("favorite_rows")
         val theme = stringPreferencesKey("theme_mode")
         val dock = stringPreferencesKey("dock_packages")
+        val dockConfigured = booleanPreferencesKey("dock_configured")
         val favoritesInitialized = booleanPreferencesKey("favorites_initialized")
         val seasonal = booleanPreferencesKey("seasonal_backdrop")
         val season = stringPreferencesKey("season_choice")
@@ -101,6 +102,7 @@ class SettingsRepository(context: Context) {
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() }
                     ?: emptyList(),
+                dockConfigured = prefs[Keys.dockConfigured] ?: false,
                 favoritesInitialized = prefs[Keys.favoritesInitialized] ?: false,
                 seasonalBackdrop = prefs[Keys.seasonal] ?: false,
                 seasonChoice = prefs[Keys.season] ?: "auto",
@@ -192,7 +194,10 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun setDock(packages: List<String>) {
-        appContext.launcherDataStore.edit { it[Keys.dock] = packages.joinToString(",") }
+        appContext.launcherDataStore.edit {
+            it[Keys.dock] = packages.joinToString(",")
+            it[Keys.dockConfigured] = true
+        }
     }
 
     suspend fun clearFavorites() {
@@ -275,6 +280,8 @@ class SettingsRepository(context: Context) {
             payload.favoriteRows?.let { prefs[Keys.rows] = it }
             payload.themeMode?.let { prefs[Keys.theme] = it.name }
             payload.dockPackages?.let { prefs[Keys.dock] = it.joinToString(",") }
+            payload.dockConfigured?.let { prefs[Keys.dockConfigured] = it }
+                ?: payload.dockPackages?.let { if (it.isNotEmpty()) prefs[Keys.dockConfigured] = true }
             if (payload.favoritePackages != null || payload.favoriteOrder != null) {
                 prefs[Keys.favoritesInitialized] = true
             }

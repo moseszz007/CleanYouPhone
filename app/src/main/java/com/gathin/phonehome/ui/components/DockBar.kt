@@ -31,6 +31,7 @@ fun DockBar(
     highlight: Boolean = false
 ) {
     val list = apps.take(DockRules.MAX_APPS)
+    if (list.isEmpty()) return
     val full = list.size >= DockRules.MAX_APPS
     val bounds = remember { mutableMapOf<String, Rect>() }
     LaunchedEffect(apps) { bounds.clear() }

@@ -22,6 +22,7 @@ data class LauncherSettings(
     val favoriteRows: Int = 2,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dockPackages: List<String> = emptyList(),
+    val dockConfigured: Boolean = false,
     val favoritesInitialized: Boolean = false,
     val seasonalBackdrop: Boolean = false,
     val seasonChoice: String = "auto",

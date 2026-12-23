@@ -102,6 +102,7 @@
     <string name="wallpapers_back">Back</string>
     <string name="wallpapers_title">Wallpapers</string>
     <string name="wallpapers_remove">Remove</string>
+    <string name="wallpapers_pick_local">From gallery</string>
     <string name="wallpapers_retry">Retry</string>
     <string name="wallpapers_empty">No wallpapers</string>
     <string name="wallpapers_more">More</string>

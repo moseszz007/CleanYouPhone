@@ -2,6 +2,7 @@ package com.gathin.phonehome.ui
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.MediaStore
@@ -155,7 +156,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val byPackage = visible.associateBy { it.packageName }
             val byFolder = s.folders.associateBy { it.id }
             val inFolders = s.folders.flatMap { it.packages }.toSet()
-            val dockPackages = s.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }.toSet()
+            val dockPackages = dockForSettings(s).toSet()
             val seen = mutableSetOf<String>()
             val items = mutableListOf<HomeItem>()
             s.screenOrder.forEach { token ->
@@ -223,7 +224,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val dockApps: StateFlow<List<AppInfo>> = combine(apps, settings) { list, s ->
-        val dock = if (s.dockPackages.isEmpty()) defaultDockPackages(getApplication()) else s.dockPackages
+        val dock = dockForSettings(s)
         dock.asSequence()
             .filter { it !in s.hiddenPackages }
             .distinct()
@@ -542,7 +543,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     settingsRepository.setFavorite(app.packageName, false)
                     settingsRepository.setFavoriteOrder(order)
                 }
-                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val dock = dockForSettings(current)
                 if (app.packageName in dock) settingsRepository.setDock(dock - app.packageName)
             }
         }
@@ -577,7 +578,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     settingsRepository.setFavorite(second.packageName, false)
                     settingsRepository.setFavoriteOrder(order)
                 }
-                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val dock = dockForSettings(current)
                 val updatedDock = dock.filterNot { it == first.packageName || it == second.packageName }
                 if (updatedDock.size != dock.size) settingsRepository.setDock(updatedDock)
             }
@@ -619,7 +620,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     settingsRepository.setFavorite(app.packageName, false)
                     settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
                 }
-                val dock = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val dock = dockForSettings(current)
                 if (app.packageName in dock) settingsRepository.setDock(dock - app.packageName)
             }
         }
@@ -746,7 +747,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
-                val rawBase = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val rawBase = dockForSettings(current)
                 val installed = apps.value.map { it.packageName }.toSet()
                 val base = rawBase
                     .filter { it !in current.hiddenPackages && (installed.isEmpty() || it in installed) }
@@ -785,7 +786,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
-                val base = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val base = dockForSettings(current)
                 if (app.packageName !in base) return@withLock
                 settingsRepository.setDock(base.filterNot { it == app.packageName })
                 if (current.homeMode == HomeMode.ALL_APPS && app.packageName !in current.screenOrder) {
@@ -912,6 +913,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun applyLocalWallpaper(uri: Uri) {
+        viewModelScope.launch {
+            _applyingWallpaper.value = true
+            try {
+                val file = wallpaperStore.saveLocal(uri)
+                if (file != null) {
+                    settingsRepository.setWallpaper(file.absolutePath, _wallpaperCategory.value.key)
+                    wallpaperStore.clearOld(file.nameWithoutExtension)
+                } else {
+                    _wallpaperError.value = getApplication<Application>().getString(R.string.vm_wallpaper_apply_failed)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _wallpaperError.value = getApplication<Application>().getString(R.string.vm_wallpaper_apply_failed)
+            } finally {
+                _applyingWallpaper.value = false
+            }
+        }
+    }
+
     fun clearWallpaper() {
         viewModelScope.launch {
             settingsRepository.setWallpaper(null, settings.value.wallpaperCategory)
@@ -926,6 +948,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         appRepository.close()
         super.onCleared()
     }
+
+    private fun dockForSettings(s: LauncherSettings): List<String> =
+        if (s.dockPackages.isEmpty() && !s.dockConfigured) defaultDockPackages(getApplication()) else s.dockPackages
 
     private fun defaultDockPackages(context: Context): List<String> {
         defaultDockCache?.let { return it }

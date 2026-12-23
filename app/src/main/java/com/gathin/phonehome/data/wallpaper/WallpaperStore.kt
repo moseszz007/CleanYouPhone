@@ -3,6 +3,7 @@ package com.gathin.phonehome.data.wallpaper
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
@@ -58,6 +59,37 @@ class WallpaperStore(context: Context) {
             throw e
         } catch (e: Exception) {
             Log.e("WallpaperStore", "apply failed", e)
+            null
+        }
+    }
+
+    suspend fun saveLocal(uri: Uri): File? = withContext(Dispatchers.IO) {
+        try {
+            val id = "local-${System.currentTimeMillis()}"
+            val file = File(dir, "$id.jpg")
+            val tmp = File(dir, "$id.tmp")
+            val input = appContext.contentResolver.openInputStream(uri) ?: return@withContext null
+            input.use { src ->
+                tmp.outputStream().use { dst -> src.copyTo(dst) }
+            }
+            if (tmp.length() <= 0L) {
+                tmp.delete()
+                return@withContext null
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(tmp.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                tmp.delete()
+                return@withContext null
+            }
+            if (tmp.renameTo(file)) file else {
+                tmp.delete()
+                null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("WallpaperStore", "saveLocal failed", e)
             null
         }
     }

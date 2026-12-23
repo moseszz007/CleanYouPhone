@@ -1,6 +1,8 @@
 package com.gathin.phonehome.ui.wallpapers
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,11 +75,15 @@ fun WallpaperScreen(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     onApply: (Wallpaper) -> Unit,
+    onPickLocal: (android.net.Uri) -> Unit = {},
     onClear: () -> Unit,
     loadThumb: suspend (Wallpaper) -> ImageBitmap?
 ) {
     BackHandler(onBack = onBack)
     var confirmApply by remember { mutableStateOf<Wallpaper?>(null) }
+    val localPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onPickLocal(uri)
+    }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
@@ -104,6 +110,9 @@ fun WallpaperScreen(
                 if (applying) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                 }
+                TextButton(onClick = { localPicker.launch("image/*") }) {
+                    Text(stringResource(R.string.wallpapers_pick_local))
+                }
                 if (hasWallpaper) {
                     TextButton(onClick = onClear) { Text(stringResource(R.string.wallpapers_remove)) }
                 }
@@ -112,7 +121,7 @@ fun WallpaperScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(top = 4.dp, bottom = 2.dp)
             ) {
-                items(WallpaperSource.entries.toList()) { item ->
+                items(WallpaperSource.entries.filter { it != WallpaperSource.REDDIT }) { item ->
                     FilterChip(
                         selected = item == source,
                         onClick = { onSource(item) },

@@ -102,6 +102,7 @@
     <string name="wallpapers_back">Назад</string>
     <string name="wallpapers_title">Обои</string>
     <string name="wallpapers_remove">Убрать</string>
+    <string name="wallpapers_pick_local">Из галереи</string>
     <string name="wallpapers_retry">Повторить</string>
     <string name="wallpapers_empty">Нет обоев</string>
     <string name="wallpapers_more">Ещё</string>

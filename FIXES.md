@@ -209,6 +209,15 @@
   - `gfxinfo` на одинаковой серии свайпов (3× шторка приложений + панель виджетов): наш `192 кадра, janky 6.77%, 50th 13 мс, 90th 24 мс, GPU 50th 8 мс / 90th 13 мс`; стоковый `399 кадров, janky 2.26%, 50th 10 мс, 90th 12 мс, GPU 50th 6 мс / 90th 10 мс`. Вывод: по памяти и размеру наш легче в 2–3 раза, по CPU в простое паритет, по плавности стоковый пока чуть ровнее (нативный лаунчер).
 - Проверено: `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL, логкат без FATAL, `renderFrameRate 120.00001`.
 
+## Доработка 18 (25.12.2026) — пустой док, поиск в «все приложения», локальные обои, бейджи, targetSdk 35
+- **Пустой док:** добавлен `dockConfigured` (модель, DataStore, бэкап); `dockForSettings()` использует дефолтные приложения только пока док ни разу не настраивался. После удаления всех приложений док остаётся пустым (и после перезапуска), `DockBar` при пустом списке не рисует полосу; добавление через «Переместить в док» снова показывает док. Проверено: `cc3_empty_dock.png`, `ui_cc4.xml`, `cc5_dock_add_after_empty.png`.
+- **Индикатор уведомлений:** уже существующие бейджи (главный экран/док/папки/шторка) проверены на устройстве: после включения доступа к уведомлениям на иконке Shizuku появился красный бейдж `1` (`dd5_badge_test.png`). Добавлен `LauncherNotificationListener.requestRebind()` при `onResume` — помогает переподключать listener после перезапуска процесса на ColorOS. Тестовый `pm clear` сбрасывает разрешение listener'а — включать заново в настройках/через `cmd notification allow_listener`.
+- **Поиск в режиме «Все приложения на экранах»:** свайп вверх открывает поисковую шторку и в этом режиме; при пустом запросе список приложений не дублируется, работают поиск приложений/контактов, калькулятор, настройки/обои, веб-поиск. Проверено: `ee1_allapps_search.png` (запрос Canta → результат).
+- **Локальные обои:** `WallpaperStore.saveLocal(uri)` + `LauncherViewModel.applyLocalWallpaper(uri)`, кнопка «Из галереи» в `WallpaperScreen` (системный photo picker `GetContent`). Проверено: `ee3_picker.png`, `ee5_home_local_wallpaper.png` — выбранное изображение применилось фоном. Вкладка Reddit убрана из UI (источник отдавал 403 из сети устройства).
+- **targetSdk/compileSdk 35**, `tools:targetApi="35"`; `enableEdgeToEdge` уже был. Сборка проходит (AGP предупреждает о рекомендации более нового плагина).
+- **Тесты/CI:** добавлен тест `SettingsBackupTest.emptyConfiguredDockRoundTrip`, workflow `.github/workflows/android.yml` (unit-тесты + assembleDebug).
+- Проверено: `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL, `renderFrameRate 120.00001`, логкат без FATAL.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

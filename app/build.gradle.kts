@@ -14,14 +14,14 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.gathin.phonehome"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.gathin.phonehome"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 50
-        versionName = "1.0.5-compose"
+        targetSdk = 35
+        versionCode = 51
+        versionName = "1.0.6-compose"
         vectorDrawables { useSupportLibrary = true }
     }
 

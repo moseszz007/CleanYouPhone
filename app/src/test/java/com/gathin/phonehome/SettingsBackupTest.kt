@@ -47,6 +47,7 @@ class SettingsBackupTest {
             dockSlots = 5,
             homeWidgets = listOf("clock_tile", "weather_tile"),
             dockPackages = listOf("com.dock"),
+            dockConfigured = true,
             gridColumns = 5,
             favoriteRows = 3,
             themeMode = ThemeMode.AMOLED,
@@ -84,6 +85,7 @@ class SettingsBackupTest {
             dockSlots = 5,
             homeWidgets = listOf("clock_tile", "weather_tile"),
             dockPackages = listOf("com.dock"),
+            dockConfigured = true,
             gridColumns = 5,
             favoriteRows = 3,
             themeMode = ThemeMode.AMOLED,
@@ -104,6 +106,14 @@ class SettingsBackupTest {
         assertEquals(folders, payload.folders)
         assertEquals(senior, payload.senior)
         assertTrue(payload.wallpaperPathPresent)
+    }
+
+    @Test
+    fun emptyConfiguredDockRoundTrip() {
+        val settings = LauncherSettings(dockPackages = emptyList(), dockConfigured = true)
+        val payload = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(settings)))
+        assertEquals(emptyList<String>(), payload.dockPackages)
+        assertEquals(true, payload.dockConfigured)
     }
 
     @Test
