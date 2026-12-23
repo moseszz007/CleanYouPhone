@@ -41,7 +41,6 @@ fun FolderPickerPopup(
             modifier = Modifier
                 .dialogBlur()
                 .width(300.dp)
-                .clip(RoundedCornerShape(24.dp))
                 .iosGlassSurface(cornerRadius = 24.dp, strong = true)
         ) {
             Column(modifier = Modifier.padding(vertical = 10.dp)) {

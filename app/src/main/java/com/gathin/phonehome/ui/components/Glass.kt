@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import android.graphics.Bitmap
 import android.os.Build
 import android.view.View
 import android.view.ViewParent
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -23,6 +25,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
@@ -131,6 +137,17 @@ private fun lifted(color: Color): Color = Color(
     alpha = 0.90f
 )
 
+private val frostGrain: ImageBitmap by lazy {
+    val size = 64
+    val rnd = java.util.Random(7L)
+    val pixels = IntArray(size * size) {
+        val v = rnd.nextInt(256)
+        val a = 4 + rnd.nextInt(10)
+        (a shl 24) or (v shl 16) or (v shl 8) or v
+    }
+    Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
 @Composable
 fun Modifier.iosGlassSurface(
     cornerRadius: Dp = 24.dp,
@@ -143,21 +160,22 @@ fun Modifier.iosGlassSurface(
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(cornerRadius)
     val bounds = remember { mutableStateOf(Rect.Zero) }
-    val onDark = dark || strong
-    val rim = if (onDark) Color(0x26FFFFFF) else Color(0x14000000)
-    val edge = if (onDark) Color(0x1FFFFFFF) else Color(0x1A000000)
-    val sheenTop = if (onDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.55f)
-    val solidFill = when {
-        strong -> Color(0xEB1C1C1E)
-        dark -> Color(0xB81C1C1E)
-        else -> Color(0xD9FFFFFF)
+    val darkGlass = dark || strong
+    val shadowModifier = if (effects) {
+        Modifier.shadow(
+            elevation = if (strong) 10.dp else 14.dp,
+            shape = shape,
+            clip = false
+        )
+    } else {
+        Modifier
     }
     return this
+        .then(shadowModifier)
         .onGloballyPositioned { bounds.value = it.boundsInRoot() }
         .clip(shape)
         .drawWithCache {
             val radius = cornerRadius.toPx()
-            val stroke = 1.dp.toPx()
             val image = backdrop.image
             val rootSize = backdrop.rootSize
             val card = bounds.value
@@ -170,36 +188,83 @@ fun Modifier.iosGlassSurface(
                 card.width > 0f &&
                 card.height > 0f
             val crop = if (useBackdrop && image != null) computeBackdropCrop(image, rootSize, card) else null
-            val fillTop: Color
-            val fillBottom: Color
+            val baseTop: Color
+            val baseBottom: Color
             if (useBackdrop) {
                 when {
                     strong -> {
-                        fillTop = Color(0xC41C1C1E)
-                        fillBottom = Color(0xA31C1C1E)
+                        baseTop = Color(0xE02A2D36)
+                        baseBottom = Color(0xCC22242B)
                     }
-                    dark -> {
-                        fillTop = Color(0x8F1C1C1E)
-                        fillBottom = Color(0x731C1C1E)
+                    darkGlass -> {
+                        baseTop = Color(0xB0333743)
+                        baseBottom = Color(0x9C262A32)
                     }
                     else -> {
-                        fillTop = Color(0xB8FFFFFF)
-                        fillBottom = Color(0x99FFFFFF)
+                        baseTop = Color(0xCCFFFFFF)
+                        baseBottom = Color(0xB8E8ECF2)
                     }
                 }
             } else {
-                fillTop = solidFill
-                fillBottom = solidFill
+                when {
+                    strong -> {
+                        baseTop = Color(0xE63E4250)
+                        baseBottom = Color(0xCC262931)
+                    }
+                    darkGlass -> {
+                        baseTop = Color(0xD93B3E49)
+                        baseBottom = Color(0xBF25272E)
+                    }
+                    else -> {
+                        baseTop = Color(0xE6F7F8FB)
+                        baseBottom = Color(0xD1E2E6ED)
+                    }
+                }
             }
-            val fillBrush = if (fillTop == fillBottom) null else Brush.verticalGradient(listOf(fillTop, fillBottom))
-            val sheenBrush = if (effects) {
-                Brush.verticalGradient(
-                    colors = listOf(sheenTop, Color.Transparent),
-                    startY = 0f,
-                    endY = size.height * 0.55f
+            val fillBrush = if (effects) {
+                Brush.linearGradient(
+                    colors = listOf(baseTop, baseBottom),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, size.height)
                 )
             } else {
                 null
+            }
+            val hazeBrush = if (effects) {
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to Color.White.copy(alpha = if (darkGlass) 0.065f else 0.28f),
+                        0.45f to Color.White.copy(alpha = if (darkGlass) 0.015f else 0.08f),
+                        1f to Color.Transparent
+                    ),
+                    startY = 0f,
+                    endY = size.height
+                )
+            } else {
+                null
+            }
+            val bottomShadeBrush = if (effects) {
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to Color.Transparent,
+                        0.66f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = if (darkGlass) 0.24f else 0.06f)
+                    ),
+                    startY = 0f,
+                    endY = size.height
+                )
+            } else {
+                null
+            }
+            val grainBrush = if (effects) {
+                ShaderBrush(ImageShader(frostGrain, TileMode.Repeated, TileMode.Repeated))
+            } else {
+                null
+            }
+            val borderColor = if (darkGlass) {
+                Color.White.copy(alpha = 0.16f)
+            } else {
+                Color(0x1A000000)
             }
             onDrawBehind {
                 if (image != null && crop != null) {
@@ -214,29 +279,41 @@ fun Modifier.iosGlassSurface(
                 }
                 if (fillBrush != null) {
                     drawRoundRect(brush = fillBrush, cornerRadius = CornerRadius(radius))
+                    hazeBrush?.let { drawRoundRect(brush = it, cornerRadius = CornerRadius(radius)) }
+                    bottomShadeBrush?.let { drawRoundRect(brush = it, cornerRadius = CornerRadius(radius)) }
+                    grainBrush?.let {
+                        drawRoundRect(
+                            brush = it,
+                            cornerRadius = CornerRadius(radius),
+                            alpha = if (darkGlass) 0.55f else 0.35f
+                        )
+                    }
+                    drawRoundRect(
+                        color = borderColor,
+                        cornerRadius = CornerRadius(radius),
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    if (accent != null) {
+                        drawRoundRect(
+                            color = accent.copy(alpha = 0.30f),
+                            cornerRadius = CornerRadius(radius),
+                            style = Stroke(width = 1.2.dp.toPx())
+                        )
+                    }
                 } else {
-                    drawRoundRect(color = fillTop, cornerRadius = CornerRadius(radius))
-                }
-                if (sheenBrush != null) {
-                    drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
+                    drawRoundRect(color = baseTop, cornerRadius = CornerRadius(radius))
                     drawRoundRect(
-                        color = rim,
+                        color = borderColor,
                         cornerRadius = CornerRadius(radius),
-                        style = Stroke(width = stroke)
+                        style = Stroke(width = 1.dp.toPx())
                     )
-                } else {
-                    drawRoundRect(
-                        color = edge,
-                        cornerRadius = CornerRadius(radius),
-                        style = Stroke(width = stroke)
-                    )
-                }
-                if (accent != null) {
-                    drawRoundRect(
-                        color = accent.copy(alpha = 0.35f),
-                        cornerRadius = CornerRadius(radius),
-                        style = Stroke(width = stroke)
-                    )
+                    if (accent != null) {
+                        drawRoundRect(
+                            color = accent.copy(alpha = 0.35f),
+                            cornerRadius = CornerRadius(radius),
+                            style = Stroke(width = 1.2.dp.toPx())
+                        )
+                    }
                 }
             }
         }

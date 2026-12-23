@@ -75,7 +75,6 @@ fun HomeMenuPopup(
         Box(
             modifier = Modifier
                 .width(240.dp)
-                .clip(RoundedCornerShape(20.dp))
                 .iosGlassSurface(cornerRadius = 20.dp, strong = true)
         ) {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {

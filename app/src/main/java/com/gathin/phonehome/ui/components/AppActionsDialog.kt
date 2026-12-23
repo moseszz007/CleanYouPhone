@@ -98,7 +98,6 @@ fun AppActionsDialog(
         Box(
             modifier = Modifier
                 .width(252.dp)
-                .clip(RoundedCornerShape(22.dp))
                 .iosGlassSurface(cornerRadius = 22.dp, strong = true)
         ) {
             Column(

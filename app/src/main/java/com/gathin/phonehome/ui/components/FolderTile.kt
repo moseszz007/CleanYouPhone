@@ -80,7 +80,6 @@ fun FolderTile(
         Box(
             modifier = Modifier
                 .size((56 * iconScale).dp)
-                .clip(RoundedCornerShape(18.dp))
                 .iosGlassSurface(cornerRadius = 18.dp)
                 .padding(6.dp),
             contentAlignment = Alignment.Center

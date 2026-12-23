@@ -116,7 +116,6 @@ fun FolderPopup(
                 .dialogBlur()
                 .widthIn(max = 340.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
                 .iosGlassSurface(cornerRadius = 26.dp, strong = true)
                 .onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }
         ) {
