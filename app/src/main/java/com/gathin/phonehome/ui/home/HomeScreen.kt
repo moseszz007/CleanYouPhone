@@ -58,12 +58,16 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.HomeItem
+import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
+import com.gathin.phonehome.ui.components.BuiltInWidgetsColumn
 import com.gathin.phonehome.ui.components.ClockWidget
 import com.gathin.phonehome.ui.components.DockBar
 import com.gathin.phonehome.ui.components.FolderPopup
 import com.gathin.phonehome.ui.components.HomeGrid
 import com.gathin.phonehome.ui.components.HomeMenuPopup
+import com.gathin.phonehome.ui.components.IosClockTile
+import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -93,8 +97,11 @@ fun HomeScreen(
     onMoveToDock: (AppInfo, Int?) -> Unit,
     allAppsMode: Boolean = false,
     homePages: Int = 1,
+    dockSlots: Int = 4,
+    homeWidgets: List<String> = emptyList(),
     onSetHomePages: (Int) -> Unit = {},
     onOpenDashboard: () -> Unit = {},
+    onDoubleTapEmpty: (() -> Unit)? = null,
     onOpenDrawer: () -> Unit,
     onExpandNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -175,13 +182,22 @@ fun HomeScreen(
                             .then(clockMenuModifier)
                             .then(swipeModifier)
                     ) {
-                        ClockWidget(
-                            modifier = Modifier.fillMaxWidth(),
-                            glass = glass,
-                            accent = accent,
-                            weather = weather,
-                            compact = true
-                        )
+                        if (HomeWidgets.CLOCK_WEATHER in homeWidgets) {
+                            ClockWidget(
+                                modifier = Modifier.fillMaxWidth(),
+                                glass = glass,
+                                accent = accent,
+                                weather = weather,
+                                compact = true
+                            )
+                        } else if (HomeWidgets.CLOCK_TILE in homeWidgets) {
+                            IosClockTile(Modifier.size(140.dp))
+                        } else if (HomeWidgets.WEATHER_TILE in homeWidgets) {
+                            IosWeatherTile(
+                                weather = weather,
+                                modifier = Modifier.size(140.dp)
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -198,7 +214,8 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         glass = glass,
                         accent = accent,
-                        highlight = dockHighlight
+                        highlight = dockHighlight,
+                        slots = dockSlots
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -246,9 +263,12 @@ fun HomeScreen(
                                 onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
                                 onSwipeDown = onExpandNotifications,
                                 onOpenLeftPage = onOpenDashboard,
+                                onDoubleTapEmpty = onDoubleTapEmpty,
+                                onEmptyLongPress = { pos -> menuAnchor = pos },
                                 onPageChange = { page = it },
                                 onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                                 dockDropRect = dockBounds,
+                                dockSlots = dockSlots,
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
                                 onDropToFolder = onDropToFolder,
@@ -261,25 +281,24 @@ fun HomeScreen(
             }
         }
     } else {
-        val rowHeight = if (showLabels) 98.dp else 78.dp
         Column(modifier = base) {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = 12.dp)
                     .onGloballyPositioned { clockOrigin = it.boundsInRoot().topLeft }
                     .then(clockMenuModifier)
                     .then(swipeModifier)
             ) {
-                ClockWidget(
-                    modifier = Modifier.fillMaxWidth(),
+                BuiltInWidgetsColumn(
+                    widgets = homeWidgets,
+                    weather = weather,
                     glass = glass,
                     accent = accent,
-                    weather = weather
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-            Spacer(Modifier.height(16.dp + rowHeight))
+            Spacer(Modifier.height(12.dp))
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
@@ -317,9 +336,12 @@ fun HomeScreen(
                             onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
                             onSwipeDown = onExpandNotifications,
                             onOpenLeftPage = onOpenDashboard,
+                            onDoubleTapEmpty = onDoubleTapEmpty,
+                            onEmptyLongPress = { pos -> menuAnchor = pos },
                             onPageChange = { page = it },
                             onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                             dockDropRect = dockBounds,
+                            dockSlots = dockSlots,
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,
                             onDropToFolder = onDropToFolder,
@@ -342,7 +364,8 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     glass = glass,
                     accent = accent,
-                    highlight = dockHighlight
+                    highlight = dockHighlight,
+                    slots = dockSlots
                 )
             }
             Spacer(Modifier.height(4.dp))

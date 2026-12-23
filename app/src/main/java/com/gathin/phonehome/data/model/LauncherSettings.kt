@@ -11,6 +11,13 @@ data class LauncherSettings(
     val screenOrder: List<String> = emptyList(),
     val effectsEnabled: Boolean = true,
     val lightMode: Boolean = false,
+    val iconSize: Int = 100,
+    val labelSize: Int = 100,
+    val notificationDots: Boolean = true,
+    val doubleTapLock: Boolean = false,
+    val lockDesktop: Boolean = false,
+    val dockSlots: Int = 4,
+    val homeWidgets: List<String> = listOf(HomeWidgets.CLOCK_WEATHER),
     val gridColumns: Int = 0,
     val favoriteRows: Int = 2,
     val themeMode: ThemeMode = ThemeMode.DARK,
@@ -28,3 +35,10 @@ data class LauncherSettings(
     val wallpaperCategory: String = "nature",
     val senior: SeniorModeConfig = SeniorModeConfig()
 )
+
+object HomeWidgets {
+    const val CLOCK_WEATHER = "clock_weather"
+    const val CLOCK_TILE = "clock_tile"
+    const val WEATHER_TILE = "weather_tile"
+    val ALL = listOf(CLOCK_WEATHER, CLOCK_TILE, WEATHER_TILE)
+}

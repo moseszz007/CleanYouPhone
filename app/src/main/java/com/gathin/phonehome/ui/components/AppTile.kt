@@ -4,12 +4,17 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +50,9 @@ fun AppTile(
         animationSpec = tween(120),
         label = "tileScale"
     )
+    val iconScale = LocalIconScale.current
+    val labelScale = LocalLabelScale.current
+    val badgeCount = LocalNotificationBadges.current[app.packageName] ?: 0
     Column(
         modifier = modifier
             .scale(scale)
@@ -60,19 +69,29 @@ fun AppTile(
             .padding(vertical = if (showLabel) 7.dp else 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            bitmap = app.icon,
-            contentDescription = if (showLabel) null else app.label,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(18.dp))
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Image(
+                bitmap = app.icon,
+                contentDescription = if (showLabel) null else app.label,
+                modifier = Modifier
+                    .size((56 * iconScale).dp)
+                    .clip(RoundedCornerShape(18.dp))
+            )
+            if (badgeCount > 0) {
+                NotificationBadge(
+                    count = badgeCount,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                )
+            }
+        }
         if (showLabel) {
             Text(
                 text = app.label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = (11 * labelScale).sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 5.dp)
             )

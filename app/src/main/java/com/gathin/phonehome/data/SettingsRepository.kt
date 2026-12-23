@@ -37,6 +37,13 @@ class SettingsRepository(context: Context) {
         val screenOrder = stringPreferencesKey("screen_order")
         val effectsEnabled = booleanPreferencesKey("effects_enabled")
         val lightMode = booleanPreferencesKey("light_mode")
+        val iconSize = intPreferencesKey("icon_size")
+        val labelSize = intPreferencesKey("label_size")
+        val notificationDots = booleanPreferencesKey("notification_dots")
+        val doubleTapLock = booleanPreferencesKey("double_tap_lock")
+        val lockDesktop = booleanPreferencesKey("lock_desktop")
+        val dockSlots = intPreferencesKey("dock_slots")
+        val homeWidgets = stringPreferencesKey("home_widgets")
         val columns = intPreferencesKey("grid_columns")
         val rows = intPreferencesKey("favorite_rows")
         val theme = stringPreferencesKey("theme_mode")
@@ -74,6 +81,17 @@ class SettingsRepository(context: Context) {
                     ?: emptyList(),
                 effectsEnabled = prefs[Keys.effectsEnabled] ?: true,
                 lightMode = prefs[Keys.lightMode] ?: false,
+                iconSize = (prefs[Keys.iconSize] ?: 100).coerceIn(80, 120),
+                labelSize = (prefs[Keys.labelSize] ?: 100).coerceIn(80, 120),
+                notificationDots = prefs[Keys.notificationDots] ?: true,
+                doubleTapLock = prefs[Keys.doubleTapLock] ?: false,
+                lockDesktop = prefs[Keys.lockDesktop] ?: false,
+                dockSlots = (prefs[Keys.dockSlots] ?: 4).coerceIn(4, 5),
+                homeWidgets = prefs[Keys.homeWidgets]
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?: listOf(com.gathin.phonehome.data.model.HomeWidgets.CLOCK_WEATHER),
                 gridColumns = prefs[Keys.columns] ?: 0,
                 favoriteRows = prefs[Keys.rows] ?: 2,
                 themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.theme] ?: ThemeMode.DARK.name) }
@@ -127,6 +145,34 @@ class SettingsRepository(context: Context) {
 
     suspend fun setLightMode(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.lightMode] = enabled }
+    }
+
+    suspend fun setIconSize(size: Int) {
+        appContext.launcherDataStore.edit { it[Keys.iconSize] = size.coerceIn(80, 120) }
+    }
+
+    suspend fun setLabelSize(size: Int) {
+        appContext.launcherDataStore.edit { it[Keys.labelSize] = size.coerceIn(80, 120) }
+    }
+
+    suspend fun setNotificationDots(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.notificationDots] = enabled }
+    }
+
+    suspend fun setDoubleTapLock(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.doubleTapLock] = enabled }
+    }
+
+    suspend fun setLockDesktop(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.lockDesktop] = enabled }
+    }
+
+    suspend fun setDockSlots(slots: Int) {
+        appContext.launcherDataStore.edit { it[Keys.dockSlots] = slots.coerceIn(4, 5) }
+    }
+
+    suspend fun setHomeWidgets(widgets: List<String>) {
+        appContext.launcherDataStore.edit { it[Keys.homeWidgets] = widgets.joinToString(",") }
     }
 
     suspend fun setFavoritesInitialized(value: Boolean) {
@@ -218,6 +264,13 @@ class SettingsRepository(context: Context) {
             payload.screenOrder?.let { prefs[Keys.screenOrder] = it.joinToString(",") }
             payload.effectsEnabled?.let { prefs[Keys.effectsEnabled] = it }
             payload.lightMode?.let { prefs[Keys.lightMode] = it }
+            payload.iconSize?.let { prefs[Keys.iconSize] = it }
+            payload.labelSize?.let { prefs[Keys.labelSize] = it }
+            payload.notificationDots?.let { prefs[Keys.notificationDots] = it }
+            payload.doubleTapLock?.let { prefs[Keys.doubleTapLock] = it }
+            payload.lockDesktop?.let { prefs[Keys.lockDesktop] = it }
+            payload.dockSlots?.let { prefs[Keys.dockSlots] = it }
+            payload.homeWidgets?.let { prefs[Keys.homeWidgets] = it.joinToString(",") }
             payload.gridColumns?.let { prefs[Keys.columns] = it }
             payload.favoriteRows?.let { prefs[Keys.rows] = it }
             payload.themeMode?.let { prefs[Keys.theme] = it.name }

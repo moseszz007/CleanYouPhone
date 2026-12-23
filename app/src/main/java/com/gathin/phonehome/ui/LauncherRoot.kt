@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui
 
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
+import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
@@ -83,6 +85,17 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         if (settings.gridColumns in 4..5) settings.gridColumns else 4
     }
     val allAppsMode = settings.homeMode == HomeMode.ALL_APPS
+    val desktopLocked = settings.senior.lockEditing || settings.lockDesktop
+    val doubleTapCallback: (() -> Unit)? = if (settings.doubleTapLock) {
+        {
+            val locked = Build.VERSION.SDK_INT >= 28 && LockAccessibilityService.lockScreen()
+            if (!locked) {
+                Toast.makeText(context, context.getString(R.string.lock_need_accessibility), Toast.LENGTH_SHORT).show()
+            }
+        }
+    } else {
+        null
+    }
     val effectiveDock = remember(settings.dockPackages, dockApps) {
         if (settings.dockPackages.isEmpty()) dockApps.map { it.packageName } else settings.dockPackages
     }
@@ -221,6 +234,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onHomePages = viewModel::setHomePages,
                 onEffects = viewModel::setEffectsEnabled,
                 onLightMode = viewModel::setLightMode,
+                onIconSize = viewModel::setIconSize,
+                onLabelSize = viewModel::setLabelSize,
+                onNotificationDots = viewModel::setNotificationDots,
+                onDoubleTapLock = viewModel::setDoubleTapLock,
+                onLockDesktop = viewModel::setLockDesktop,
+                onDockSlots = viewModel::setDockSlots,
+                onHomeWidgets = viewModel::setHomeWidgets,
                 onDock = viewModel::setDock,
                 onClearFavorites = viewModel::clearFavorites,
                 onSeasonal = viewModel::setSeasonalBackdrop,
@@ -274,6 +294,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onMoveToDock = viewModel::moveToDock,
                     allAppsMode = allAppsMode,
                     homePages = settings.homePages,
+                    dockSlots = settings.dockSlots,
+                    homeWidgets = settings.homeWidgets,
                     onSetHomePages = viewModel::setHomePages,
                     onOpenDashboard = { dashboardOpen = true },
                     onOpenDrawer = viewModel::openDrawer,
@@ -282,8 +304,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onOpenWallpapers = viewModel::openWallpapers,
                     onRefresh = viewModel::refresh,
                     onCompactHome = viewModel::compactHome,
-                    editingLocked = settings.senior.lockEditing,
-                    homeEpoch = homeEpoch
+                    editingLocked = desktopLocked,
+                    homeEpoch = homeEpoch,
+                    onDoubleTapEmpty = doubleTapCallback
                 )
                 AnimatedVisibility(
                     visible = drawerOpen && !allAppsMode,
@@ -300,6 +323,14 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         onLaunch = viewModel::launch,
                         onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
                         onWebSearch = viewModel::webSearch,
+                        onOpenSettings = {
+                            viewModel.closeDrawer()
+                            viewModel.openSettings()
+                        },
+                        onOpenWallpapers = {
+                            viewModel.closeDrawer()
+                            viewModel.openWallpapers()
+                        },
                         onClose = viewModel::closeDrawer
                     )
                 }
@@ -317,7 +348,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.launchShortcut(app, shortcut)
                 viewModel.selectApp(null)
             },
-            onMove = if (allAppsMode || settings.favoritePackages.contains(app.packageName)) {
+            onMove = if (!desktopLocked && (allAppsMode || settings.favoritePackages.contains(app.packageName))) {
                 {
                     viewModel.selectApp(null)
                     viewModel.startReorder()

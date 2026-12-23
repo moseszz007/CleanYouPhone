@@ -18,6 +18,13 @@ data class BackupPayload(
     val screenOrder: List<String>? = null,
     val effectsEnabled: Boolean? = null,
     val lightMode: Boolean? = null,
+    val iconSize: Int? = null,
+    val labelSize: Int? = null,
+    val notificationDots: Boolean? = null,
+    val doubleTapLock: Boolean? = null,
+    val lockDesktop: Boolean? = null,
+    val dockSlots: Int? = null,
+    val homeWidgets: List<String>? = null,
     val dockPackages: List<String>? = null,
     val gridColumns: Int? = null,
     val favoriteRows: Int? = null,
@@ -47,6 +54,13 @@ object SettingsBackup {
         root.put("screenOrder", JSONArray(settings.screenOrder))
         root.put("effectsEnabled", settings.effectsEnabled)
         root.put("lightMode", settings.lightMode)
+        root.put("iconSize", settings.iconSize)
+        root.put("labelSize", settings.labelSize)
+        root.put("notificationDots", settings.notificationDots)
+        root.put("doubleTapLock", settings.doubleTapLock)
+        root.put("lockDesktop", settings.lockDesktop)
+        root.put("dockSlots", settings.dockSlots)
+        root.put("homeWidgets", JSONArray(settings.homeWidgets))
         root.put("dock", JSONArray(settings.dockPackages))
         root.put("gridColumns", settings.gridColumns)
         root.put("favoriteRows", settings.favoriteRows)
@@ -90,6 +104,27 @@ object SettingsBackup {
             } else null,
             lightMode = if (root.has("lightMode")) {
                 root.optBoolean("lightMode", false)
+            } else null,
+            iconSize = if (root.has("iconSize")) {
+                root.optInt("iconSize", 100).takeIf { it in 80..120 }
+            } else null,
+            labelSize = if (root.has("labelSize")) {
+                root.optInt("labelSize", 100).takeIf { it in 80..120 }
+            } else null,
+            notificationDots = if (root.has("notificationDots")) {
+                root.optBoolean("notificationDots", true)
+            } else null,
+            doubleTapLock = if (root.has("doubleTapLock")) {
+                root.optBoolean("doubleTapLock", false)
+            } else null,
+            lockDesktop = if (root.has("lockDesktop")) {
+                root.optBoolean("lockDesktop", false)
+            } else null,
+            dockSlots = if (root.has("dockSlots")) {
+                root.optInt("dockSlots", 4).takeIf { it in 4..5 }
+            } else null,
+            homeWidgets = if (root.has("homeWidgets")) {
+                root.optJSONArray("homeWidgets").toStringList()
             } else null,
             dockPackages = if (root.has("dock")) {
                 root.optJSONArray("dock").toStringList()

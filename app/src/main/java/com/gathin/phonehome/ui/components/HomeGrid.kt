@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -32,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -102,9 +104,12 @@ fun HomeGrid(
     onSwipeUp: () -> Unit,
     onSwipeDown: () -> Unit,
     onOpenLeftPage: (() -> Unit)? = null,
+    onDoubleTapEmpty: (() -> Unit)? = null,
+    onEmptyLongPress: ((Offset) -> Unit)? = null,
     onPageChange: (Int) -> Unit = {},
     onAddPage: (() -> Unit)? = null,
     dockDropRect: Rect? = null,
+    dockSlots: Int = 4,
     onDockHover: (Boolean) -> Unit = {},
     onDropToDock: (AppInfo, Int?) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
@@ -134,6 +139,7 @@ fun HomeGrid(
     var dragEdgeDir by remember { mutableStateOf(0) }
     var reorderDirty by remember { mutableStateOf(false) }
     var pressedKey by remember { mutableStateOf<String?>(null) }
+    var lastEmptyTapAt by remember { mutableLongStateOf(0L) }
     val effects = LocalEffectsEnabled.current
     val slotBounds = remember { HashMap<Int, Rect>() }
     val gridState = rememberLazyGridState()
@@ -148,6 +154,9 @@ fun HomeGrid(
     val reorderNow = rememberUpdatedState(onReorder)
     val pageChangeNow = rememberUpdatedState(onPageChange)
     val openLeftNow = rememberUpdatedState(onOpenLeftPage)
+    val doubleTapEmptyNow = rememberUpdatedState(onDoubleTapEmpty)
+    val emptyLongPressNow = rememberUpdatedState(onEmptyLongPress)
+    val dockSlotsNow = rememberUpdatedState(dockSlots.coerceIn(4, 5))
     val addPageNow = rememberUpdatedState(onAddPage)
     val dockRect = rememberUpdatedState(dockDropRect)
     val hoverToDock = rememberUpdatedState(onDockHover)
@@ -240,9 +249,10 @@ fun HomeGrid(
         val entry = global?.let { g -> order.getOrNull(g) ?: HomeItem.Gap("empty") }
         val aboveGrid = pointerRoot.y < containerOrigin.y
         val overDelete = deleteRect?.contains(pointerRoot) == true
+        val slots = dockSlotsNow.value
         val dockSlot = dockRect.value?.let { rect ->
             if (rect.width > 0f) {
-                (((pointerRoot.x - rect.left) / (rect.width / 4f)).toInt()).coerceIn(0, 3)
+                (((pointerRoot.x - rect.left) / (rect.width / slots.toFloat())).toInt()).coerceIn(0, slots - 1)
             } else {
                 0
             }
@@ -482,6 +492,17 @@ fun HomeGrid(
                                     is HomeItem.Folder -> openFolderNow.value(startItem.folder)
                                     else -> Unit
                                 }
+                            } else {
+                                val callback = doubleTapEmptyNow.value
+                                if (callback != null) {
+                                    val now = SystemClock.uptimeMillis()
+                                    if (now - lastEmptyTapAt <= 350L) {
+                                        lastEmptyTapAt = 0L
+                                        callback()
+                                    } else {
+                                        lastEmptyTapAt = now
+                                    }
+                                }
                             }
                             return@awaitEachGesture
                         }
@@ -505,7 +526,14 @@ fun HomeGrid(
                             return@awaitEachGesture
                         }
                     }
-                    if (editingLocked || startItem == null) return@awaitEachGesture
+                    if (startItem == null) {
+                        val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
+                        if (!editingLocked && pressedChange != null && pressedChange.pressed) {
+                            emptyLongPressNow.value?.invoke(containerOrigin + pressedChange.position)
+                        }
+                        return@awaitEachGesture
+                    }
+                    if (editingLocked) return@awaitEachGesture
                     val startSlot = startGlobal ?: return@awaitEachGesture
                     val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
                     if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture
@@ -726,24 +754,37 @@ private fun TileContent(
     showLabel: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val iconScale = LocalIconScale.current
+    val labelScale = LocalLabelScale.current
+    val badgeCount = LocalNotificationBadges.current[app.packageName] ?: 0
     Column(
         modifier = modifier.padding(vertical = if (showLabel) 8.dp else 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            bitmap = app.icon,
-            contentDescription = null,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(18.dp))
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Image(
+                bitmap = app.icon,
+                contentDescription = null,
+                modifier = Modifier
+                    .size((56 * iconScale).dp)
+                    .clip(RoundedCornerShape(18.dp))
+            )
+            if (badgeCount > 0) {
+                NotificationBadge(
+                    count = badgeCount,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                )
+            }
+        }
         if (showLabel) {
             Text(
                 text = app.label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 11.sp,
+                    fontSize = (11 * labelScale).sp,
                     shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
                 ),
                 color = MaterialTheme.colorScheme.onBackground,

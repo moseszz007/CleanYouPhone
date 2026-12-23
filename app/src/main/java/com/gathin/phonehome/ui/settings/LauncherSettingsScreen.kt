@@ -1,5 +1,10 @@
 package com.gathin.phonehome.ui.settings
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,9 +58,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.gathin.phonehome.R
+import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.HomeMode
+import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.season.Season
@@ -72,6 +82,13 @@ fun LauncherSettingsScreen(
     onHomePages: (Int) -> Unit,
     onEffects: (Boolean) -> Unit,
     onLightMode: (Boolean) -> Unit,
+    onIconSize: (Int) -> Unit,
+    onLabelSize: (Int) -> Unit,
+    onNotificationDots: (Boolean) -> Unit,
+    onDoubleTapLock: (Boolean) -> Unit,
+    onLockDesktop: (Boolean) -> Unit,
+    onDockSlots: (Int) -> Unit,
+    onHomeWidgets: (List<String>) -> Unit,
     onDock: (List<String>) -> Unit,
     onClearFavorites: () -> Unit,
     onSeasonal: (Boolean) -> Unit,
@@ -168,6 +185,32 @@ fun LauncherSettingsScreen(
                         onClick = { onColumns(columns) }
                     )
                 }
+                items(listOf(85, 100, 115)) { size ->
+                    SettingsRow(
+                        title = stringResource(
+                            when (size) {
+                                85 -> R.string.settings_icon_size_small
+                                115 -> R.string.settings_icon_size_large
+                                else -> R.string.settings_icon_size_normal
+                            }
+                        ),
+                        selected = settings.iconSize == size,
+                        onClick = { onIconSize(size) }
+                    )
+                }
+                items(listOf(90, 100, 115)) { size ->
+                    SettingsRow(
+                        title = stringResource(
+                            when (size) {
+                                90 -> R.string.settings_label_size_small
+                                115 -> R.string.settings_label_size_large
+                                else -> R.string.settings_label_size_normal
+                            }
+                        ),
+                        selected = settings.labelSize == size,
+                        onClick = { onLabelSize(size) }
+                    )
+                }
                 item { SectionTitle(stringResource(R.string.settings_section_home)) }
                 items(listOf(HomeMode.ALL_APPS, HomeMode.DRAWER)) { mode ->
                     SettingsRow(
@@ -199,6 +242,117 @@ fun LauncherSettingsScreen(
                             onClick = { onHomePages(settings.homePages + 1) },
                             enabled = settings.homePages < 6
                         ) { Text("+") }
+                    }
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_lock_desktop),
+                        checked = settings.lockDesktop,
+                        onCheckedChange = onLockDesktop
+                    )
+                }
+                items(listOf(4, 5)) { slots ->
+                    SettingsRow(
+                        title = stringResource(
+                            if (slots == 5) R.string.settings_dock_slots_5 else R.string.settings_dock_slots_4
+                        ),
+                        selected = settings.dockSlots == slots,
+                        onClick = { onDockSlots(slots) }
+                    )
+                }
+                item { SectionTitle(stringResource(R.string.settings_section_widgets)) }
+                items(HomeWidgets.ALL) { token ->
+                    SettingsRow(
+                        title = stringResource(
+                            when (token) {
+                                HomeWidgets.CLOCK_TILE -> R.string.widget_clock_tile
+                                HomeWidgets.WEATHER_TILE -> R.string.widget_weather_tile
+                                else -> R.string.widget_clock_weather
+                            }
+                        ),
+                        selected = token in settings.homeWidgets,
+                        onClick = {
+                            val updated = if (token in settings.homeWidgets) {
+                                settings.homeWidgets - token
+                            } else {
+                                settings.homeWidgets + token
+                            }
+                            onHomeWidgets(updated)
+                        }
+                    )
+                }
+                item { SectionTitle(stringResource(R.string.settings_section_gestures)) }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_double_tap_lock),
+                        checked = settings.doubleTapLock,
+                        onCheckedChange = onDoubleTapLock
+                    )
+                }
+                item {
+                    var accessibilityOn by remember {
+                        mutableStateOf(LockAccessibilityService.isConnected() || isAccessibilityServiceEnabled(context))
+                    }
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                        accessibilityOn = LockAccessibilityService.isConnected() || isAccessibilityServiceEnabled(context)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clickable {
+                                runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_accessibility_access),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = stringResource(if (accessibilityOn) R.string.settings_status_on else R.string.settings_status_off),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                item { SectionTitle(stringResource(R.string.settings_section_notifications)) }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_notification_dots),
+                        checked = settings.notificationDots,
+                        onCheckedChange = onNotificationDots
+                    )
+                }
+                item {
+                    var listenerOn by remember {
+                        mutableStateOf(NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName))
+                    }
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                        listenerOn = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clickable {
+                                runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_notification_access),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = stringResource(if (listenerOn) R.string.settings_status_on else R.string.settings_status_off),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_senior)) }
@@ -330,6 +484,7 @@ fun LauncherSettingsScreen(
                     DockEditor(
                         dock = settings.dockPackages,
                         apps = apps,
+                        slots = settings.dockSlots,
                         onDock = onDock
                     )
                 }
@@ -557,8 +712,10 @@ private fun SettingsRow(title: String, selected: Boolean, onClick: () -> Unit) {
 private fun DockEditor(
     dock: List<String>,
     apps: List<AppInfo>,
+    slots: Int = 4,
     onDock: (List<String>) -> Unit
 ) {
+    val slotCount = slots.coerceIn(4, 5)
     var pickIndex by remember { mutableStateOf<Int?>(null) }
     Text(
         text = stringResource(R.string.settings_dock_hint),
@@ -570,7 +727,7 @@ private fun DockEditor(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        repeat(4) { index ->
+        repeat(slotCount) { index ->
             val pkg = dock.getOrNull(index)
             val app = apps.firstOrNull { it.packageName == pkg }
             Column(
@@ -636,7 +793,7 @@ private fun DockEditor(
                         TextButton(
                             onClick = {
                                 val current = dock.filter { it.isNotBlank() }.toMutableList()
-                                while (current.size < 4) current.add("")
+                                while (current.size < slotCount) current.add("")
                                 val existing = current.indexOf(app.packageName)
                                 if (existing >= 0) {
                                     val tmp = current[index]
@@ -682,6 +839,20 @@ private fun SwitchRow(
             modifier = Modifier.weight(1f)
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+private fun isAccessibilityServiceEnabled(context: Context): Boolean {
+    return try {
+        val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
+            ?: return false
+        val expected = ComponentName(context, LockAccessibilityService::class.java)
+        manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any { info ->
+            val serviceInfo = info.resolveInfo?.serviceInfo
+            serviceInfo != null && serviceInfo.packageName == expected.packageName && serviceInfo.name == expected.className
+        }
+    } catch (e: Exception) {
+        false
     }
 }
 

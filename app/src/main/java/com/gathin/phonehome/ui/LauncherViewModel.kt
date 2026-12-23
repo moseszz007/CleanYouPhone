@@ -425,6 +425,62 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setIconSize(size: Int) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setIconSize(size)
+            }
+        }
+    }
+
+    fun setLabelSize(size: Int) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setLabelSize(size)
+            }
+        }
+    }
+
+    fun setNotificationDots(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setNotificationDots(enabled)
+            }
+        }
+    }
+
+    fun setDoubleTapLock(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setDoubleTapLock(enabled)
+            }
+        }
+    }
+
+    fun setLockDesktop(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setLockDesktop(enabled)
+            }
+        }
+    }
+
+    fun setDockSlots(slots: Int) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setDockSlots(slots)
+            }
+        }
+    }
+
+    fun setHomeWidgets(widgets: List<String>) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setHomeWidgets(widgets)
+            }
+        }
+    }
+
     fun launch(app: AppInfo) {
         val context = getApplication<Application>()
         val ok = runCatching {
@@ -656,8 +712,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val dock = base.filterNot { it == app.packageName }.toMutableList()
                 val target = (dockIndex ?: dock.size).coerceIn(0, dock.size)
                 dock.add(target, app.packageName)
+                val slots = current.dockSlots.coerceIn(4, 5)
                 val displaced = mutableListOf<String>()
-                while (dock.size > 4) displaced += dock.removeAt(dock.lastIndex)
+                while (dock.size > slots) displaced += dock.removeAt(dock.lastIndex)
                 if (dock == base && displaced.isEmpty() && !wasInDock) return@withLock
                 if (dock != base) settingsRepository.setDock(dock)
                 if (current.homeMode == HomeMode.ALL_APPS) {

@@ -1,13 +1,16 @@
 package com.gathin.phonehome.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,8 +50,13 @@ fun FolderTile(
     onLongClick: () -> Unit = {}
 ) {
     val preview = remember(folder.packages, apps) {
-        folder.packages.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }.take(4)
+        folder.packages.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }.take(9)
     }
+    val large = folder.packages.size > 4
+    val iconScale = LocalIconScale.current
+    val labelScale = LocalLabelScale.current
+    val badges = LocalNotificationBadges.current
+    val badgeCount = remember(folder.packages, badges) { folder.packages.sumOf { badges[it] ?: 0 } }
     val clickModifier = if (interactive) {
         Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
     } else {
@@ -71,7 +79,7 @@ fun FolderTile(
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size((56 * iconScale).dp)
                 .clip(RoundedCornerShape(18.dp))
                 .iosGlassSurface(cornerRadius = 18.dp)
                 .padding(6.dp),
@@ -84,6 +92,26 @@ fun FolderTile(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(28.dp)
                 )
+            } else if (large) {
+                val mini = (13 * iconScale).dp
+                val gap = (1.5 * iconScale).dp
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    preview.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            row.forEach { app ->
+                                Image(
+                                    bitmap = app.icon,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .size(mini)
+                                        .clip(RoundedCornerShape(4.dp))
+                                )
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.size(mini)) }
+                        }
+                    }
+                }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     preview.chunked(2).forEach { row ->
@@ -94,24 +122,30 @@ fun FolderTile(
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
-                                        .size(18.dp)
+                                        .size((18 * iconScale).dp)
                                         .clip(RoundedCornerShape(6.dp))
                                 )
                             }
-                            repeat(2 - row.size) { Spacer(Modifier.size(18.dp)) }
+                            repeat(2 - row.size) { Spacer(Modifier.size((18 * iconScale).dp)) }
                         }
                     }
                 }
             }
-            if (folder.packages.size > 4) {
-                Box(modifier = Modifier.align(Alignment.TopEnd)) {
+            if (folder.packages.size > 9) {
+                Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                     Text(
-                        text = "+" + (folder.packages.size - 4),
-                        fontSize = 10.sp,
+                        text = "+" + (folder.packages.size - 9),
+                        fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+            NotificationBadge(
+                count = badgeCount,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-4).dp)
+            )
         }
         if (showLabel) {
             Text(
@@ -119,7 +153,7 @@ fun FolderTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 11.sp,
+                    fontSize = (11 * labelScale).sp,
                     shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
                 ),
                 color = MaterialTheme.colorScheme.onBackground,

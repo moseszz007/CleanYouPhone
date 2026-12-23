@@ -28,8 +28,10 @@ fun DockBar(
     modifier: Modifier = Modifier,
     glass: Boolean = false,
     accent: Color? = null,
-    highlight: Boolean = false
+    highlight: Boolean = false,
+    slots: Int = 4
 ) {
+    val slotCount = slots.coerceIn(4, 5)
     val bounds = remember { mutableMapOf<String, Rect>() }
     LaunchedEffect(apps) { bounds.clear() }
     val base = if (glass) {
@@ -49,19 +51,17 @@ fun DockBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        apps.take(4).forEach { app ->
+        val list = apps.take(slotCount)
+        val full = list.size >= slotCount
+        list.forEach { app ->
             AppTile(
                 app = app,
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (full) Modifier.weight(1f) else Modifier)
                     .onGloballyPositioned { bounds[app.key] = it.boundsInRoot() },
                 showLabel = false,
                 onClick = { onLaunch(app) },
                 onLongClick = { onLongPress(app, bounds[app.key]) }
             )
-        }
-        repeat(4 - apps.take(4).size) {
-            Spacer(Modifier.weight(1f))
         }
     }
 }

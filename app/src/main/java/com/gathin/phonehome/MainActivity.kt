@@ -20,6 +20,10 @@ import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.LauncherRoot
 import com.gathin.phonehome.ui.LauncherViewModel
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
+import com.gathin.phonehome.ui.components.LocalIconScale
+import com.gathin.phonehome.ui.components.LocalLabelScale
+import com.gathin.phonehome.ui.components.LocalNotificationBadges
+import com.gathin.phonehome.notifications.NotificationBadges
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.season.palette
 import com.gathin.phonehome.ui.theme.CleanPhoneTheme
@@ -65,8 +69,12 @@ class MainActivity : ComponentActivity() {
                 null
             }
             CleanPhoneTheme(effectiveMode, seasonPalette?.accent) {
+                val badges by NotificationBadges.badges.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
-                    LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode)
+                    LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode),
+                    LocalIconScale provides (settings.iconSize / 100f),
+                    LocalLabelScale provides (settings.labelSize / 100f),
+                    LocalNotificationBadges provides (if (settings.notificationDots) badges else emptyMap())
                 ) {
                     LauncherRoot(launcherViewModel)
                 }

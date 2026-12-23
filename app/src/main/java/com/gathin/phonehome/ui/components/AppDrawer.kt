@@ -1,5 +1,12 @@
 package com.gathin.phonehome.ui.components
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,11 +37,17 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.core.content.ContextCompat
+import com.gathin.phonehome.ui.dashboard.CalculatorEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +83,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -93,6 +108,8 @@ fun AppDrawer(
     onLaunch: (AppInfo) -> Unit,
     onLongPress: (AppInfo, Rect?) -> Unit,
     onWebSearch: (String) -> Unit,
+    onOpenSettings: () -> Unit = {},
+    onOpenWallpapers: () -> Unit = {},
     onClose: () -> Unit
 ) {
     val gridState = rememberLazyGridState()
@@ -101,6 +118,37 @@ fun AppDrawer(
         gridState.scrollToItem(0)
     }
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+
+    val calcResult = remember(query) {
+        val trimmed = query.trim()
+        if (trimmed.any { it.isDigit() } && trimmed.any { it in "+-*/%()." }) {
+            CalculatorEngine.evaluate(trimmed)?.let { CalculatorEngine.format(it) }
+        } else {
+            null
+        }
+    }
+    var contacts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var contactsGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val contactsPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        contactsGranted = granted
+    }
+    LaunchedEffect(query, contactsGranted) {
+        val q = query.trim()
+        contacts = if (q.length < 2 || !contactsGranted) emptyList() else searchContacts(context, q)
+    }
+    val settingsMatch = remember(query) {
+        val q = query.trim().lowercase()
+        q.isNotEmpty() && listOf(
+            "настрой", "обои", "фон", "тема", "эффект", "лёгк", "сетк", "док", "погод", "часы",
+            "виджет", "экран", "settings", "theme", "wallpaper", "effect", "light", "grid", "dock",
+            "weather", "clock", "widget", "screen"
+        ).any { q in it || it in q }
+    }
 
     val sections = remember(apps) {
         val collator = java.text.Collator.getInstance(java.util.Locale.getDefault()).apply {
@@ -275,7 +323,148 @@ fun AppDrawer(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (query.isNotBlank()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
+                        val trimmedQuery = query.trim()
+                        if (trimmedQuery.length >= 2 && !contactsGranted) {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "contacts_permission") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                                        .clickable { contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS) }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.drawer_contacts_permission),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                        if (settingsMatch) {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "settings_result") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                        .clickable { onOpenSettings() }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Settings,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        text = stringResource(R.string.drawer_settings_result),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "wallpapers_result") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                        .clickable { onOpenWallpapers() }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Wallpaper,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        text = stringResource(R.string.drawer_wallpapers_result),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                        if (calcResult != null) {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "calc_result") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                                        .clickable { onQueryChange(calcResult) }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "$query =",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = calcResult,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                        contacts.forEachIndexed { index, (name, number) ->
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "contact_${name}_$index") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                        .clickable {
+                                            runCatching {
+                                                context.startActivity(
+                                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
+                                                )
+                                            }
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = number,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.drawer_call),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "web_search") {
                             TextButton(
                                 onClick = { onWebSearch(query.trim()) },
                                 modifier = Modifier
@@ -412,3 +601,30 @@ private fun firstLetter(label: String): String {
     val ch = label.trim().firstOrNull()?.uppercaseChar() ?: return "#"
     return if (ch.isLetter()) ch.toString() else "#"
 }
+
+private suspend fun searchContacts(context: android.content.Context, query: String): List<Pair<String, String>> =
+    withContext(Dispatchers.IO) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return@withContext emptyList()
+        }
+        val result = mutableListOf<Pair<String, String>>()
+        val seen = HashSet<String>()
+        runCatching {
+            val uri = Uri.withAppendedPath(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI,
+                Uri.encode(query)
+            )
+            val projection = arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            )
+            context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                while (cursor.moveToNext() && result.size < 5) {
+                    val name = cursor.getString(0) ?: continue
+                    val number = cursor.getString(1) ?: continue
+                    if (seen.add("$name|$number")) result += name to number
+                }
+            }
+        }
+        result
+    }

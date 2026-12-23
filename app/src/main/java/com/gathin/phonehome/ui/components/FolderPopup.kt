@@ -432,6 +432,8 @@ private fun FolderAppCell(
     app: AppInfo,
     modifier: Modifier = Modifier
 ) {
+    val iconScale = LocalIconScale.current
+    val labelScale = LocalLabelScale.current
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -443,7 +445,7 @@ private fun FolderAppCell(
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .size(46.dp)
+                .size((46 * iconScale).dp)
                 .clip(RoundedCornerShape(12.dp))
         )
         Text(
@@ -451,7 +453,7 @@ private fun FolderAppCell(
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 10.sp,
+            fontSize = (10 * labelScale).sp,
             modifier = Modifier.padding(top = 4.dp)
         )
     }
