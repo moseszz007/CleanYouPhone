@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -96,6 +97,7 @@ fun ClockWidget(
                     Image(
                         painter = painterResource(weather.iconRes()),
                         contentDescription = stringResource(weather.conditionRes()),
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
                         modifier = Modifier.size(if (compact) 24.dp else 30.dp)
                     )
                     Spacer(Modifier.width(6.dp))
