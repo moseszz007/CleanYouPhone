@@ -161,9 +161,9 @@ fun Modifier.iosGlassSurface(
     val shape = RoundedCornerShape(cornerRadius)
     val bounds = remember { mutableStateOf(Rect.Zero) }
     val darkGlass = dark || strong
-    val shadowModifier = if (effects) {
+    val shadowModifier = if (effects && strong) {
         Modifier.shadow(
-            elevation = if (strong) 10.dp else 14.dp,
+            elevation = 2.dp,
             shape = shape,
             clip = false
         )
@@ -194,62 +194,36 @@ fun Modifier.iosGlassSurface(
                 when {
                     strong -> {
                         baseTop = Color(0xE02A2D36)
-                        baseBottom = Color(0xCC22242B)
+                        baseBottom = Color(0xDC292C34)
                     }
                     darkGlass -> {
-                        baseTop = Color(0xB0333743)
-                        baseBottom = Color(0x9C262A32)
+                        baseTop = Color(0xA8343742)
+                        baseBottom = Color(0xA2343640)
                     }
                     else -> {
                         baseTop = Color(0xCCFFFFFF)
-                        baseBottom = Color(0xB8E8ECF2)
+                        baseBottom = Color(0xC8FFFFFF)
                     }
                 }
             } else {
                 when {
                     strong -> {
-                        baseTop = Color(0xE63E4250)
-                        baseBottom = Color(0xCC262931)
+                        baseTop = Color(0xE63B3F4C)
+                        baseBottom = Color(0xE03A3E4A)
                     }
                     darkGlass -> {
-                        baseTop = Color(0xD93B3E49)
-                        baseBottom = Color(0xBF25272E)
+                        baseTop = Color(0xCF3B3F4A)
+                        baseBottom = Color(0xC9363A45)
                     }
                     else -> {
                         baseTop = Color(0xE6F7F8FB)
-                        baseBottom = Color(0xD1E2E6ED)
+                        baseBottom = Color(0xE3F4F6FA)
                     }
                 }
             }
             val fillBrush = if (effects) {
-                Brush.linearGradient(
+                Brush.verticalGradient(
                     colors = listOf(baseTop, baseBottom),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, size.height)
-                )
-            } else {
-                null
-            }
-            val hazeBrush = if (effects) {
-                Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0f to Color.White.copy(alpha = if (darkGlass) 0.065f else 0.28f),
-                        0.45f to Color.White.copy(alpha = if (darkGlass) 0.015f else 0.08f),
-                        1f to Color.Transparent
-                    ),
-                    startY = 0f,
-                    endY = size.height
-                )
-            } else {
-                null
-            }
-            val bottomShadeBrush = if (effects) {
-                Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0f to Color.Transparent,
-                        0.66f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = if (darkGlass) 0.24f else 0.06f)
-                    ),
                     startY = 0f,
                     endY = size.height
                 )
@@ -279,8 +253,6 @@ fun Modifier.iosGlassSurface(
                 }
                 if (fillBrush != null) {
                     drawRoundRect(brush = fillBrush, cornerRadius = CornerRadius(radius))
-                    hazeBrush?.let { drawRoundRect(brush = it, cornerRadius = CornerRadius(radius)) }
-                    bottomShadeBrush?.let { drawRoundRect(brush = it, cornerRadius = CornerRadius(radius)) }
                     grainBrush?.let {
                         drawRoundRect(
                             brush = it,

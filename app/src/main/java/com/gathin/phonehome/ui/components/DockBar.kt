@@ -46,10 +46,10 @@ fun DockBar(
     val bounds = remember { mutableMapOf<String, Rect>() }
     LaunchedEffect(apps) { bounds.clear() }
     val base = if (glass) {
-        modifier.iosGlassSurface(cornerRadius = 42.dp, accent = accent)
+        modifier.iosGlassSurface(cornerRadius = 30.dp, accent = accent)
     } else {
         modifier
-            .clip(RoundedCornerShape(42.dp))
+            .clip(RoundedCornerShape(30.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     }
     val highlighted = if (highlight) {
