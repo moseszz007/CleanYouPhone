@@ -48,7 +48,12 @@
     <string name="settings_section_widgets">HOME WIDGETS</string>
     <string name="widget_clock_weather">Clock &amp; weather (card)</string>
     <string name="widget_clock_tile">Clock (iOS-style tile)</string>
+    <string name="widget_clock_digital">Digital clock tile</string>
     <string name="widget_weather_tile">Weather (iOS-style tile)</string>
+    <string name="widget_label_clock">Clock</string>
+    <string name="widget_label_weather">Weather</string>
+    <string name="widget_weather_hi_lo">H %1$d°  L %2$d°</string>
+    <string name="widget_weather_feels_like">Feels like %1$d°</string>
     <string name="settings_section_grid">GRID</string>
     <string name="settings_columns_count">%1$d columns</string>
     <string name="settings_section_senior">SENIOR MODE</string>

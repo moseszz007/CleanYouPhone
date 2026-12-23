@@ -16,18 +16,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
@@ -43,6 +50,10 @@ import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.weatherCondition
 import com.gathin.phonehome.data.weather.weatherIconRes
 import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -55,10 +66,12 @@ fun BuiltInWidgetsColumn(
     modifier: Modifier = Modifier
 ) {
     val hasCard = HomeWidgets.CLOCK_WEATHER in widgets
-    val hasClock = HomeWidgets.CLOCK_TILE in widgets
-    val hasWeather = HomeWidgets.WEATHER_TILE in widgets
-    if (!hasCard && !hasClock && !hasWeather) return
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val smallTokens = listOf(HomeWidgets.CLOCK_TILE, HomeWidgets.CLOCK_DIGITAL, HomeWidgets.WEATHER_TILE)
+        .filter { it in widgets }
+    if (!hasCard && smallTokens.isEmpty()) return
+    val clockLabel = stringResource(R.string.widget_label_clock)
+    val weatherLabel = stringResource(R.string.widget_label_weather)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (hasCard) {
             ClockWidget(
                 modifier = Modifier.fillMaxWidth(),
@@ -67,14 +80,134 @@ fun BuiltInWidgetsColumn(
                 weather = weather
             )
         }
-        if (hasClock || hasWeather) {
+        smallTokens.chunked(2).forEach { chunk ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (hasClock) IosClockTile(Modifier.weight(1f))
-                if (hasWeather) IosWeatherTile(weather = weather, modifier = Modifier.weight(1f))
-                if (hasClock != hasWeather) Spacer(Modifier.weight(1f))
+                chunk.forEach { token ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        val tileModifier = Modifier.fillMaxWidth()
+                        when (token) {
+                            HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier)
+                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = weather, modifier = tileModifier)
+                            else -> IosWeatherTile(weather = weather, modifier = tileModifier)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (token == HomeWidgets.WEATHER_TILE) weatherLabel else clockLabel,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (chunk.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** XOS-style digital clock tile: tick ring along rounded border, date, big time, mini weather. */
+@Composable
+fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier) {
+    val nowMs by produceState(initialValue = System.currentTimeMillis()) {
+        while (true) {
+            val current = System.currentTimeMillis()
+            value = current
+            val period = 60_000L
+            delay((period - (current % period)).coerceAtLeast(500L))
+        }
+    }
+    val locale = remember { Locale("ru", "RU") }
+    val dateTime = remember(nowMs) { Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()) }
+    val timeText = remember(dateTime) { dateTime.format(DateTimeFormatter.ofPattern("HH:mm", locale)) }
+    val dateText = remember(dateTime) { dateTime.format(DateTimeFormatter.ofPattern("EEE, d MMM", locale)) }
+
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .iosGlassSurface(cornerRadius = 28.dp, strong = true)
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = 4.dp.toPx()
+            val radius = 22.dp.toPx()
+            val path = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        rect = Rect(inset, inset, size.width - inset, size.height - inset),
+                        cornerRadius = CornerRadius(radius, radius)
+                    )
+                )
+            }
+            val measure = PathMeasure()
+            measure.setPath(path, false)
+            val perimeter = measure.length
+            if (perimeter > 0f) {
+                val count = 60
+                for (i in 0 until count) {
+                    val distance = perimeter * i / count
+                    val pos = measure.getPosition(distance)
+                    val tangent = measure.getTangent(distance)
+                    val normal = Offset(-tangent.y, tangent.x)
+                    val major = i % 5 == 0
+                    val length = (if (major) 7.dp else 4.dp).toPx()
+                    drawLine(
+                        color = Color.White.copy(alpha = if (major) 0.55f else 0.32f),
+                        start = pos - normal * (length / 2f),
+                        end = pos + normal * (length / 2f),
+                        strokeWidth = 1.6.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = dateText,
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 12.sp,
+                maxLines = 1
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = timeText,
+                color = Color.White,
+                fontSize = 44.sp,
+                lineHeight = 44.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (weather != null) {
+                    Image(
+                        painter = painterResource(weatherIconRes(weather.code, weather.day)),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "${weather.temperature}°",
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 13.sp,
+                        maxLines = 1
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.widget_label_clock),
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
     }
@@ -221,9 +354,10 @@ fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(3.dp))
         Text(
-            text = stringResource(R.string.dashboard_weather_minmax, weather.max, weather.min),
-            color = Color.White.copy(alpha = 0.75f),
-            fontSize = 11.sp
+            text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),
+            color = Color.White.copy(alpha = 0.78f),
+            fontSize = 11.sp,
+            maxLines = 1
         )
     }
 }

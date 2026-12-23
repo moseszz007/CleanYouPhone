@@ -39,6 +39,7 @@ data class LauncherSettings(
 object HomeWidgets {
     const val CLOCK_WEATHER = "clock_weather"
     const val CLOCK_TILE = "clock_tile"
+    const val CLOCK_DIGITAL = "clock_digital"
     const val WEATHER_TILE = "weather_tile"
-    val ALL = listOf(CLOCK_WEATHER, CLOCK_TILE, WEATHER_TILE)
+    val ALL = listOf(CLOCK_WEATHER, CLOCK_TILE, CLOCK_DIGITAL, WEATHER_TILE)
 }

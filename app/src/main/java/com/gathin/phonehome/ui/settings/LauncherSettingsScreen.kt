@@ -266,6 +266,7 @@ fun LauncherSettingsScreen(
                         title = stringResource(
                             when (token) {
                                 HomeWidgets.CLOCK_TILE -> R.string.widget_clock_tile
+                                HomeWidgets.CLOCK_DIGITAL -> R.string.widget_clock_digital
                                 HomeWidgets.WEATHER_TILE -> R.string.widget_weather_tile
                                 else -> R.string.widget_clock_weather
                             }

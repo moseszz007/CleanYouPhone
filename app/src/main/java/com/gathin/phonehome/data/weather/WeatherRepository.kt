@@ -23,7 +23,8 @@ data class WeatherData(
     val day: Boolean,
     val min: Int,
     val max: Int,
-    val forecast: List<WeatherDay> = emptyList()
+    val forecast: List<WeatherDay> = emptyList(),
+    val feelsLike: Int? = null
 )
 
 class WeatherRepository {
@@ -74,11 +75,13 @@ class WeatherRepository {
             geoCache[city] = Triple(lat, lon, resolvedCity)
         }
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-            "&current=temperature_2m,weather_code,is_day" +
+            "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
             "&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=7"
         val root = JSONObject(request(url))
         val current = root.optJSONObject("current") ?: error("no current weather")
         val temperature = Math.round(current.optDouble("temperature_2m", 0.0)).toInt()
+        val feelsRaw = current.optDouble("apparent_temperature", Double.NaN)
+        val feelsLike = if (feelsRaw.isNaN()) null else Math.round(feelsRaw).toInt()
         val code = current.optInt("weather_code", 0)
         val day = current.optInt("is_day", 1) == 1
         var min = temperature
@@ -109,7 +112,7 @@ class WeatherRepository {
                 )
             }
         }
-        return WeatherData(resolvedCity, temperature, code, day, min, max, forecast)
+        return WeatherData(resolvedCity, temperature, code, day, min, max, forecast, feelsLike)
     }
 
     private fun request(address: String): String {

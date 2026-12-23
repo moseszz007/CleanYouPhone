@@ -48,7 +48,12 @@
     <string name="settings_section_widgets">ВИДЖЕТЫ НА ГЛАВНОМ</string>
     <string name="widget_clock_weather">Часы и погода (карточка)</string>
     <string name="widget_clock_tile">Часы (плитка как в iOS)</string>
+    <string name="widget_clock_digital">Цифровая плитка часов</string>
     <string name="widget_weather_tile">Погода (плитка как в iOS)</string>
+    <string name="widget_label_clock">Часы</string>
+    <string name="widget_label_weather">Погода</string>
+    <string name="widget_weather_hi_lo">Д %1$d°  Н %2$d°</string>
+    <string name="widget_weather_feels_like">Ощущается как %1$d°</string>
     <string name="settings_section_grid">СЕТКА</string>
     <string name="settings_columns_count">%1$d колонки</string>
     <string name="settings_section_senior">РЕЖИМ ДЛЯ ПОЖИЛЫХ</string>

@@ -345,6 +345,13 @@ private fun WeatherCard(weather: WeatherData?) {
                     color = Color.White.copy(alpha = 0.9f),
                     fontSize = 14.sp
                 )
+                weather.feelsLike?.let { feels ->
+                    Text(
+                        text = stringResource(R.string.widget_weather_feels_like, feels),
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 12.sp
+                    )
+                }
             }
             Image(
                 painter = painterResource(weather.iconRes()),

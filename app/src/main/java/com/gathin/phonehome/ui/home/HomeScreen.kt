@@ -67,6 +67,7 @@ import com.gathin.phonehome.ui.components.FolderPopup
 import com.gathin.phonehome.ui.components.HomeGrid
 import com.gathin.phonehome.ui.components.HomeMenuPopup
 import com.gathin.phonehome.ui.components.IosClockTile
+import com.gathin.phonehome.ui.components.IosDigitalClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 
@@ -192,6 +193,8 @@ fun HomeScreen(
                             )
                         } else if (HomeWidgets.CLOCK_TILE in homeWidgets) {
                             IosClockTile(Modifier.size(140.dp))
+                        } else if (HomeWidgets.CLOCK_DIGITAL in homeWidgets) {
+                            IosDigitalClockTile(weather = weather, modifier = Modifier.size(140.dp))
                         } else if (HomeWidgets.WEATHER_TILE in homeWidgets) {
                             IosWeatherTile(
                                 weather = weather,
