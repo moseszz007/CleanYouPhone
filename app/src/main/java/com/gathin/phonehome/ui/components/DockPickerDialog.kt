@@ -35,11 +35,9 @@ fun DockPickerDialog(
     onPick: (AppInfo) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(stringResource(R.string.dock_picker_title, dockCount, DockRules.MAX_APPS))
-        },
+        title = stringResource(R.string.dock_picker_title, dockCount, DockRules.MAX_APPS),
         text = {
             if (apps.isEmpty()) {
                 Text(

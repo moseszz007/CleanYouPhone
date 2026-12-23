@@ -208,8 +208,8 @@ fun Modifier.iosGlassSurface(
             } else {
                 when {
                     strong -> {
-                        baseTop = Color(0xE63B3F4C)
-                        baseBottom = Color(0xE03A3E4A)
+                        baseTop = Color(0xF0373B48)
+                        baseBottom = Color(0xEA363A46)
                     }
                     darkGlass -> {
                         baseTop = Color(0xCF3B3F4A)

@@ -54,6 +54,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.data.wallpaper.Wallpaper
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
 import com.gathin.phonehome.data.wallpaper.WallpaperSource
+import com.gathin.phonehome.ui.components.GlassDialog
 
 @Composable
 fun WallpaperScreen(
@@ -204,9 +205,9 @@ fun WallpaperScreen(
         }
     }
     confirmApply?.let { w ->
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { confirmApply = null },
-            title = { Text(stringResource(R.string.wallpapers_apply_title)) },
+            title = stringResource(R.string.wallpapers_apply_title),
             text = { Text(stringResource(R.string.wallpapers_apply_message)) },
             confirmButton = { TextButton(onClick = { confirmApply = null; onApply(w) }) { Text(stringResource(R.string.wallpapers_apply)) } },
             dismissButton = { TextButton(onClick = { confirmApply = null }) { Text(stringResource(R.string.wallpapers_cancel)) } }

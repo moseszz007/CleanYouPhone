@@ -69,6 +69,7 @@ import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
+import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.season.Season
 
 @Composable
@@ -549,9 +550,9 @@ fun LauncherSettingsScreen(
         )
     }
     if (confirmClearFavorites) {
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { confirmClearFavorites = false },
-            title = { Text(stringResource(R.string.settings_clear_favorites_confirm)) },
+            title = stringResource(R.string.settings_clear_favorites_confirm),
             text = { Text(stringResource(R.string.settings_clear_favorites_message)) },
             confirmButton = {
                 TextButton(
@@ -567,9 +568,9 @@ fun LauncherSettingsScreen(
         )
     }
     if (confirmClearWallpaper) {
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { confirmClearWallpaper = false },
-            title = { Text(stringResource(R.string.settings_remove_wallpaper_confirm)) },
+            title = stringResource(R.string.settings_remove_wallpaper_confirm),
             text = { Text(stringResource(R.string.settings_remove_wallpaper_message)) },
             confirmButton = {
                 TextButton(
@@ -593,9 +594,9 @@ private fun HiddenAppsDialog(
     onToggle: (AppInfo) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_hidden_apps_title)) },
+        title = stringResource(R.string.settings_hidden_apps_title),
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 item {
@@ -642,9 +643,9 @@ private fun WeatherCityDialog(
     onSave: (String) -> Unit
 ) {
     var value by remember(initial) { mutableStateOf(initial) }
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_weather_city_title)) },
+        title = stringResource(R.string.settings_weather_city_title),
         text = {
             OutlinedTextField(
                 value = value,
@@ -761,9 +762,9 @@ private fun DockEditor(
     }
     val index = pickIndex
     if (index != null) {
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { pickIndex = null },
-            title = { Text(stringResource(R.string.settings_dock_pick_title)) },
+            title = stringResource(R.string.settings_dock_pick_title),
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                     item {

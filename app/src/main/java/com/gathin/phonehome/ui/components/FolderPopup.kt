@@ -386,9 +386,9 @@ fun FolderPopup(
     }
 
     if (renaming) {
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { renaming = false },
-            title = { Text(stringResource(R.string.folder_name_title)) },
+            title = stringResource(R.string.folder_name_title),
             text = {
                 OutlinedTextField(
                     value = draft,
@@ -417,9 +417,9 @@ fun FolderPopup(
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.folder_delete_confirm_title)) },
+            title = stringResource(R.string.folder_delete_confirm_title),
             text = { Text(stringResource(R.string.folder_delete_confirm_message, folder.name)) },
             confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.folder_delete_action)) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.settings_cancel)) } }

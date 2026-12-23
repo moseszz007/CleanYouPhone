@@ -79,6 +79,7 @@ import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.iconRes
 import com.gathin.phonehome.data.weather.weatherCondition
 import com.gathin.phonehome.data.weather.weatherIconRes
+import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.iosGlassSurface
 import java.time.LocalDate
@@ -746,9 +747,9 @@ private fun AppWidgetsCard() {
         }
     }
     if (showPicker) {
-        AlertDialog(
+        GlassDialog(
             onDismissRequest = { showPicker = false },
-            title = { Text(stringResource(R.string.dashboard_widgets_pick_title)) },
+            title = stringResource(R.string.dashboard_widgets_pick_title),
             text = {
                 if (providers.isEmpty()) {
                     Text(stringResource(R.string.dashboard_widgets_empty))
