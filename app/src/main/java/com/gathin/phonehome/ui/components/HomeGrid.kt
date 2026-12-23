@@ -1,5 +1,7 @@
 package com.gathin.phonehome.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -131,6 +133,8 @@ fun HomeGrid(
     var itemGestureActive by remember { mutableStateOf(false) }
     var dragEdgeDir by remember { mutableStateOf(0) }
     var reorderDirty by remember { mutableStateOf(false) }
+    var pressedKey by remember { mutableStateOf<String?>(null) }
+    val effects = LocalEffectsEnabled.current
     val slotBounds = remember { HashMap<Int, Rect>() }
     val gridState = rememberLazyGridState()
     val currentPage = rememberUpdatedState(page)
@@ -157,6 +161,10 @@ fun HomeGrid(
 
     LaunchedEffect(items, reorderMode) {
         if (!reorderMode && draggingKey == null) order = items
+    }
+
+    LaunchedEffect(columns, rows, showLabels) {
+        cellHeightPx = 0f
     }
 
     LaunchedEffect(dragEdgeDir, draggingKey) {
@@ -188,6 +196,7 @@ fun HomeGrid(
         hoverFolderKey = null
         dragEdgeDir = 0
         reorderDirty = false
+        pressedKey = null
     }
 
     fun trimmedOrder(list: List<HomeItem>): List<HomeItem> = list.dropLastWhile { it is HomeItem.Gap }
@@ -332,6 +341,7 @@ fun HomeGrid(
         itemGestureActive = true
         dragActive = startActive
         reorderDirty = false
+        pressedKey = null
         draggingKey = item.key
         draggingItem = item
         dragLocal = dragBase
@@ -412,6 +422,7 @@ fun HomeGrid(
             .pointerInput(reorderMode, editingLocked) {
                 val pageThreshold = 56.dp.toPx()
                 awaitEachGesture {
+                    try {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val pointerId = down.id
                     val downRoot = containerOrigin + down.position
@@ -422,6 +433,7 @@ fun HomeGrid(
                         is HomeItem.Folder -> startEntry
                         else -> null
                     }
+                    if (startItem != null) pressedKey = startItem.key
                     val slop = viewConfiguration.touchSlop
                     if (reorderMode) {
                         if (startItem == null) return@awaitEachGesture
@@ -505,6 +517,9 @@ fun HomeGrid(
                         (tileRect.height - overlaySize) / 2f
                     )
                     runDrag(pointerId, startItem, startPointerRoot, dragBase, startActive = false)
+                    } finally {
+                        pressedKey = null
+                    }
                 }
             }
     ) {
@@ -551,7 +566,7 @@ fun HomeGrid(
                 if (entry is HomeItem.Gap) {
                     Box(
                         modifier = Modifier
-                            .animateItem()
+                            .then(if (effects) Modifier.animateItem() else Modifier)
                             .fillMaxWidth()
                             .height(
                                 if (cellHeightPx > 0f) with(density) { cellHeightPx.toDp() }
@@ -564,8 +579,14 @@ fun HomeGrid(
                         stringResource(R.string.home_folder_description, entry.folder.name)
                     } else ""
                     val highlighted = entry is HomeItem.Folder && hoverFolderKey == entry.key
+                    val pressed = pressedKey == entry.key && draggingKey == null
+                    val pressScale by animateFloatAsState(
+                        targetValue = if (effects && pressed) 0.93f else 1f,
+                        animationSpec = tween(durationMillis = 110),
+                        label = "tilePressScale"
+                    )
                     val tileModifier = Modifier
-                        .animateItem()
+                        .then(if (effects) Modifier.animateItem() else Modifier)
                         .onGloballyPositioned {
                             val rect = it.boundsInRoot()
                             slotBounds[local] = rect
@@ -606,6 +627,8 @@ fun HomeGrid(
                             )
                             .graphicsLayer {
                                 alpha = if (dragActive && draggingKey == entry.key) 0f else 1f
+                                scaleX = pressScale
+                                scaleY = pressScale
                             }
                     ) {
                         ItemContent(
@@ -654,9 +677,10 @@ fun HomeGrid(
                     .size(80.dp)
                     .zIndex(2f)
                     .graphicsLayer {
-                        scaleX = 1.15f
-                        scaleY = 1.15f
-                        shadowElevation = with(density) { 16.dp.toPx() }
+                        val lift = if (effects) 1.15f else 1.05f
+                        scaleX = lift
+                        scaleY = lift
+                        shadowElevation = with(density) { if (effects) 16.dp.toPx() else 4.dp.toPx() }
                         shape = RoundedCornerShape(16.dp)
                         clip = false
                     }

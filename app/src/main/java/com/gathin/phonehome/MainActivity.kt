@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
@@ -18,6 +19,7 @@ import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.LauncherRoot
 import com.gathin.phonehome.ui.LauncherViewModel
+import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.season.palette
 import com.gathin.phonehome.ui.theme.CleanPhoneTheme
@@ -63,7 +65,11 @@ class MainActivity : ComponentActivity() {
                 null
             }
             CleanPhoneTheme(effectiveMode, seasonPalette?.accent) {
-                LauncherRoot(launcherViewModel)
+                CompositionLocalProvider(
+                    LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode)
+                ) {
+                    LauncherRoot(launcherViewModel)
+                }
             }
         }
     }

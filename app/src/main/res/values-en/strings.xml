@@ -19,6 +19,9 @@
     <string name="home_mode_all_title">All apps on screens</string>
     <string name="home_mode_drawer_title">Home screen and app drawer</string>
     <string name="settings_home_pages">Screens: %1$d</string>
+    <string name="settings_effects">Effects and animations</string>
+    <string name="settings_light_mode">Lite mode</string>
+    <string name="settings_light_mode_hint">Disables effects, shadows, animations and blur for low-end devices</string>
     <string name="settings_section_grid">GRID</string>
     <string name="settings_columns_count">%1$d columns</string>
     <string name="settings_section_senior">SENIOR MODE</string>

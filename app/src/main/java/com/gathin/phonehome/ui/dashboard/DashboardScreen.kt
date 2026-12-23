@@ -8,11 +8,15 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -74,6 +79,7 @@ import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.iconRes
 import com.gathin.phonehome.data.weather.weatherCondition
 import com.gathin.phonehome.data.weather.weatherIconRes
+import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.iosGlassSurface
 import java.time.LocalDate
 import java.time.YearMonth
@@ -536,6 +542,14 @@ private fun CalcKey(
     primary: Boolean = false,
     onClick: () -> Unit
 ) {
+    val effects = LocalEffectsEnabled.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (effects && pressed) 0.94f else 1f,
+        animationSpec = tween(90),
+        label = "calcKeyScale"
+    )
     val background = when {
         primary -> MaterialTheme.colorScheme.primary
         operatorKey -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
@@ -545,9 +559,17 @@ private fun CalcKey(
     Box(
         modifier = modifier
             .height(46.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(RoundedCornerShape(15.dp))
             .background(background)
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -729,10 +751,10 @@ private fun AppWidgetsCard() {
                         modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        items(
+                        itemsIndexed(
                             items = providers,
-                            key = { it.provider.flattenToString() + "#" + it.label }
-                        ) { provider ->
+                            key = { index, _ -> "widget-provider-$index" }
+                        ) { _, provider ->
                             val label = remember(provider) {
                                 runCatching { provider.loadLabel(context.packageManager).toString() }
                                     .getOrDefault(provider.provider.packageName)

@@ -16,6 +16,8 @@ data class BackupPayload(
     val homeMode: HomeMode? = null,
     val homePages: Int? = null,
     val screenOrder: List<String>? = null,
+    val effectsEnabled: Boolean? = null,
+    val lightMode: Boolean? = null,
     val dockPackages: List<String>? = null,
     val gridColumns: Int? = null,
     val favoriteRows: Int? = null,
@@ -43,6 +45,8 @@ object SettingsBackup {
         root.put("homeMode", settings.homeMode.name)
         root.put("homePages", settings.homePages)
         root.put("screenOrder", JSONArray(settings.screenOrder))
+        root.put("effectsEnabled", settings.effectsEnabled)
+        root.put("lightMode", settings.lightMode)
         root.put("dock", JSONArray(settings.dockPackages))
         root.put("gridColumns", settings.gridColumns)
         root.put("favoriteRows", settings.favoriteRows)
@@ -80,6 +84,12 @@ object SettingsBackup {
             } else null,
             screenOrder = if (root.has("screenOrder")) {
                 root.optJSONArray("screenOrder").toStringList()
+            } else null,
+            effectsEnabled = if (root.has("effectsEnabled")) {
+                root.optBoolean("effectsEnabled", true)
+            } else null,
+            lightMode = if (root.has("lightMode")) {
+                root.optBoolean("lightMode", false)
             } else null,
             dockPackages = if (root.has("dock")) {
                 root.optJSONArray("dock").toStringList()

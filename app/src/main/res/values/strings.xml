@@ -19,6 +19,9 @@
     <string name="home_mode_all_title">Все приложения на экранах</string>
     <string name="home_mode_drawer_title">Рабочий стол и меню приложений</string>
     <string name="settings_home_pages">Рабочих столов: %1$d</string>
+    <string name="settings_effects">Эффекты и анимации</string>
+    <string name="settings_light_mode">Лёгкий режим</string>
+    <string name="settings_light_mode_hint">Отключает эффекты, тени, анимации и размытие — для простых устройств</string>
     <string name="settings_section_grid">СЕТКА</string>
     <string name="settings_columns_count">%1$d колонки</string>
     <string name="settings_section_senior">РЕЖИМ ДЛЯ ПОЖИЛЫХ</string>

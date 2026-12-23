@@ -35,6 +35,8 @@ class SettingsRepository(context: Context) {
         val homeMode = stringPreferencesKey("home_mode")
         val homePages = intPreferencesKey("home_pages")
         val screenOrder = stringPreferencesKey("screen_order")
+        val effectsEnabled = booleanPreferencesKey("effects_enabled")
+        val lightMode = booleanPreferencesKey("light_mode")
         val columns = intPreferencesKey("grid_columns")
         val rows = intPreferencesKey("favorite_rows")
         val theme = stringPreferencesKey("theme_mode")
@@ -70,6 +72,8 @@ class SettingsRepository(context: Context) {
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() }
                     ?: emptyList(),
+                effectsEnabled = prefs[Keys.effectsEnabled] ?: true,
+                lightMode = prefs[Keys.lightMode] ?: false,
                 gridColumns = prefs[Keys.columns] ?: 0,
                 favoriteRows = prefs[Keys.rows] ?: 2,
                 themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.theme] ?: ThemeMode.DARK.name) }
@@ -115,6 +119,14 @@ class SettingsRepository(context: Context) {
 
     suspend fun setScreenOrder(packages: List<String>) {
         appContext.launcherDataStore.edit { it[Keys.screenOrder] = packages.joinToString(",") }
+    }
+
+    suspend fun setEffectsEnabled(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.effectsEnabled] = enabled }
+    }
+
+    suspend fun setLightMode(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.lightMode] = enabled }
     }
 
     suspend fun setFavoritesInitialized(value: Boolean) {
@@ -204,6 +216,8 @@ class SettingsRepository(context: Context) {
             payload.homeMode?.let { prefs[Keys.homeMode] = it.name }
             payload.homePages?.let { prefs[Keys.homePages] = it }
             payload.screenOrder?.let { prefs[Keys.screenOrder] = it.joinToString(",") }
+            payload.effectsEnabled?.let { prefs[Keys.effectsEnabled] = it }
+            payload.lightMode?.let { prefs[Keys.lightMode] = it }
             payload.gridColumns?.let { prefs[Keys.columns] = it }
             payload.favoriteRows?.let { prefs[Keys.rows] = it }
             payload.themeMode?.let { prefs[Keys.theme] = it.name }

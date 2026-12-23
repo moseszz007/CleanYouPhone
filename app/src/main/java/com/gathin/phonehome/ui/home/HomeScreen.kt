@@ -2,6 +2,7 @@ package com.gathin.phonehome.ui.home
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -63,6 +64,7 @@ import com.gathin.phonehome.ui.components.DockBar
 import com.gathin.phonehome.ui.components.FolderPopup
 import com.gathin.phonehome.ui.components.HomeGrid
 import com.gathin.phonehome.ui.components.HomeMenuPopup
+import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -398,26 +400,37 @@ private fun PageIndicator(
     pageCount: Int,
     modifier: Modifier = Modifier
 ) {
+    val effects = LocalEffectsEnabled.current
     val description = stringResource(R.string.page_indicator_description, page + 1, pageCount.coerceAtLeast(1))
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(18.dp)
-            .semantics { contentDescription = description },
+            .then(
+                if (pageCount > 1) {
+                    Modifier.semantics { contentDescription = description }
+                } else {
+                    Modifier
+                }
+            ),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (pageCount > 1) {
             for (index in 0 until pageCount) {
                 val active = index == page
-                val dotSize by animateDpAsState(
-                    targetValue = if (active) 6.dp else 4.dp,
-                    label = "pageDotSize"
-                )
-                val dotAlpha by animateFloatAsState(
-                    targetValue = if (active) 0.72f else 0.26f,
-                    label = "pageDotAlpha"
-                )
+                val targetSize = if (active) 6.dp else 4.dp
+                val dotSize = if (effects) {
+                    animateDpAsState(targetValue = targetSize, animationSpec = tween(160), label = "pageDotSize").value
+                } else {
+                    targetSize
+                }
+                val targetAlpha = if (active) 0.72f else 0.26f
+                val dotAlpha = if (effects) {
+                    animateFloatAsState(targetValue = targetAlpha, animationSpec = tween(160), label = "pageDotAlpha").value
+                } else {
+                    targetAlpha
+                }
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 4.dp)

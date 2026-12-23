@@ -70,6 +70,8 @@ fun LauncherSettingsScreen(
     onRows: (Int) -> Unit,
     onHomeMode: (HomeMode) -> Unit,
     onHomePages: (Int) -> Unit,
+    onEffects: (Boolean) -> Unit,
+    onLightMode: (Boolean) -> Unit,
     onDock: (List<String>) -> Unit,
     onClearFavorites: () -> Unit,
     onSeasonal: (Boolean) -> Unit,
@@ -261,6 +263,28 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_glass_effect),
                         checked = settings.glassEffect,
                         onCheckedChange = onGlass
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_effects),
+                        checked = settings.effectsEnabled,
+                        onCheckedChange = onEffects
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_light_mode),
+                        checked = settings.lightMode,
+                        onCheckedChange = onLightMode
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.settings_light_mode_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)
                     )
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_season)) }

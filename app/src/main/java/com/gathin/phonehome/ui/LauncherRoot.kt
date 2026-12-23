@@ -90,6 +90,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val season = Season.current(Season.fromKey(settings.seasonChoice))
     val accent = if (settings.seasonalBackdrop) palette(season).accent else null
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
     var dashboardOpen by remember { mutableStateOf(false) }
     val wallpaperScrim = remember(wallpaperLuminance, darkTheme) {
@@ -143,22 +144,24 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                             )
                         )
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .drawBehind {
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colorStops = arrayOf(
-                                        0.55f to Color.Transparent,
-                                        1f to Color.Black.copy(alpha = 0.35f)
-                                    ),
-                                    center = center,
-                                    radius = size.maxDimension * 0.72f
+                if (effectsOn) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawBehind {
+                                drawRect(
+                                    brush = Brush.radialGradient(
+                                        colorStops = arrayOf(
+                                            0.55f to Color.Transparent,
+                                            1f to Color.Black.copy(alpha = 0.35f)
+                                        ),
+                                        center = center,
+                                        radius = size.maxDimension * 0.72f
+                                    )
                                 )
-                            )
-                        }
-                )
+                            }
+                    )
+                }
             }
             settings.seasonalBackdrop -> {
                 SeasonalBackdrop(season = season, modifier = Modifier.fillMaxSize())
@@ -216,6 +219,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onRows = viewModel::setFavoriteRows,
                 onHomeMode = viewModel::setHomeMode,
                 onHomePages = viewModel::setHomePages,
+                onEffects = viewModel::setEffectsEnabled,
+                onLightMode = viewModel::setLightMode,
                 onDock = viewModel::setDock,
                 onClearFavorites = viewModel::clearFavorites,
                 onSeasonal = viewModel::setSeasonalBackdrop,
@@ -282,8 +287,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 )
                 AnimatedVisibility(
                     visible = drawerOpen && !allAppsMode,
-                    enter = slideInVertically(tween(200)) { it },
-                    exit = slideOutVertically(tween(180)) { it }
+                    enter = slideInVertically(tween(if (effectsOn) 200 else 0)) { it },
+                    exit = slideOutVertically(tween(if (effectsOn) 180 else 0)) { it }
                 ) {
                     AppDrawer(
                         query = query,

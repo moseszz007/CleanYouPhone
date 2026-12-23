@@ -246,13 +246,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             settingsRepository.settings
-                .map { it.wallpaperPath }
+                .map { it.wallpaperPath to it.lightMode }
                 .distinctUntilChanged()
-                .collect { path ->
+                .collect { (path, light) ->
                     val background = path?.let { wallpaperStore.loadBackground(it) }
                     _wallpaperBackground.value = background
                     _wallpaperLuminance.value = background?.let { wallpaperStore.luminance(it) }
-                    _drawerBackground.value = path?.let { wallpaperStore.loadBlurredBackground(it) }
+                    _drawerBackground.value = if (light) null else path?.let { wallpaperStore.loadBlurredBackground(it) }
                 }
         }
         viewModelScope.launch {
@@ -405,6 +405,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 settingsRepository.setHomePages(pages)
+            }
+        }
+    }
+
+    fun setEffectsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setEffectsEnabled(enabled)
+            }
+        }
+    }
+
+    fun setLightMode(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setLightMode(enabled)
             }
         }
     }

@@ -9,6 +9,8 @@ data class LauncherSettings(
     val homeMode: HomeMode = HomeMode.DRAWER,
     val homePages: Int = 1,
     val screenOrder: List<String> = emptyList(),
+    val effectsEnabled: Boolean = true,
+    val lightMode: Boolean = false,
     val gridColumns: Int = 0,
     val favoriteRows: Int = 2,
     val themeMode: ThemeMode = ThemeMode.DARK,
