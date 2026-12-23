@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -175,7 +176,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                                         0.55f to Color.Transparent,
                                         1f to Color.Black.copy(alpha = 0.35f)
                                     ),
-                                    center = center,
+                                    center = Offset(size.width / 2f, size.height / 2f),
                                     radius = size.maxDimension * 0.72f
                                 )
                                 onDrawBehind { drawRect(brush = vignette) }
