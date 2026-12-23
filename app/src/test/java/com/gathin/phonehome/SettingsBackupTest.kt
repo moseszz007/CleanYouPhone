@@ -3,6 +3,7 @@ package com.gathin.phonehome
 import com.gathin.phonehome.data.BackupPayload
 import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -42,6 +43,8 @@ class SettingsBackupTest {
             iconSize = 110,
             labelSize = 95,
             notificationDots = false,
+            swipeUpAction = GestureActions.SEARCH,
+            swipeDownAction = GestureActions.NONE,
             doubleTapLock = true,
             lockDesktop = true,
             dockSlots = 5,
@@ -80,6 +83,8 @@ class SettingsBackupTest {
             iconSize = 110,
             labelSize = 95,
             notificationDots = false,
+            swipeUpAction = GestureActions.SEARCH,
+            swipeDownAction = GestureActions.NONE,
             doubleTapLock = true,
             lockDesktop = true,
             dockSlots = 5,
@@ -114,6 +119,13 @@ class SettingsBackupTest {
         val payload = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(settings)))
         assertEquals(emptyList<String>(), payload.dockPackages)
         assertEquals(true, payload.dockConfigured)
+    }
+
+    @Test
+    fun gestureActionsNormalize() {
+        assertEquals(GestureActions.SEARCH, GestureActions.normalize("search", GestureActions.DRAWER))
+        assertEquals(GestureActions.DRAWER, GestureActions.normalize("bad", GestureActions.DRAWER))
+        assertEquals(GestureActions.NOTIFICATIONS, GestureActions.normalize(null, GestureActions.NOTIFICATIONS))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.gathin.phonehome.data
 
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -21,6 +22,8 @@ data class BackupPayload(
     val iconSize: Int? = null,
     val labelSize: Int? = null,
     val notificationDots: Boolean? = null,
+    val swipeUpAction: String? = null,
+    val swipeDownAction: String? = null,
     val doubleTapLock: Boolean? = null,
     val lockDesktop: Boolean? = null,
     val dockSlots: Int? = null,
@@ -58,6 +61,8 @@ object SettingsBackup {
         root.put("iconSize", settings.iconSize)
         root.put("labelSize", settings.labelSize)
         root.put("notificationDots", settings.notificationDots)
+        root.put("swipeUpAction", settings.swipeUpAction)
+        root.put("swipeDownAction", settings.swipeDownAction)
         root.put("doubleTapLock", settings.doubleTapLock)
         root.put("lockDesktop", settings.lockDesktop)
         root.put("dockSlots", settings.dockSlots)
@@ -115,6 +120,12 @@ object SettingsBackup {
             } else null,
             notificationDots = if (root.has("notificationDots")) {
                 root.optBoolean("notificationDots", true)
+            } else null,
+            swipeUpAction = if (root.has("swipeUpAction")) {
+                GestureActions.normalize(root.optString("swipeUpAction"), GestureActions.DRAWER)
+            } else null,
+            swipeDownAction = if (root.has("swipeDownAction")) {
+                GestureActions.normalize(root.optString("swipeDownAction"), GestureActions.NOTIFICATIONS)
             } else null,
             doubleTapLock = if (root.has("doubleTapLock")) {
                 root.optBoolean("doubleTapLock", false)

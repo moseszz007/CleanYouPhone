@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
 import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.model.DockRules
+import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
@@ -63,6 +64,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val dockApps by viewModel.dockApps.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val drawerOpen by viewModel.drawerOpen.collectAsStateWithLifecycle()
+    val searchFocus by viewModel.searchFocus.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
     val selected by viewModel.selectedApp.collectAsStateWithLifecycle()
@@ -121,6 +123,18 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
     var dashboardOpen by remember { mutableStateOf(false) }
+    fun performGesture(action: String) {
+        when (action) {
+            GestureActions.DRAWER -> viewModel.openDrawer()
+            GestureActions.SEARCH -> viewModel.openSearch()
+            GestureActions.NOTIFICATIONS -> {
+                if (!StatusBarUtils.expandNotifications(context)) {
+                    Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+            else -> Unit
+        }
+    }
     val wallpaperScrim = remember(wallpaperLuminance, darkTheme) {
         val lum = wallpaperLuminance ?: 0.5f
         if (darkTheme) (0.46f + lum * 0.42f).coerceIn(0.46f, 0.86f)
@@ -257,6 +271,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onIconSize = viewModel::setIconSize,
                 onLabelSize = viewModel::setLabelSize,
                 onNotificationDots = viewModel::setNotificationDots,
+                onSwipeUp = viewModel::setSwipeUpAction,
+                onSwipeDown = viewModel::setSwipeDownAction,
                 onDoubleTapLock = viewModel::setDoubleTapLock,
                 onLockDesktop = viewModel::setLockDesktop,
                 onHomeWidgets = viewModel::setHomeWidgets,
@@ -333,8 +349,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     homeWidgets = settings.homeWidgets,
                     onSetHomePages = viewModel::setHomePages,
                     onOpenDashboard = { dashboardOpen = true },
-                    onOpenDrawer = viewModel::openDrawer,
-                    onExpandNotifications = { if (!StatusBarUtils.expandNotifications(context)) { Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed), Toast.LENGTH_SHORT).show() } },
+                    onOpenDrawer = { performGesture(settings.swipeUpAction) },
+                    onExpandNotifications = { performGesture(settings.swipeDownAction) },
                     onOpenSettings = viewModel::openSettings,
                     onOpenWallpapers = viewModel::openWallpapers,
                     onRefresh = viewModel::refresh,
@@ -366,6 +382,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                             viewModel.closeDrawer()
                             viewModel.openWallpapers()
                         },
+                        focusSearchKey = searchFocus,
                         onClose = viewModel::closeDrawer
                     )
                 }

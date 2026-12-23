@@ -31,6 +31,12 @@
     <string name="settings_lock_desktop">Lock desktop</string>
     <string name="settings_section_gestures">GESTURES</string>
     <string name="settings_double_tap_lock">Double-tap to turn off screen</string>
+    <string name="settings_swipe_up">Swipe up on home</string>
+    <string name="settings_swipe_down">Swipe down on home</string>
+    <string name="gesture_drawer">App drawer</string>
+    <string name="gesture_search">App search</string>
+    <string name="gesture_notifications">Notification shade</string>
+    <string name="gesture_none">Nothing</string>
     <string name="settings_accessibility_access">Accessibility service</string>
     <string name="settings_section_notifications">NOTIFICATIONS</string>
     <string name="settings_notification_dots">Notification dots</string>

@@ -83,6 +83,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -110,6 +112,7 @@ fun AppDrawer(
     onWebSearch: (String) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenWallpapers: () -> Unit = {},
+    focusSearchKey: Int = 0,
     onClose: () -> Unit
 ) {
     val gridState = rememberLazyGridState()
@@ -119,6 +122,13 @@ fun AppDrawer(
     }
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusSearchKey) {
+        if (focusSearchKey > 0) {
+            runCatching { searchFocusRequester.requestFocus() }
+            keyboard?.show()
+        }
+    }
 
     val calcResult = remember(query) {
         val trimmed = query.trim()
@@ -260,6 +270,7 @@ fun AppDrawer(
                 onValueChange = onQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(searchFocusRequester)
                     .padding(top = 12.dp),
                 placeholder = { Text(stringResource(R.string.drawer_search_placeholder)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },

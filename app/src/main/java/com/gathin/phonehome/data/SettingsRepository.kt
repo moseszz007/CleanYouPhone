@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -40,6 +41,8 @@ class SettingsRepository(context: Context) {
         val iconSize = intPreferencesKey("icon_size")
         val labelSize = intPreferencesKey("label_size")
         val notificationDots = booleanPreferencesKey("notification_dots")
+        val swipeUpAction = stringPreferencesKey("swipe_up_action")
+        val swipeDownAction = stringPreferencesKey("swipe_down_action")
         val doubleTapLock = booleanPreferencesKey("double_tap_lock")
         val lockDesktop = booleanPreferencesKey("lock_desktop")
         val dockSlots = intPreferencesKey("dock_slots")
@@ -85,6 +88,8 @@ class SettingsRepository(context: Context) {
                 iconSize = (prefs[Keys.iconSize] ?: 100).coerceIn(80, 120),
                 labelSize = (prefs[Keys.labelSize] ?: 100).coerceIn(80, 120),
                 notificationDots = prefs[Keys.notificationDots] ?: true,
+                swipeUpAction = GestureActions.normalize(prefs[Keys.swipeUpAction], GestureActions.DRAWER),
+                swipeDownAction = GestureActions.normalize(prefs[Keys.swipeDownAction], GestureActions.NOTIFICATIONS),
                 doubleTapLock = prefs[Keys.doubleTapLock] ?: false,
                 lockDesktop = prefs[Keys.lockDesktop] ?: false,
                 dockSlots = (prefs[Keys.dockSlots] ?: com.gathin.phonehome.data.model.DockRules.MAX_APPS).coerceIn(4, 5),
@@ -159,6 +164,14 @@ class SettingsRepository(context: Context) {
 
     suspend fun setNotificationDots(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.notificationDots] = enabled }
+    }
+
+    suspend fun setSwipeUpAction(action: String) {
+        appContext.launcherDataStore.edit { it[Keys.swipeUpAction] = GestureActions.normalize(action, GestureActions.DRAWER) }
+    }
+
+    suspend fun setSwipeDownAction(action: String) {
+        appContext.launcherDataStore.edit { it[Keys.swipeDownAction] = GestureActions.normalize(action, GestureActions.NOTIFICATIONS) }
     }
 
     suspend fun setDoubleTapLock(enabled: Boolean) {
@@ -272,6 +285,8 @@ class SettingsRepository(context: Context) {
             payload.iconSize?.let { prefs[Keys.iconSize] = it }
             payload.labelSize?.let { prefs[Keys.labelSize] = it }
             payload.notificationDots?.let { prefs[Keys.notificationDots] = it }
+            payload.swipeUpAction?.let { prefs[Keys.swipeUpAction] = GestureActions.normalize(it, GestureActions.DRAWER) }
+            payload.swipeDownAction?.let { prefs[Keys.swipeDownAction] = GestureActions.normalize(it, GestureActions.NOTIFICATIONS) }
             payload.doubleTapLock?.let { prefs[Keys.doubleTapLock] = it }
             payload.lockDesktop?.let { prefs[Keys.lockDesktop] = it }
             payload.dockSlots?.let { prefs[Keys.dockSlots] = it }

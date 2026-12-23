@@ -31,6 +31,12 @@
     <string name="settings_lock_desktop">Защита рабочего стола</string>
     <string name="settings_section_gestures">ЖЕСТЫ</string>
     <string name="settings_double_tap_lock">Двойной тап — выключить экран</string>
+    <string name="settings_swipe_up">Свайп вверх на главном</string>
+    <string name="settings_swipe_down">Свайп вниз на главном</string>
+    <string name="gesture_drawer">Шторка приложений</string>
+    <string name="gesture_search">Поиск приложений</string>
+    <string name="gesture_notifications">Шторка уведомлений</string>
+    <string name="gesture_none">Ничего</string>
     <string name="settings_accessibility_access">Служба специальных возможностей</string>
     <string name="settings_section_notifications">УВЕДОМЛЕНИЯ</string>
     <string name="settings_notification_dots">Точки уведомлений</string>

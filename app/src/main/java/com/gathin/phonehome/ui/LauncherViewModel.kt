@@ -75,6 +75,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _drawerOpen = MutableStateFlow(false)
     val drawerOpen: StateFlow<Boolean> = _drawerOpen.asStateFlow()
+    private val _searchFocus = MutableStateFlow(0)
+    val searchFocus: StateFlow<Int> = _searchFocus.asStateFlow()
 
     private val _selectedApp = MutableStateFlow<AppInfo?>(null)
     val selectedApp: StateFlow<AppInfo?> = _selectedApp.asStateFlow()
@@ -293,6 +295,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _drawerOpen.value = true
     }
 
+    fun openSearch() {
+        _query.value = ""
+        _drawerOpen.value = true
+        _searchFocus.value += 1
+    }
+
     fun closeDrawer() {
         _drawerOpen.value = false
         _query.value = ""
@@ -450,6 +458,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 settingsRepository.setNotificationDots(enabled)
+            }
+        }
+    }
+
+    fun setSwipeUpAction(action: String) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setSwipeUpAction(action)
+            }
+        }
+    }
+
+    fun setSwipeDownAction(action: String) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setSwipeDownAction(action)
             }
         }
     }

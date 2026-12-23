@@ -65,6 +65,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
+import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.LauncherSettings
@@ -87,6 +88,8 @@ fun LauncherSettingsScreen(
     onIconSize: (Int) -> Unit,
     onLabelSize: (Int) -> Unit,
     onNotificationDots: (Boolean) -> Unit,
+    onSwipeUp: (String) -> Unit,
+    onSwipeDown: (String) -> Unit,
     onDoubleTapLock: (Boolean) -> Unit,
     onLockDesktop: (Boolean) -> Unit,
     onHomeWidgets: (List<String>) -> Unit,
@@ -275,6 +278,36 @@ fun LauncherSettingsScreen(
                     )
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_gestures)) }
+                item {
+                    Text(
+                        text = stringResource(R.string.settings_swipe_up),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                    )
+                }
+                items(GestureActions.UP_OPTIONS) { action ->
+                    SettingsRow(
+                        title = gestureActionLabel(action),
+                        selected = settings.swipeUpAction == action,
+                        onClick = { onSwipeUp(action) }
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.settings_swipe_down),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+                    )
+                }
+                items(GestureActions.DOWN_OPTIONS) { action ->
+                    SettingsRow(
+                        title = gestureActionLabel(action),
+                        selected = settings.swipeDownAction == action,
+                        onClick = { onSwipeDown(action) }
+                    )
+                }
                 item {
                     SwitchRow(
                         title = stringResource(R.string.settings_double_tap_lock),
@@ -663,6 +696,16 @@ private fun WeatherCityDialog(
         }
     )
 }
+
+@Composable
+private fun gestureActionLabel(action: String): String = stringResource(
+    when (action) {
+        GestureActions.DRAWER -> R.string.gesture_drawer
+        GestureActions.SEARCH -> R.string.gesture_search
+        GestureActions.NOTIFICATIONS -> R.string.gesture_notifications
+        else -> R.string.gesture_none
+    }
+)
 
 @Composable
 private fun SectionTitle(text: String) {

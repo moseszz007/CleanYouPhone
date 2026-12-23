@@ -218,6 +218,13 @@
 - **Тесты/CI:** добавлен тест `SettingsBackupTest.emptyConfiguredDockRoundTrip`, workflow `.github/workflows/android.yml` (unit-тесты + assembleDebug).
 - Проверено: `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL, `renderFrameRate 120.00001`, логкат без FATAL.
 
+## Доработка 19 (25.12.2026) — настраиваемые жесты свайпа вверх/вниз
+- Добавлены `GestureActions` (`drawer`, `search`, `notifications`, `none`) и настройки `swipeUpAction` / `swipeDownAction` (DataStore, бэкап, нормализация значений).
+- В настройках, раздел «ЖЕСТЫ»: выбор действия для свайпа вверх (шторка приложений / поиск / шторка уведомлений / ничего) и вниз (шторка уведомлений / поиск / ничего); по умолчанию поведение прежнее.
+- `LauncherRoot.performGesture` раздаёт действия; для «поиск» добавлен `LauncherViewModel.openSearch()` + `AppDrawer` с `FocusRequester` и показом клавиатуры (в т.ч. в режиме «Все приложения»).
+- Проверено на устройстве: `ff0_settings_gestures.png` — раздел настроек; выбран «Свайп вверх → Поиск приложений», после свайпа вверх шторка открывается с активным полем и клавиатурой (`ff1_gesture_search.png`). Добавлены тесты `SettingsBackupTest.gestureActionsNormalize`, бэкап-раундтрип жестов.
+- `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL, логкат без FATAL.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

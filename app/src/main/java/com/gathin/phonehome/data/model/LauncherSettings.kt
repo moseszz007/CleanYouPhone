@@ -14,6 +14,8 @@ data class LauncherSettings(
     val iconSize: Int = 100,
     val labelSize: Int = 100,
     val notificationDots: Boolean = true,
+    val swipeUpAction: String = GestureActions.DRAWER,
+    val swipeDownAction: String = GestureActions.NOTIFICATIONS,
     val doubleTapLock: Boolean = false,
     val lockDesktop: Boolean = false,
     val dockSlots: Int = DockRules.MAX_APPS,
