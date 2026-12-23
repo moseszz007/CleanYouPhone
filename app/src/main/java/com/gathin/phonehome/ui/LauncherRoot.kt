@@ -3,15 +3,12 @@ package com.gathin.phonehome.ui
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,8 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -29,6 +28,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -60,6 +60,8 @@ import com.gathin.phonehome.ui.senior.SeniorSettingsScreen
 import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
 import com.gathin.phonehome.ui.wallpapers.WallpaperScreen
 import com.gathin.phonehome.util.StatusBarUtils
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @Composable
 fun LauncherRoot(viewModel: LauncherViewModel) {
@@ -128,6 +130,61 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
     var dashboardOpen by remember { mutableStateOf(false) }
+    var dashboardVisible by remember { mutableStateOf(false) }
+    val dashboardProgress = remember { Animatable(0f) }
+    var dashDragProgress by remember { mutableFloatStateOf(0f) }
+    var dashDragging by remember { mutableStateOf(false) }
+    var dashJob by remember { mutableStateOf<Job?>(null) }
+    var dashRootWidth by remember { mutableFloatStateOf(0f) }
+    val dashScope = rememberCoroutineScope()
+    fun openDashboard() {
+        if (dashboardOpen && !dashDragging) return
+        dashJob?.cancel()
+        dashDragging = false
+        dashboardOpen = true
+        dashboardVisible = true
+        dashJob = dashScope.launch {
+            dashboardProgress.animateTo(1f, tween(durationMillis = if (effectsOn) 220 else 0, easing = FastOutSlowInEasing))
+            dashJob = null
+        }
+    }
+    fun closeDashboard() {
+        if (!dashboardOpen && !dashboardVisible) return
+        dashJob?.cancel()
+        dashDragging = false
+        dashboardOpen = false
+        dashJob = dashScope.launch {
+            dashboardProgress.animateTo(0f, tween(durationMillis = if (effectsOn) 220 else 0, easing = FastOutSlowInEasing))
+            dashboardVisible = false
+            dashJob = null
+        }
+    }
+    fun onDashboardDrag(progress: Float) {
+        dashJob?.cancel()
+        dashJob = null
+        if (!dashDragging) {
+            dashDragging = true
+            dashboardVisible = true
+        }
+        dashDragProgress = progress.coerceIn(0f, 1f)
+    }
+    fun onDashboardDragEnd(commit: Boolean? = null) {
+        if (!dashDragging) return
+        val shouldOpen = commit ?: (dashDragProgress >= 0.6f)
+        val start = dashDragProgress
+        dashDragging = false
+        dashboardOpen = shouldOpen
+        dashJob?.cancel()
+        dashJob = dashScope.launch {
+            dashboardProgress.snapTo(start)
+            dashboardProgress.animateTo(
+                if (shouldOpen) 1f else 0f,
+                tween(durationMillis = if (effectsOn) 180 else 0, easing = FastOutSlowInEasing)
+            )
+            if (!shouldOpen) dashboardVisible = false
+            dashJob = null
+        }
+    }
     var unlockApp by remember { mutableStateOf<AppInfo?>(null) }
     var unlockShortcut by remember { mutableStateOf<AppShortcut?>(null) }
     var unlockError by remember { mutableStateOf<String?>(null) }
@@ -164,7 +221,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
     BackHandler {
         when {
-            dashboardOpen -> dashboardOpen = false
+            dashboardOpen -> closeDashboard()
             reorderMode -> viewModel.finishReorder()
             wallpapersOpen -> viewModel.closeWallpapers()
             seniorSettingsOpen -> viewModel.closeSeniorSettings()
@@ -175,7 +232,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     }
 
     LaunchedEffect(homeEpoch) {
+        dashJob?.cancel()
+        dashJob = null
+        dashDragging = false
+        dashDragProgress = 0f
         dashboardOpen = false
+        dashboardVisible = false
+        dashboardProgress.snapTo(0f)
     }
 
     LaunchedEffect(launchError) {
@@ -324,29 +387,38 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onOpenSettings = viewModel::openSeniorSettings
             )
             else -> {
-                AnimatedContent(
-                    targetState = dashboardOpen,
-                    transitionSpec = {
-                        val duration = if (effectsOn) 170 else 0
-                        val spec = tween<IntOffset>(durationMillis = duration, easing = FastOutSlowInEasing)
-                        if (targetState) {
-                            slideInHorizontally(spec) { -it } togetherWith slideOutHorizontally(spec) { it }
-                        } else {
-                            slideInHorizontally(spec) { it } togetherWith slideOutHorizontally(spec) { -it }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { dashRootWidth = it.size.width.toFloat() }
+                ) {
+                    if (dashboardVisible) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val p = if (dashDragging) dashDragProgress else dashboardProgress.value
+                                    translationX = (p - 1f) * dashRootWidth
+                                }
+                        ) {
+                            DashboardScreen(
+                                weather = weather,
+                                note = settings.quickNote,
+                                onNoteChange = viewModel::setQuickNote,
+                                onDragProgress = { onDashboardDrag(it) },
+                                onDragEnd = { onDashboardDragEnd() }
+                            )
                         }
-                    },
-                    label = "dashboardPage"
-                ) { showDashboard ->
-                    if (showDashboard) {
-                        DashboardScreen(
-                            weather = weather,
-                            note = settings.quickNote,
-                            onNoteChange = viewModel::setQuickNote,
-                            onClose = { dashboardOpen = false }
-                        )
-                    } else {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            HomeScreen(
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val p = if (dashDragging) dashDragProgress else dashboardProgress.value
+                                translationX = p * dashRootWidth
+                            }
+                    ) {
+                        HomeScreen(
                     homeItems = homeItems,
                     dockApps = dockApps,
                     columns = columns,
@@ -374,7 +446,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     homePages = settings.homePages,
                     homeWidgets = settings.homeWidgets,
                     onSetHomePages = viewModel::setHomePages,
-                    onOpenDashboard = { dashboardOpen = true },
+                    onOpenDashboard = { openDashboard() },
+                    onOpenLeftDragProgress = { onDashboardDrag(it) },
+                    onOpenLeftDragEnd = { commit -> onDashboardDragEnd(commit) },
                     onOpenDrawer = { performGesture(settings.swipeUpAction) },
                     onExpandNotifications = { performGesture(settings.swipeDownAction) },
                     onOpenSettings = viewModel::openSettings,
@@ -412,7 +486,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         onClose = viewModel::closeDrawer
                     )
                 }
-                        }
                     }
                 }
             }

@@ -111,6 +111,8 @@ fun HomeGrid(
     onSwipeUp: () -> Unit,
     onSwipeDown: () -> Unit,
     onOpenLeftPage: (() -> Unit)? = null,
+    onLeftDragProgress: (Float) -> Unit = {},
+    onLeftDragEnd: (Boolean) -> Unit = {},
     onDoubleTapEmpty: (() -> Unit)? = null,
     onEmptyLongPress: ((Offset) -> Unit)? = null,
     onPageChange: (Int) -> Unit = {},
@@ -180,6 +182,8 @@ fun HomeGrid(
     val reorderNow = rememberUpdatedState(onReorder)
     val pageChangeNow = rememberUpdatedState(onPageChange)
     val openLeftNow = rememberUpdatedState(onOpenLeftPage)
+    val leftDragProgressNow = rememberUpdatedState(onLeftDragProgress)
+    val leftDragEndNow = rememberUpdatedState(onLeftDragEnd)
     val doubleTapEmptyNow = rememberUpdatedState(onDoubleTapEmpty)
     val emptyLongPressNow = rememberUpdatedState(onEmptyLongPress)
     val addPageNow = rememberUpdatedState(onAddPage)
@@ -580,15 +584,29 @@ fun HomeGrid(
                         "swipe" -> {
                             var dx = totalX
                             var handled = false
+                            var dashboardDragging = false
                             val maxDrag = (containerSize.width * 0.42f).coerceAtLeast(1f)
+                            val widthPx = containerSize.width.toFloat().coerceAtLeast(1f)
+                            fun isDashboardDir(value: Float): Boolean =
+                                value > 0f && currentPage.value == 0 && openLeftNow.value != null
                             fun applyDrag(value: Float) {
+                                if (isDashboardDir(value)) {
+                                    dashboardDragging = true
+                                    swipeDrag = 0f
+                                    leftDragProgressNow.value((value / widthPx).coerceIn(0f, 1f))
+                                    return
+                                }
                                 val canFollow = if (value < 0f) {
                                     currentPage.value + 1 < currentPageCount.value
                                 } else {
-                                    currentPage.value > 0 || openLeftNow.value != null
+                                    currentPage.value > 0
                                 }
                                 val clamped = value.coerceIn(-maxDrag, maxDrag)
                                 swipeDrag = if (canFollow) clamped else clamped * 0.22f
+                            }
+                            fun finishDashboard(commit: Boolean) {
+                                dashboardDragging = false
+                                leftDragEndNow.value(commit)
                             }
                             fun fire(direction: Float) {
                                 if (direction < 0f) {
@@ -609,7 +627,12 @@ fun HomeGrid(
                             } else if (dx >= pageThreshold) {
                                 handled = true
                                 swipeDrag = 0f
-                                fire(1f)
+                                if (isDashboardDir(dx)) {
+                                    leftDragProgressNow.value((dx / widthPx).coerceIn(0f, 1f))
+                                    finishDashboard(true)
+                                } else {
+                                    fire(1f)
+                                }
                             }
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -626,13 +649,19 @@ fun HomeGrid(
                                     } else if (dx >= pageThreshold) {
                                         handled = true
                                         swipeDrag = 0f
-                                        fire(1f)
+                                        if (isDashboardDir(dx)) {
+                                            finishDashboard(true)
+                                        } else {
+                                            fire(1f)
+                                        }
                                     } else {
                                         applyDrag(dx)
                                     }
                                 }
                             }
-                            if (!handled) {
+                            if (dashboardDragging && !handled) {
+                                finishDashboard(false)
+                            } else if (!handled) {
                                 val start = swipeDrag
                                 swipeSettleJob = gridScope.launch {
                                     val anim = Animatable(start)

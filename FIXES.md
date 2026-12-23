@@ -237,6 +237,11 @@
 - Запуск защищённых приложений из главного экрана, шторки, папок, старшего режима, а также ярлыков (shortcuts) перехватывается в `LauncherRoot.launchApp`: показывается `PinDialog`; неверный PIN — ошибка «Неверный PIN», верный — запуск.
 - Проверено на устройстве: `hh1_set_pin_dialog.png` (задание PIN для заблокированного приложения), `hh2_unlock_prompt.png` (запрос PIN при запуске), неверный PIN даёт ошибку, верный `1234` открывает Заметки (`com.coloros.note`); логкат без FATAL; `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL.
 
+## Доработка 22 (25.12.2026) — интерактивный follow-finger переход на панель виджетов
+- `LauncherRoot` переведён с `AnimatedContent` на два слоя (`HomeScreen` и `DashboardScreen`) с общим прогрессом `0..1` (`Animatable` + `dashDragProgress`): при свайпе вправо с первой страницы весь домашний экран (включая часы/погоду и док) едет за пальцем, панель виджетов выезжает слева; при свайпе влево с панели — наоборот, домашний экран подъезжает справа.
+- `HomeGrid` сообщает прогресс через `onLeftDragProgress` / `onLeftDragEnd`, панель — через `onDragProgress` / `onDragEnd`; при отпускании до порога — плавный возврат (180 мс), после порога (`>60%` для панели / `56dp` для home) — доводка до открытого/закрытого состояния; в лёгком режиме анимации 0 мс. Панель компонуется только когда нужна (`dashboardVisible`).
+- Проверено на устройстве: `ii1_dashboard_follow_partial.png` — при удержании пальца home сдвинут вправо, слева видна часть панели виджетов; `ii2_after_partial_snapback.png` — после отпускания до порога вернулся home; `ii3_dashboard_open.png` — открытие свайпом; `ii4_dashboard_close_follow.png` — при свайпе влево с панели она едет за пальцем, справа виден home; закрытие большим свайпом и кнопкой Back работают; `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL, логкат без FATAL.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

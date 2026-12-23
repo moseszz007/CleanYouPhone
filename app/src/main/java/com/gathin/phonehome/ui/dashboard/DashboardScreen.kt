@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -94,25 +96,33 @@ fun DashboardScreen(
     weather: WeatherData?,
     note: String = "",
     onNoteChange: (String) -> Unit = {},
-    onClose: () -> Unit,
+    onDragProgress: (Float) -> Unit = {},
+    onDragEnd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val threshold = with(LocalDensity.current) { 80.dp.toPx() }
+    var boxWidth by remember { mutableStateOf(0f) }
+    val widthState = rememberUpdatedState(boxWidth)
+    val dragProgressNow = rememberUpdatedState(onDragProgress)
+    val dragEndNow = rememberUpdatedState(onDragEnd)
     Box(
         modifier = modifier
             .fillMaxSize()
+            .onGloballyPositioned { boxWidth = it.size.width.toFloat() }
             .pointerInput(Unit) {
                 var total = 0f
-                var fired = false
                 detectHorizontalDragGestures(
-                    onDragStart = { total = 0f; fired = false },
-                    onDragEnd = {},
+                    onDragStart = {
+                        total = 0f
+                        dragProgressNow.value(1f)
+                    },
+                    onDragEnd = { dragEndNow.value() },
+                    onDragCancel = { dragEndNow.value() },
                     onHorizontalDrag = { change, dragAmount ->
                         total += dragAmount
                         change.consume()
-                        if (!fired && total < -threshold) {
-                            fired = true
-                            onClose()
+                        val w = widthState.value
+                        if (w > 0f) {
+                            dragProgressNow.value((1f + total / w).coerceIn(0f, 1f))
                         }
                     }
                 )
