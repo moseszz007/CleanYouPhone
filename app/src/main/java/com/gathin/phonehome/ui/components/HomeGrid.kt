@@ -1,6 +1,8 @@
 package com.gathin.phonehome.ui.components
 
 import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -143,6 +145,20 @@ fun HomeGrid(
     val effects = LocalEffectsEnabled.current
     val slotBounds = remember { HashMap<Int, Rect>() }
     val gridState = rememberLazyGridState()
+    val pageShift = remember { Animatable(0f) }
+    var lastAnimatedPage by remember { mutableStateOf(page) }
+    LaunchedEffect(page) {
+        if (page == lastAnimatedPage) return@LaunchedEffect
+        val previous = lastAnimatedPage
+        lastAnimatedPage = page
+        if (!effects) {
+            pageShift.snapTo(0f)
+            return@LaunchedEffect
+        }
+        val direction = if (page > previous) 1f else -1f
+        pageShift.snapTo(direction * 0.14f)
+        pageShift.animateTo(0f, tween(durationMillis = 190, easing = FastOutSlowInEasing))
+    }
     val currentPage = rememberUpdatedState(page)
     val currentPageCount = rememberUpdatedState(pageCount)
     val pageSizeNow = rememberUpdatedState(pageSize)
@@ -559,7 +575,11 @@ fun HomeGrid(
             columns = GridCells.Fixed(columns),
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(swipeConnection),
+                .nestedScroll(swipeConnection)
+                .graphicsLayer {
+                    translationX = pageShift.value * containerSize.width.toFloat()
+                    alpha = 1f - (abs(pageShift.value) / 0.14f).coerceIn(0f, 1f) * 0.35f
+                },
             contentPadding = PaddingValues(vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

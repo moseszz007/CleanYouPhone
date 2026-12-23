@@ -128,7 +128,7 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun setHomeMode(mode: HomeMode) {
-        appContext.launcherDataStore.edit { it[Keys.homeMode] = mode.name }
+        appContext.launcherDataStore.edit { it[Keys.homeMode] = mode.key }
     }
 
     suspend fun setHomePages(pages: Int) {
@@ -259,7 +259,7 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { prefs ->
             payload.favoritePackages?.let { prefs[Keys.favorites] = it }
             payload.favoriteOrder?.let { prefs[Keys.favoriteOrder] = it.joinToString(",") }
-            payload.homeMode?.let { prefs[Keys.homeMode] = it.name }
+            payload.homeMode?.let { prefs[Keys.homeMode] = it.key }
             payload.homePages?.let { prefs[Keys.homePages] = it }
             payload.screenOrder?.let { prefs[Keys.screenOrder] = it.joinToString(",") }
             payload.effectsEnabled?.let { prefs[Keys.effectsEnabled] = it }

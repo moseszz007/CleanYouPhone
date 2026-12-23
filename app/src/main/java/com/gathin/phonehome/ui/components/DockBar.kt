@@ -1,16 +1,10 @@
 package com.gathin.phonehome.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,10 +16,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
 
@@ -37,11 +28,9 @@ fun DockBar(
     modifier: Modifier = Modifier,
     glass: Boolean = false,
     accent: Color? = null,
-    highlight: Boolean = false,
-    onAddClick: (() -> Unit)? = null
+    highlight: Boolean = false
 ) {
     val list = apps.take(DockRules.MAX_APPS)
-    val showAdd = onAddClick != null && list.size < DockRules.MAX_APPS
     val full = list.size >= DockRules.MAX_APPS
     val bounds = remember { mutableMapOf<String, Rect>() }
     LaunchedEffect(apps) { bounds.clear() }
@@ -72,38 +61,5 @@ fun DockBar(
                 onLongClick = { onLongPress(app, bounds[app.key]) }
             )
         }
-        if (showAdd && onAddClick != null) {
-            DockAddTile(
-                onClick = onAddClick,
-                modifier = if (full) Modifier.weight(1f) else Modifier
-            )
-        }
-    }
-}
-
-@Composable
-private fun DockAddTile(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val iconSize = (56 * LocalIconScale.current).dp
-    Box(
-        modifier = modifier
-            .padding(vertical = 6.dp, horizontal = 4.dp)
-            .size(iconSize)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-            .clickable(
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.dock_add_app),
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Add,
-            contentDescription = stringResource(R.string.dock_add_app),
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-        )
     }
 }

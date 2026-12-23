@@ -96,9 +96,7 @@ fun HomeScreen(
     onReorderFolder: (String, List<String>) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onMoveToDock: (AppInfo, Int?) -> Unit,
-    onOpenDockPicker: () -> Unit = {},
-    allAppsMode: Boolean = false,
-    homePages: Int = 1,
+    allAppsMode: Boolean = false,    homePages: Int = 1,
     homeWidgets: List<String> = emptyList(),
     onSetHomePages: (Int) -> Unit = {},
     onOpenDashboard: () -> Unit = {},
@@ -217,8 +215,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         glass = glass,
                         accent = accent,
-                        highlight = dockHighlight,
-                        onAddClick = onOpenDockPicker
+                        highlight = dockHighlight
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -365,8 +362,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     glass = glass,
                     accent = accent,
-                    highlight = dockHighlight,
-                    onAddClick = onOpenDockPicker
+                    highlight = dockHighlight
                 )
             }
             Spacer(Modifier.height(4.dp))

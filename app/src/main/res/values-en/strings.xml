@@ -97,9 +97,6 @@
     <string name="settings_choose">Choose</string>
     <string name="settings_dock_pick_title">Dock app</string>
     <string name="settings_dock_remove">Remove from dock</string>
-    <string name="dock_add_app">Add an app to the dock</string>
-    <string name="dock_picker_title">Add to dock (%1$d of %2$d)</string>
-    <string name="dock_picker_empty">All apps are already in the dock</string>
 
     <!-- Wallpapers -->
     <string name="wallpapers_back">Back</string>

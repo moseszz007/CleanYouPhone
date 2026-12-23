@@ -3,10 +3,16 @@ package com.gathin.phonehome.ui
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -36,7 +42,6 @@ import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
-import com.gathin.phonehome.ui.components.DockPickerDialog
 import com.gathin.phonehome.ui.components.FolderPickerPopup
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
@@ -116,7 +121,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
     var dashboardOpen by remember { mutableStateOf(false) }
-    var dockPickerOpen by remember { mutableStateOf(false) }
     val wallpaperScrim = remember(wallpaperLuminance, darkTheme) {
         val lum = wallpaperLuminance ?: 0.5f
         if (darkTheme) (0.46f + lum * 0.42f).coerceIn(0.46f, 0.86f)
@@ -137,7 +141,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
     LaunchedEffect(homeEpoch) {
         dashboardOpen = false
-        dockPickerOpen = false
     }
 
     LaunchedEffect(launchError) {
@@ -279,12 +282,29 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onLaunch = viewModel::launch,
                 onOpenSettings = viewModel::openSeniorSettings
             )
-            dashboardOpen -> DashboardScreen(
-                weather = weather,
-                onClose = { dashboardOpen = false }
-            )
             else -> {
-                HomeScreen(
+                AnimatedContent(
+                    targetState = dashboardOpen,
+                    transitionSpec = {
+                        val duration = if (effectsOn) 240 else 0
+                        if (targetState) {
+                            (slideInHorizontally(tween(duration)) { -it } + fadeIn(tween(duration))) togetherWith
+                                (slideOutHorizontally(tween(duration)) { it } + fadeOut(tween(duration)))
+                        } else {
+                            (slideInHorizontally(tween(duration)) { it } + fadeIn(tween(duration))) togetherWith
+                                (slideOutHorizontally(tween(duration)) { -it } + fadeOut(tween(duration)))
+                        }
+                    },
+                    label = "dashboardPage"
+                ) { showDashboard ->
+                    if (showDashboard) {
+                        DashboardScreen(
+                            weather = weather,
+                            onClose = { dashboardOpen = false }
+                        )
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            HomeScreen(
                     homeItems = homeItems,
                     dockApps = dockApps,
                     columns = columns,
@@ -307,7 +327,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onReorderFolder = viewModel::reorderFolderApps,
                     onDropToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
                     onMoveToDock = viewModel::moveToDock,
-                    onOpenDockPicker = { dockPickerOpen = true },
                     allAppsMode = allAppsMode,
                     homePages = settings.homePages,
                     homeWidgets = settings.homeWidgets,
@@ -348,6 +367,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         },
                         onClose = viewModel::closeDrawer
                     )
+                }
+                        }
+                    }
                 }
             }
         }
@@ -454,24 +476,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.closeFolderPicker()
             },
             onDismiss = { viewModel.closeFolderPicker() }
-        )
-    }
-
-    if (dockPickerOpen) {
-        val available = allApps
-            .asSequence()
-            .filter { it.packageName !in effectiveDock && it.packageName !in settings.hiddenPackages }
-            .distinctBy { it.packageName }
-            .sortedBy { it.label.lowercase() }
-            .toList()
-        DockPickerDialog(
-            apps = available,
-            dockCount = dockApps.size,
-            onPick = { app ->
-                viewModel.moveToDock(app)
-                dockPickerOpen = false
-            },
-            onDismiss = { dockPickerOpen = false }
         )
     }
 }

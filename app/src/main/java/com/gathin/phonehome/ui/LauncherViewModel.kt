@@ -710,7 +710,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
-                val base = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val rawBase = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
+                val installed = apps.value.map { it.packageName }.toSet()
+                val base = rawBase
+                    .filter { it !in current.hiddenPackages && (installed.isEmpty() || it in installed) }
+                    .distinct()
+                    .take(DockRules.MAX_APPS)
                 val wasInDock = app.packageName in base
                 val result = DockRules.insert(base, app.packageName, dockIndex)
                 if (!result.changed) return@withLock

@@ -5,6 +5,8 @@ enum class HomeMode(val key: String) {
     ALL_APPS("all");
 
     companion object {
-        fun fromKey(key: String?): HomeMode = entries.firstOrNull { it.key == key } ?: DRAWER
+        fun fromKey(key: String?): HomeMode = entries.firstOrNull {
+            it.key == key || it.name == key
+        } ?: DRAWER
     }
 }
