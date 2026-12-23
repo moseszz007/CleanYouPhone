@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.HomeItem
 import kotlinx.coroutines.delay
@@ -109,7 +110,6 @@ fun HomeGrid(
     onPageChange: (Int) -> Unit = {},
     onAddPage: (() -> Unit)? = null,
     dockDropRect: Rect? = null,
-    dockSlots: Int = 4,
     onDockHover: (Boolean) -> Unit = {},
     onDropToDock: (AppInfo, Int?) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
@@ -156,7 +156,6 @@ fun HomeGrid(
     val openLeftNow = rememberUpdatedState(onOpenLeftPage)
     val doubleTapEmptyNow = rememberUpdatedState(onDoubleTapEmpty)
     val emptyLongPressNow = rememberUpdatedState(onEmptyLongPress)
-    val dockSlotsNow = rememberUpdatedState(dockSlots.coerceIn(4, 5))
     val addPageNow = rememberUpdatedState(onAddPage)
     val dockRect = rememberUpdatedState(dockDropRect)
     val hoverToDock = rememberUpdatedState(onDockHover)
@@ -249,7 +248,7 @@ fun HomeGrid(
         val entry = global?.let { g -> order.getOrNull(g) ?: HomeItem.Gap("empty") }
         val aboveGrid = pointerRoot.y < containerOrigin.y
         val overDelete = deleteRect?.contains(pointerRoot) == true
-        val slots = dockSlotsNow.value
+        val slots = DockRules.MAX_APPS
         val dockSlot = dockRect.value?.let { rect ->
             if (rect.width > 0f) {
                 (((pointerRoot.x - rect.left) / (rect.width / slots.toFloat())).toInt()).coerceIn(0, slots - 1)

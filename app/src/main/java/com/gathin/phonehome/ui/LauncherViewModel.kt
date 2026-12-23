@@ -16,6 +16,7 @@ import com.gathin.phonehome.data.AppShortcut
 import com.gathin.phonehome.data.SettingsRepository
 import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.ShortcutRepository
+import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FOLDER_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GAP_TOKEN_PREFIX
@@ -223,9 +224,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val dockApps: StateFlow<List<AppInfo>> = combine(apps, settings) { list, s ->
         val dock = if (s.dockPackages.isEmpty()) defaultDockPackages(getApplication()) else s.dockPackages
-        dock.mapNotNull { pkg ->
-            if (pkg in s.hiddenPackages) null else list.firstOrNull { it.packageName == pkg }
-        }
+        dock.asSequence()
+            .filter { it !in s.hiddenPackages }
+            .distinct()
+            .mapNotNull { pkg -> list.firstOrNull { it.packageName == pkg } }
+            .take(DockRules.MAX_APPS)
+            .toList()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
@@ -708,15 +712,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val current = settingsRepository.settings.first()
                 val base = current.dockPackages.ifEmpty { defaultDockPackages(getApplication()) }
                 val wasInDock = app.packageName in base
-                if (wasInDock && dockIndex == null) return@withLock
-                val dock = base.filterNot { it == app.packageName }.toMutableList()
-                val target = (dockIndex ?: dock.size).coerceIn(0, dock.size)
-                dock.add(target, app.packageName)
-                val slots = current.dockSlots.coerceIn(4, 5)
-                val displaced = mutableListOf<String>()
-                while (dock.size > slots) displaced += dock.removeAt(dock.lastIndex)
-                if (dock == base && displaced.isEmpty() && !wasInDock) return@withLock
-                if (dock != base) settingsRepository.setDock(dock)
+                val result = DockRules.insert(base, app.packageName, dockIndex)
+                if (!result.changed) return@withLock
+                if (result.dock != base) settingsRepository.setDock(result.dock)
+                if (result.dock.size >= DockRules.MAX_APPS && current.dockSlots < DockRules.MAX_APPS) {
+                    settingsRepository.setDockSlots(DockRules.MAX_APPS)
+                }
+                val displaced = result.displaced
                 if (current.homeMode == HomeMode.ALL_APPS) {
                     val order = current.screenOrder.filterNot { it == app.packageName }
                     if (displaced.isNotEmpty()) {

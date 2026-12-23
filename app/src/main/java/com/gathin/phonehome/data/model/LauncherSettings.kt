@@ -16,7 +16,7 @@ data class LauncherSettings(
     val notificationDots: Boolean = true,
     val doubleTapLock: Boolean = false,
     val lockDesktop: Boolean = false,
-    val dockSlots: Int = 4,
+    val dockSlots: Int = DockRules.MAX_APPS,
     val homeWidgets: List<String> = listOf(HomeWidgets.CLOCK_WEATHER),
     val gridColumns: Int = 0,
     val favoriteRows: Int = 2,

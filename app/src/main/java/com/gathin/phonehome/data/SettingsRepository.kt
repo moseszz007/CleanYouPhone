@@ -86,7 +86,7 @@ class SettingsRepository(context: Context) {
                 notificationDots = prefs[Keys.notificationDots] ?: true,
                 doubleTapLock = prefs[Keys.doubleTapLock] ?: false,
                 lockDesktop = prefs[Keys.lockDesktop] ?: false,
-                dockSlots = (prefs[Keys.dockSlots] ?: 4).coerceIn(4, 5),
+                dockSlots = (prefs[Keys.dockSlots] ?: com.gathin.phonehome.data.model.DockRules.MAX_APPS).coerceIn(4, 5),
                 homeWidgets = prefs[Keys.homeWidgets]
                     ?.split(",")
                     ?.map { it.trim() }

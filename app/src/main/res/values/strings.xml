@@ -93,10 +93,13 @@
     <string name="settings_weather_city_title">Город для погоды</string>
     <string name="settings_weather_city_placeholder">Например, Пенза</string>
     <string name="settings_selected">Выбрано</string>
-    <string name="settings_dock_hint">Четыре приложения для нижней панели</string>
+    <string name="settings_dock_hint">До пяти приложений для нижней панели</string>
     <string name="settings_choose">Выбрать</string>
     <string name="settings_dock_pick_title">Приложение для дока</string>
     <string name="settings_dock_remove">Убрать из дока</string>
+    <string name="dock_add_app">Добавить приложение в док</string>
+    <string name="dock_picker_title">Добавить в док (%1$d из %2$d)</string>
+    <string name="dock_picker_empty">Все приложения уже в доке</string>
 
     <!-- Wallpapers -->
     <string name="wallpapers_back">Назад</string>

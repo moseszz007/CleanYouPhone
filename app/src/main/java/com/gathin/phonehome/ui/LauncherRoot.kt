@@ -32,9 +32,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
 import com.gathin.phonehome.access.LockAccessibilityService
+import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
+import com.gathin.phonehome.ui.components.DockPickerDialog
 import com.gathin.phonehome.ui.components.FolderPickerPopup
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
@@ -101,7 +103,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         null
     }
     val effectiveDock = remember(settings.dockPackages, dockApps) {
-        if (settings.dockPackages.isEmpty()) dockApps.map { it.packageName } else settings.dockPackages
+        if (settings.dockPackages.isEmpty()) {
+            dockApps.map { it.packageName }
+        } else {
+            settings.dockPackages.take(DockRules.MAX_APPS)
+        }
     }
     val settingsForScreen = remember(settings, effectiveDock) { settings.copy(dockPackages = effectiveDock) }
     val season = Season.current(Season.fromKey(settings.seasonChoice))
@@ -110,6 +116,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
     var dashboardOpen by remember { mutableStateOf(false) }
+    var dockPickerOpen by remember { mutableStateOf(false) }
     val wallpaperScrim = remember(wallpaperLuminance, darkTheme) {
         val lum = wallpaperLuminance ?: 0.5f
         if (darkTheme) (0.46f + lum * 0.42f).coerceIn(0.46f, 0.86f)
@@ -130,6 +137,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
     LaunchedEffect(homeEpoch) {
         dashboardOpen = false
+        dockPickerOpen = false
     }
 
     LaunchedEffect(launchError) {
@@ -247,7 +255,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onNotificationDots = viewModel::setNotificationDots,
                 onDoubleTapLock = viewModel::setDoubleTapLock,
                 onLockDesktop = viewModel::setLockDesktop,
-                onDockSlots = viewModel::setDockSlots,
                 onHomeWidgets = viewModel::setHomeWidgets,
                 onDock = viewModel::setDock,
                 onClearFavorites = viewModel::clearFavorites,
@@ -300,9 +307,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onReorderFolder = viewModel::reorderFolderApps,
                     onDropToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
                     onMoveToDock = viewModel::moveToDock,
+                    onOpenDockPicker = { dockPickerOpen = true },
                     allAppsMode = allAppsMode,
                     homePages = settings.homePages,
-                    dockSlots = settings.dockSlots,
                     homeWidgets = settings.homeWidgets,
                     onSetHomePages = viewModel::setHomePages,
                     onOpenDashboard = { dashboardOpen = true },
@@ -400,8 +407,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 null
             },
             onAddToDock = if (
-                (allAppsMode || settings.favoritePackages.contains(app.packageName)) &&
-                app.packageName !in effectiveDock
+                app.packageName !in effectiveDock &&
+                dockApps.size < DockRules.MAX_APPS
             ) {
                 {
                     viewModel.moveToDock(app)
@@ -447,6 +454,24 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.closeFolderPicker()
             },
             onDismiss = { viewModel.closeFolderPicker() }
+        )
+    }
+
+    if (dockPickerOpen) {
+        val available = allApps
+            .asSequence()
+            .filter { it.packageName !in effectiveDock && it.packageName !in settings.hiddenPackages }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+            .toList()
+        DockPickerDialog(
+            apps = available,
+            dockCount = dockApps.size,
+            onPick = { app ->
+                viewModel.moveToDock(app)
+                dockPickerOpen = false
+            },
+            onDismiss = { dockPickerOpen = false }
         )
     }
 }

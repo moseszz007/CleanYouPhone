@@ -121,7 +121,7 @@ object SettingsBackup {
                 root.optBoolean("lockDesktop", false)
             } else null,
             dockSlots = if (root.has("dockSlots")) {
-                root.optInt("dockSlots", 4).takeIf { it in 4..5 }
+                root.optInt("dockSlots", com.gathin.phonehome.data.model.DockRules.MAX_APPS).takeIf { it in 4..5 }
             } else null,
             homeWidgets = if (root.has("homeWidgets")) {
                 root.optJSONArray("homeWidgets").toStringList()

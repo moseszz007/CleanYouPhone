@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.gathin.phonehome.R
 import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.LauncherSettings
@@ -87,7 +88,6 @@ fun LauncherSettingsScreen(
     onNotificationDots: (Boolean) -> Unit,
     onDoubleTapLock: (Boolean) -> Unit,
     onLockDesktop: (Boolean) -> Unit,
-    onDockSlots: (Int) -> Unit,
     onHomeWidgets: (List<String>) -> Unit,
     onDock: (List<String>) -> Unit,
     onClearFavorites: () -> Unit,
@@ -249,15 +249,6 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_lock_desktop),
                         checked = settings.lockDesktop,
                         onCheckedChange = onLockDesktop
-                    )
-                }
-                items(listOf(4, 5)) { slots ->
-                    SettingsRow(
-                        title = stringResource(
-                            if (slots == 5) R.string.settings_dock_slots_5 else R.string.settings_dock_slots_4
-                        ),
-                        selected = settings.dockSlots == slots,
-                        onClick = { onDockSlots(slots) }
                     )
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_widgets)) }
@@ -485,7 +476,6 @@ fun LauncherSettingsScreen(
                     DockEditor(
                         dock = settings.dockPackages,
                         apps = apps,
-                        slots = settings.dockSlots,
                         onDock = onDock
                     )
                 }
@@ -713,10 +703,9 @@ private fun SettingsRow(title: String, selected: Boolean, onClick: () -> Unit) {
 private fun DockEditor(
     dock: List<String>,
     apps: List<AppInfo>,
-    slots: Int = 4,
     onDock: (List<String>) -> Unit
 ) {
-    val slotCount = slots.coerceIn(4, 5)
+    val slotCount = DockRules.MAX_APPS
     var pickIndex by remember { mutableStateOf<Int?>(null) }
     Text(
         text = stringResource(R.string.settings_dock_hint),

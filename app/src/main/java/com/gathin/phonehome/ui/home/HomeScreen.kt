@@ -96,9 +96,9 @@ fun HomeScreen(
     onReorderFolder: (String, List<String>) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onMoveToDock: (AppInfo, Int?) -> Unit,
+    onOpenDockPicker: () -> Unit = {},
     allAppsMode: Boolean = false,
     homePages: Int = 1,
-    dockSlots: Int = 4,
     homeWidgets: List<String> = emptyList(),
     onSetHomePages: (Int) -> Unit = {},
     onOpenDashboard: () -> Unit = {},
@@ -218,7 +218,7 @@ fun HomeScreen(
                         glass = glass,
                         accent = accent,
                         highlight = dockHighlight,
-                        slots = dockSlots
+                        onAddClick = onOpenDockPicker
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -271,7 +271,6 @@ fun HomeScreen(
                                 onPageChange = { page = it },
                                 onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                                 dockDropRect = dockBounds,
-                                dockSlots = dockSlots,
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
                                 onDropToFolder = onDropToFolder,
@@ -344,7 +343,6 @@ fun HomeScreen(
                             onPageChange = { page = it },
                             onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                             dockDropRect = dockBounds,
-                            dockSlots = dockSlots,
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,
                             onDropToFolder = onDropToFolder,
@@ -368,7 +366,7 @@ fun HomeScreen(
                     glass = glass,
                     accent = accent,
                     highlight = dockHighlight,
-                    slots = dockSlots
+                    onAddClick = onOpenDockPicker
                 )
             }
             Spacer(Modifier.height(4.dp))
