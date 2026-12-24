@@ -34,6 +34,7 @@ import com.gathin.phonehome.data.wallpaper.WallpaperApi
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
 import com.gathin.phonehome.data.wallpaper.WallpaperSource
 import com.gathin.phonehome.data.wallpaper.WallpaperStore
+import com.gathin.phonehome.data.weather.WeatherCache
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.WeatherRepository
 import com.gathin.phonehome.util.PackageUtils
@@ -264,21 +265,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
         }
         viewModelScope.launch {
+            val appContext = getApplication<Application>()
             settings.map { it.weatherEnabled to it.weatherCity }
                 .distinctUntilChanged()
                 .collectLatest { (enabled, city) ->
                     if (!enabled) {
                         _weather.value = null
                     } else {
-                        while (true) {
-                            _weather.value = try {
+                        _weather.value = WeatherCache.load(appContext, city)
+                        while (isActive) {
+                            val fresh = try {
                                 weatherRepository.load(city)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                _weather.value
+                                null
                             }
-                            delay(30 * 60_000L)
+                            if (fresh != null) {
+                                _weather.value = fresh
+                                WeatherCache.save(appContext, city, fresh)
+                                delay(30 * 60_000L)
+                            } else {
+                                delay(2 * 60_000L)
+                            }
                         }
                     }
                 }
@@ -726,6 +735,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setFolderLarge(folderId: String, large: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val updated = current.folders.map { folder ->
+                    if (folder.id == folderId) folder.copy(large = large) else folder
+                }
+                settingsRepository.setFolders(updated)
+            }
+        }
+    }
+
     fun renameFolder(folderId: String, name: String) {
         viewModelScope.launch {
             settingsMutex.withLock {
@@ -874,6 +895,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 settingsRepository.setAppLockPinHash("")
+            }
+        }
+    }
+
+    fun setOnboardingDone(done: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setOnboardingDone(done)
             }
         }
     }

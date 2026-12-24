@@ -38,6 +38,7 @@ fun HomeMenuPopup(
     onWallpapers: () -> Unit,
     onRefresh: () -> Unit,
     onCompact: () -> Unit,
+    onEdit: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val margin = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -80,6 +81,7 @@ fun HomeMenuPopup(
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 MenuRow(text = stringResource(R.string.dialog_menu_settings), onClick = onSettings)
                 MenuRow(text = stringResource(R.string.wallpapers_title), onClick = onWallpapers)
+                MenuRow(text = stringResource(R.string.dialog_menu_edit), onClick = onEdit)
                 MenuRow(text = stringResource(R.string.dialog_menu_refresh), onClick = onRefresh)
                 MenuRow(text = stringResource(R.string.dialog_menu_compact), onClick = onCompact)
                 MenuRow(text = stringResource(R.string.dialog_close), onClick = onDismiss)

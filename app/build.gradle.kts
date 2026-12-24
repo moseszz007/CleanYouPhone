@@ -20,8 +20,8 @@ android {
         applicationId = "com.gathin.phonehome"
         minSdk = 26
         targetSdk = 35
-        versionCode = 55
-        versionName = "1.1.0-compose"
+        versionCode = 56
+        versionName = "1.2.0-compose"
         vectorDrawables { useSupportLibrary = true }
     }
 

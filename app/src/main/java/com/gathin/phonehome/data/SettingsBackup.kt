@@ -218,7 +218,8 @@ object SettingsBackup {
                     FolderData(
                         id = id,
                         name = item.optString("name", "Папка"),
-                        packages = packages
+                        packages = packages,
+                        large = item.optBoolean("large", false)
                     )
                 )
             }
@@ -232,6 +233,7 @@ object SettingsBackup {
             item.put("id", folder.id)
             item.put("name", folder.name)
             item.put("packages", JSONArray(folder.packages))
+            item.put("large", folder.large)
             array.put(item)
         }
         return array

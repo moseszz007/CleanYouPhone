@@ -85,7 +85,8 @@ fun FolderPopup(
     onDismiss: () -> Unit,
     availableApps: List<AppInfo> = emptyList(),
     onAdd: (AppInfo) -> Unit = {},
-    onReorder: (List<String>) -> Unit = {}
+    onReorder: (List<String>) -> Unit = {},
+    onToggleLarge: (Boolean) -> Unit = {}
 ) {
     var renaming by remember(folder.id) { mutableStateOf(false) }
     var confirmDelete by remember(folder.id) { mutableStateOf(false) }
@@ -319,6 +320,15 @@ fun FolderPopup(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        TextButton(onClick = { onToggleLarge(!folder.large) }) {
+                            Text(
+                                text = stringResource(
+                                    if (folder.large) R.string.folder_view_icon else R.string.folder_view_tile
+                                ),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 13.sp
+                            )
+                        }
                         TextButton(onClick = {
                             draft = folder.name
                             renaming = true

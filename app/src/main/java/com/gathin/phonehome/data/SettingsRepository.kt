@@ -65,6 +65,7 @@ class SettingsRepository(context: Context) {
         val appLockPinHash = stringPreferencesKey("app_lock_pin_hash")
         val wallpaperPath = stringPreferencesKey("wallpaper_path")
         val wallpaperCategory = stringPreferencesKey("wallpaper_category")
+        val onboardingDone = booleanPreferencesKey("onboarding_done")
         val folders = stringPreferencesKey("folders_json")
         val senior = stringPreferencesKey("senior_json")
     }
@@ -125,6 +126,7 @@ class SettingsRepository(context: Context) {
                 folders = parseFolders(prefs[Keys.folders]),
                 wallpaperPath = prefs[Keys.wallpaperPath],
                 wallpaperCategory = prefs[Keys.wallpaperCategory] ?: "nature",
+                onboardingDone = prefs[Keys.onboardingDone] ?: false,
                 senior = parseSenior(prefs[Keys.senior])
             )
         }
@@ -285,6 +287,10 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    suspend fun setOnboardingDone(done: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.onboardingDone] = done }
+    }
+
     suspend fun setFolders(folders: List<FolderData>) {
         appContext.launcherDataStore.edit { prefs ->
             prefs[Keys.folders] = foldersToJson(folders)
@@ -366,8 +372,9 @@ class SettingsRepository(context: Context) {
                 add(
                     FolderData(
                         id = id,
-                        name = item.optString("name", "Папка"),
-                        packages = list
+                        name = item.optString("name", appContext.getString(com.gathin.phonehome.R.string.folder_default_name)),
+                        packages = list,
+                        large = item.optBoolean("large", false)
                     )
                 )
             }
@@ -381,6 +388,7 @@ class SettingsRepository(context: Context) {
             item.put("id", folder.id)
             item.put("name", folder.name)
             item.put("packages", org.json.JSONArray(folder.packages))
+            item.put("large", folder.large)
             array.put(item)
         }
         return array.toString()

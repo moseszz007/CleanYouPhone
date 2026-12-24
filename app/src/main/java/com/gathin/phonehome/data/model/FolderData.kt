@@ -6,5 +6,6 @@ import androidx.compose.runtime.Immutable
 data class FolderData(
     val id: String,
     val name: String,
-    val packages: List<String>
+    val packages: List<String>,
+    val large: Boolean = false
 )

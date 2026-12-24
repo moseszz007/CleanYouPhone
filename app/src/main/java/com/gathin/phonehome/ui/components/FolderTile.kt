@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
@@ -28,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +57,7 @@ fun FolderTile(
     val preview = remember(folder.packages, apps) {
         folder.packages.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }.take(9)
     }
+    val wide = folder.large
     val large = folder.packages.size > 4
     val iconScale = LocalIconScale.current
     val labelScale = LocalLabelScale.current
@@ -67,6 +73,73 @@ fun FolderTile(
         folder.name,
         folder.packages.size
     )
+    if (wide) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(26.dp))
+                .iosGlassSurface(cornerRadius = 26.dp)
+                .then(clickModifier)
+                .padding(10.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = description
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                if (preview.isEmpty()) {
+                    Icon(
+                        imageVector = Icons.Outlined.Folder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(34.dp)
+                    )
+                } else {
+                    val mini = (22 * iconScale).dp
+                    val gap = 4.dp
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                        preview.chunked(3).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                row.forEach { app ->
+                                    Image(
+                                        bitmap = app.icon,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .size(mini)
+                                            .clip(RoundedCornerShape(7.dp))
+                                    )
+                                }
+                                repeat(3 - row.size) { Spacer(Modifier.size(mini)) }
+                            }
+                        }
+                    }
+                }
+                NotificationBadge(
+                    count = badgeCount,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                )
+            }
+            Text(
+                text = folder.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        return
+    }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))

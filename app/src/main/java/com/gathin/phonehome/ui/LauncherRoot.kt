@@ -52,6 +52,7 @@ import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
 import com.gathin.phonehome.ui.home.HomeScreen
+import com.gathin.phonehome.ui.onboarding.OnboardingScreen
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.season.SeasonalBackdrop
 import com.gathin.phonehome.ui.season.palette
@@ -144,7 +145,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         dashboardOpen = true
         dashboardVisible = true
         dashJob = dashScope.launch {
-            dashboardProgress.animateTo(1f, tween(durationMillis = if (effectsOn) 220 else 0, easing = FastOutSlowInEasing))
+            dashboardProgress.animateTo(1f, tween(durationMillis = if (effectsOn) 260 else 0, easing = FastOutSlowInEasing))
             dashJob = null
         }
     }
@@ -154,7 +155,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         dashDragging = false
         dashboardOpen = false
         dashJob = dashScope.launch {
-            dashboardProgress.animateTo(0f, tween(durationMillis = if (effectsOn) 220 else 0, easing = FastOutSlowInEasing))
+            dashboardProgress.animateTo(0f, tween(durationMillis = if (effectsOn) 260 else 0, easing = FastOutSlowInEasing))
             dashboardVisible = false
             dashJob = null
         }
@@ -170,7 +171,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     }
     fun onDashboardDragEnd(commit: Boolean? = null) {
         if (!dashDragging) return
-        val shouldOpen = commit ?: (dashDragProgress >= 0.6f)
+        val shouldOpen = commit ?: (dashDragProgress > 0.85f)
         val start = dashDragProgress
         dashDragging = false
         dashboardOpen = shouldOpen
@@ -179,7 +180,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             dashboardProgress.snapTo(start)
             dashboardProgress.animateTo(
                 if (shouldOpen) 1f else 0f,
-                tween(durationMillis = if (effectsOn) 180 else 0, easing = FastOutSlowInEasing)
+                tween(durationMillis = if (effectsOn) 240 else 0, easing = FastOutSlowInEasing)
             )
             if (!shouldOpen) dashboardVisible = false
             dashJob = null
@@ -202,6 +203,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
     fun performGesture(action: String) {
+        if (allAppsMode && (action == GestureActions.DRAWER || action == GestureActions.SEARCH)) return
         when (action) {
             GestureActions.DRAWER -> viewModel.openDrawer()
             GestureActions.SEARCH -> viewModel.openSearch()
@@ -239,6 +241,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         dashboardOpen = false
         dashboardVisible = false
         dashboardProgress.snapTo(0f)
+    }
+
+    LaunchedEffect(allAppsMode) {
+        if (allAppsMode) viewModel.closeDrawer()
     }
 
     LaunchedEffect(launchError) {
@@ -328,6 +334,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onClear = viewModel::clearWallpaper,
                 loadThumb = { wallpaperItem -> viewModel.wallpaperThumb(wallpaperItem) }
             )
+            !settings.onboardingDone -> OnboardingScreen(
+                settings = settings,
+                onMode = viewModel::setHomeMode,
+                onOpenWallpapers = viewModel::openWallpapers,
+                onFinish = { viewModel.setOnboardingDone(true) }
+            )
             seniorSettingsOpen -> SeniorSettingsScreen(
                 config = settings.senior,
                 apps = allApps,
@@ -376,7 +388,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onRestore = viewModel::restoreSettings,
                 onOpenWallpapers = viewModel::openWallpapers,
                 onClearWallpaper = viewModel::clearWallpaper,
-                onOpenSeniorSettings = viewModel::openSeniorSettings
+                onOpenSeniorSettings = viewModel::openSeniorSettings,
+                onOpenOnboarding = {
+                    viewModel.closeSettings()
+                    viewModel.setOnboardingDone(false)
+                }
             )
             settings.senior.enabled -> SeniorHomeScreen(
                 config = settings.senior,
@@ -439,6 +455,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onRenameFolder = { folder, name -> viewModel.renameFolder(folder.id, name) },
                     onAddToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
                     onReorderFolder = viewModel::reorderFolderApps,
+                    onToggleFolderLarge = viewModel::setFolderLarge,
                     onDropToFolder = { folder, app -> viewModel.addToFolder(folder.id, app) },
                     onCombineToFolder = viewModel::combineToFolder,
                     onMoveToDock = viewModel::moveToDock,
@@ -455,18 +472,19 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onOpenWallpapers = viewModel::openWallpapers,
                     onRefresh = viewModel::refresh,
                     onCompactHome = viewModel::compactHome,
+                    onEditScreen = viewModel::startReorder,
                     editingLocked = desktopLocked,
                     homeEpoch = homeEpoch,
                     onDoubleTapEmpty = doubleTapCallback
                 )
                 AnimatedVisibility(
-                    visible = drawerOpen,
+                    visible = drawerOpen && !allAppsMode,
                     enter = slideInVertically(tween(if (effectsOn) 200 else 0)) { it },
                     exit = slideOutVertically(tween(if (effectsOn) 180 else 0)) { it }
                 ) {
                     AppDrawer(
                         query = query,
-                        apps = if (allAppsMode && query.isBlank()) emptyList() else filteredApps,
+                        apps = filteredApps,
                         columns = columns,
                         background = drawerBackground,
                         showLabels = !settings.hideLabels,

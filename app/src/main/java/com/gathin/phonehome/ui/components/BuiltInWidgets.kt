@@ -69,6 +69,8 @@ fun BuiltInWidgetsColumn(
     val smallTokens = listOf(HomeWidgets.CLOCK_TILE, HomeWidgets.CLOCK_DIGITAL, HomeWidgets.WEATHER_TILE)
         .filter { it in widgets }
     if (!hasCard && smallTokens.isEmpty()) return
+    val weatherTileShown = HomeWidgets.WEATHER_TILE in widgets
+    val clockWeather = if (weatherTileShown) null else weather
     val clockLabel = stringResource(R.string.widget_label_clock)
     val weatherLabel = stringResource(R.string.widget_label_weather)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -77,7 +79,7 @@ fun BuiltInWidgetsColumn(
                 modifier = Modifier.fillMaxWidth(),
                 glass = glass,
                 accent = accent,
-                weather = weather
+                weather = clockWeather
             )
         }
         smallTokens.chunked(2).forEach { chunk ->
@@ -93,7 +95,7 @@ fun BuiltInWidgetsColumn(
                         val tileModifier = Modifier.fillMaxWidth()
                         when (token) {
                             HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier)
-                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = weather, modifier = tileModifier)
+                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier)
                             else -> IosWeatherTile(weather = weather, modifier = tileModifier)
                         }
                         Spacer(Modifier.height(4.dp))

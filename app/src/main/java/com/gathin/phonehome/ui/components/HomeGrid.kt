@@ -79,6 +79,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.GridPaging
 import com.gathin.phonehome.data.model.HomeItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -133,8 +134,8 @@ fun HomeGrid(
         )
         return
     }
-    val pageSize = (columns * rows).coerceAtLeast(1)
     var order by remember { mutableStateOf(items) }
+    val pageRanges = remember(order, columns, rows) { GridPaging.pageRanges(order, columns, rows) }
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragActive by remember { mutableStateOf(false) }
     var draggingItem by remember { mutableStateOf<HomeItem?>(null) }
@@ -169,11 +170,12 @@ fun HomeGrid(
         }
         val direction = if (page > previous) 1f else -1f
         pageShift.snapTo(direction * 0.10f)
-        pageShift.animateTo(0f, tween(durationMillis = 120, easing = FastOutSlowInEasing))
+        pageShift.animateTo(0f, tween(durationMillis = 150, easing = FastOutSlowInEasing))
     }
     val currentPage = rememberUpdatedState(page)
     val currentPageCount = rememberUpdatedState(pageCount)
-    val pageSizeNow = rememberUpdatedState(pageSize)
+    val pageStartNow = rememberUpdatedState(pageRanges.getOrNull(page)?.first ?: 0)
+    val pageEndNow = rememberUpdatedState((pageRanges.getOrNull(page)?.last ?: -1) + 1)
     val launchNow = rememberUpdatedState(onLaunch)
     val longPressNow = rememberUpdatedState(onLongPress)
     val openFolderNow = rememberUpdatedState(onOpenFolder)
@@ -254,11 +256,11 @@ fun HomeGrid(
     fun trimmedOrder(list: List<HomeItem>): List<HomeItem> = list.dropLastWhile { it is HomeItem.Gap }
 
     fun slotAtPointer(pointerRoot: Offset): Int? {
-        val offset = currentPage.value * pageSizeNow.value
-        val total = pageSizeNow.value
-        for (local in 0 until total) {
-            val rect = slotBounds[local] ?: continue
-            if (rect.contains(pointerRoot)) return offset + local
+        val start = pageStartNow.value
+        val end = pageEndNow.value
+        for (g in start until end) {
+            val rect = slotBounds[g] ?: continue
+            if (rect.contains(pointerRoot)) return g
         }
         return null
     }
@@ -483,7 +485,7 @@ fun HomeGrid(
             } else {
                 val myGlobal = order.indexOfFirst { it.key == item.key }
                 val anchor = myGlobal.takeIf { it >= 0 }?.let { g ->
-                    slotBounds[g - currentPage.value * pageSizeNow.value]
+                    slotBounds[g]
                 }
                 when (item) {
                     is HomeItem.App -> longPressNow.value(item.app, anchor)
@@ -665,7 +667,7 @@ fun HomeGrid(
                                 val start = swipeDrag
                                 swipeSettleJob = gridScope.launch {
                                     val anim = Animatable(start)
-                                    anim.animateTo(0f, tween(durationMillis = 160, easing = FastOutSlowInEasing)) {
+                                    anim.animateTo(0f, tween(durationMillis = 200, easing = FastOutSlowInEasing)) {
                                         swipeDrag = value
                                     }
                                 }
@@ -684,8 +686,7 @@ fun HomeGrid(
                     val startSlot = startGlobal ?: return@awaitEachGesture
                     val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
                     if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture
-                    val local = startSlot - currentPage.value * pageSizeNow.value
-                    val tileRect = slotBounds[local] ?: return@awaitEachGesture
+                    val tileRect = slotBounds[startSlot] ?: return@awaitEachGesture
                     val startPointerRoot = containerOrigin + pressedChange.position
                     val dragBase = tileRect.topLeft - containerOrigin + Offset(
                         (tileRect.width - overlaySize) / 2f,
@@ -698,9 +699,12 @@ fun HomeGrid(
                 }
             }
     ) {
-        val pageOffset = page * pageSize
-        val displayItems = (0 until pageSize).map { local ->
-            order.getOrNull(pageOffset + local) ?: HomeItem.Gap("empty-$page-$local")
+        val pageStart = pageRanges.getOrNull(page)?.first ?: 0
+        val pageRange = pageRanges.getOrNull(page)
+        val displayItems: List<HomeItem> = if (pageRange != null) {
+            order.subList(pageRange.first, (pageRange.last + 1).coerceAtMost(order.size))
+        } else {
+            emptyList()
         }
         LazyVerticalGrid(
             state = gridState,
@@ -740,7 +744,13 @@ fun HomeGrid(
                     }
                 }
             }
-            itemsIndexed(displayItems, key = { _, entry -> entry.key }) { local, entry ->
+            itemsIndexed(
+                items = displayItems,
+                key = { _, entry -> entry.key },
+                span = { _, entry ->
+                    GridItemSpan(if (entry is HomeItem.Folder && entry.folder.large) 2 else 1)
+                }
+            ) { local, entry ->
                 if (entry is HomeItem.Gap) {
                     Box(
                         modifier = Modifier
@@ -749,7 +759,7 @@ fun HomeGrid(
                                 if (cellHeightPx > 0f) with(density) { cellHeightPx.toDp() }
                                 else if (showLabels) 89.dp else 68.dp
                             )
-                            .onGloballyPositioned { slotBounds[local] = it.boundsInRoot() }
+                            .onGloballyPositioned { slotBounds[pageStart + local] = it.boundsInRoot() }
                     )
                 } else {
                     val folderDescription = if (entry is HomeItem.Folder) {
@@ -768,7 +778,7 @@ fun HomeGrid(
                     val tileModifier = Modifier
                         .onGloballyPositioned {
                             val rect = it.boundsInRoot()
-                            slotBounds[local] = rect
+                            slotBounds[pageStart + local] = rect
                             if (cellHeightPx == 0f) cellHeightPx = it.size.height.toFloat()
                         }
                         .semantics {
@@ -778,7 +788,7 @@ fun HomeGrid(
                                     onClick { launchNow.value(entry.app); true }
                                     onLongClick {
                                         val g = order.indexOfFirst { it.key == entry.key }
-                                        val anchor = if (g >= 0) slotBounds[g - currentPage.value * pageSizeNow.value] else null
+                                        val anchor = if (g >= 0) slotBounds[g] else null
                                         longPressNow.value(entry.app, anchor)
                                         true
                                     }

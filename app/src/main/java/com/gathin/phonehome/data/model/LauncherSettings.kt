@@ -39,6 +39,7 @@ data class LauncherSettings(
     val folders: List<FolderData> = emptyList(),
     val wallpaperPath: String? = null,
     val wallpaperCategory: String = "nature",
+    val onboardingDone: Boolean = false,
     val senior: SeniorModeConfig = SeniorModeConfig()
 )
 

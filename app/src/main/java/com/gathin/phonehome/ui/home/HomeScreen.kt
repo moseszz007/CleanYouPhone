@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.GridPaging
 import com.gathin.phonehome.data.model.HomeItem
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
@@ -94,6 +95,7 @@ fun HomeScreen(
     onRenameFolder: (FolderData, String) -> Unit,
     onAddToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onReorderFolder: (String, List<String>) -> Unit = { _, _ -> },
+    onToggleFolderLarge: (String, Boolean) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     onMoveToDock: (AppInfo, Int?) -> Unit,
@@ -110,6 +112,7 @@ fun HomeScreen(
     onOpenWallpapers: () -> Unit,
     onRefresh: () -> Unit,
     onCompactHome: () -> Unit,
+    onEditScreen: () -> Unit = {},
     editingLocked: Boolean = false,
     homeEpoch: Int = 0
 ) {
@@ -184,18 +187,19 @@ fun HomeScreen(
                             .then(clockMenuModifier)
                             .then(swipeModifier)
                     ) {
+                        val landscapeClockWeather = if (HomeWidgets.WEATHER_TILE in homeWidgets) null else weather
                         if (HomeWidgets.CLOCK_WEATHER in homeWidgets) {
                             ClockWidget(
                                 modifier = Modifier.fillMaxWidth(),
                                 glass = glass,
                                 accent = accent,
-                                weather = weather,
+                                weather = landscapeClockWeather,
                                 compact = true
                             )
                         } else if (HomeWidgets.CLOCK_TILE in homeWidgets) {
                             IosClockTile(Modifier.size(140.dp))
                         } else if (HomeWidgets.CLOCK_DIGITAL in homeWidgets) {
-                            IosDigitalClockTile(weather = weather, modifier = Modifier.size(140.dp))
+                            IosDigitalClockTile(weather = landscapeClockWeather, modifier = Modifier.size(140.dp))
                         } else if (HomeWidgets.WEATHER_TILE in homeWidgets) {
                             IosWeatherTile(
                                 weather = weather,
@@ -237,8 +241,7 @@ fun HomeScreen(
                     val rowStep = if (showLabels) 98.dp else 78.dp
                     val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
                     val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
-                    val pageSize = columns * fitRows
-                    val neededPages = ((homeItems.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+                    val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                     val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
                     LaunchedEffect(pageCount) {
                         if (page > pageCount - 1) page = pageCount - 1
@@ -263,7 +266,7 @@ fun HomeScreen(
                                 onDeleteFolder = onDeleteFolder,
                                 onReorder = onReorder,
                                 onDoneReorder = onDoneReorder,
-                                onSwipeUp = onOpenDrawer,
+                                onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
                                 onSwipeDown = onExpandNotifications,
                                 onOpenLeftPage = onOpenDashboard,
                                 onLeftDragProgress = onOpenLeftDragProgress,
@@ -312,8 +315,7 @@ fun HomeScreen(
                 val rowStep = if (showLabels) 98.dp else 78.dp
                 val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
                 val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
-                val pageSize = columns * fitRows
-                val neededPages = ((homeItems.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+                val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                 val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
                 LaunchedEffect(pageCount) {
                     if (page > pageCount - 1) page = pageCount - 1
@@ -338,7 +340,7 @@ fun HomeScreen(
                             onDeleteFolder = onDeleteFolder,
                             onReorder = onReorder,
                             onDoneReorder = onDoneReorder,
-                            onSwipeUp = onOpenDrawer,
+                            onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
                             onSwipeDown = onExpandNotifications,
                             onOpenLeftPage = onOpenDashboard,
                             onLeftDragProgress = onOpenLeftDragProgress,
@@ -396,6 +398,10 @@ fun HomeScreen(
                 menuAnchor = null
                 onCompactHome()
             },
+            onEdit = {
+                menuAnchor = null
+                onEditScreen()
+            },
             onDismiss = { menuAnchor = null }
         )
     }
@@ -413,6 +419,7 @@ fun HomeScreen(
             onRemove = { app -> onRemoveFromFolder(folder, app) },
             onAdd = { app -> onAddToFolder(folder, app) },
             onReorder = { packages -> onReorderFolder(folder.id, packages) },
+            onToggleLarge = { large -> onToggleFolderLarge(folder.id, large) },
             onDelete = {
                 onDeleteFolder(folder)
                 openFolderId = null

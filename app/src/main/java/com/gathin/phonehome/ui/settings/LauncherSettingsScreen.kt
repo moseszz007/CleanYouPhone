@@ -110,7 +110,8 @@ fun LauncherSettingsScreen(
     onRestore: (String) -> Boolean,
     onOpenWallpapers: () -> Unit,
     onClearWallpaper: () -> Unit,
-    onOpenSeniorSettings: () -> Unit
+    onOpenSeniorSettings: () -> Unit,
+    onOpenOnboarding: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     var showCityDialog by remember { mutableStateOf(false) }
@@ -534,6 +535,13 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_locked_apps_count, settings.lockedPackages.size),
                         selected = false,
                         onClick = { showLockedDialog = true }
+                    )
+                }
+                item {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_onboarding),
+                        selected = false,
+                        onClick = onOpenOnboarding
                     )
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_backup)) }

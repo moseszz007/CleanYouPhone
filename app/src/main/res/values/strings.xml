@@ -116,6 +116,20 @@
     <string name="pin_error_format">PIN должен состоять из 4 цифр</string>
     <string name="pin_clear">Убрать PIN и блокировки</string>
     <string name="locked_apps_title">Заблокированные приложения</string>
+    <string name="onboarding_title">Настройка CleanYouPhone</string>
+    <string name="onboarding_subtitle">Три быстрых шага перед началом работы.</string>
+    <string name="onboarding_default_title">Главный экран</string>
+    <string name="onboarding_default_desc">Назначьте CleanYouPhone домашним лаунчером, чтобы он открывался по кнопке «Домой».</string>
+    <string name="onboarding_set_default">Назначить главным</string>
+    <string name="onboarding_default_done">CleanYouPhone уже главный лаунчер</string>
+    <string name="onboarding_mode_title">Режим главного экрана</string>
+    <string name="onboarding_wallpaper_title">Обои</string>
+    <string name="onboarding_wallpaper_desc">Выберите обои из галереи или онлайн-каталога. Это можно сделать позже в настройках.</string>
+    <string name="onboarding_wallpaper_set">Обои уже выбраны. Можно поменять на другие.</string>
+    <string name="onboarding_choose_wallpaper">Выбрать обои</string>
+    <string name="onboarding_start">Начать</string>
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="settings_onboarding">Мастер настройки</string>
     <string name="settings_dock_remove">Убрать из дока</string>
 
     <!-- Wallpapers -->
@@ -192,6 +206,7 @@
     <string name="dialog_about_app">О приложении</string>
     <string name="dialog_uninstall">Удалить</string>
     <string name="dialog_menu_settings">Настройки лаунчера</string>
+    <string name="dialog_menu_edit">Редактировать экран</string>
     <string name="dialog_menu_refresh">Обновить приложения</string>
     <string name="dialog_menu_compact">Убрать пустые ячейки</string>
 
@@ -202,6 +217,8 @@
     <string name="folder_picker_no_apps">Нет приложений для добавления</string>
     <string name="folder_remove_zone">Убрать из папки</string>
     <string name="folder_rename">Переименовать</string>
+    <string name="folder_view_tile">Плитка</string>
+    <string name="folder_view_icon">Иконка</string>
     <string name="folder_delete">Удалить папку</string>
     <string name="folder_name_title">Имя папки</string>
     <string name="folder_name_label">Название</string>

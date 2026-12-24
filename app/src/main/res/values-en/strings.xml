@@ -116,6 +116,20 @@
     <string name="pin_error_format">PIN must be 4 digits</string>
     <string name="pin_clear">Remove PIN and locks</string>
     <string name="locked_apps_title">Locked apps</string>
+    <string name="onboarding_title">CleanYouPhone setup</string>
+    <string name="onboarding_subtitle">Three quick steps before you start.</string>
+    <string name="onboarding_default_title">Home screen</string>
+    <string name="onboarding_default_desc">Set CleanYouPhone as your default home app so it opens with the Home button.</string>
+    <string name="onboarding_set_default">Set as default</string>
+    <string name="onboarding_default_done">CleanYouPhone is your default home app</string>
+    <string name="onboarding_mode_title">Home screen mode</string>
+    <string name="onboarding_wallpaper_title">Wallpaper</string>
+    <string name="onboarding_wallpaper_desc">Choose a wallpaper from the gallery or online catalog. You can change it later in settings.</string>
+    <string name="onboarding_wallpaper_set">Wallpaper is set. You can pick another one.</string>
+    <string name="onboarding_choose_wallpaper">Choose wallpaper</string>
+    <string name="onboarding_start">Start</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="settings_onboarding">Setup wizard</string>
     <string name="settings_dock_remove">Remove from dock</string>
 
     <!-- Wallpapers -->
@@ -192,6 +206,7 @@
     <string name="dialog_about_app">App info</string>
     <string name="dialog_uninstall">Uninstall</string>
     <string name="dialog_menu_settings">Launcher settings</string>
+    <string name="dialog_menu_edit">Edit screen</string>
     <string name="dialog_menu_refresh">Refresh apps</string>
     <string name="dialog_menu_compact">Remove empty cells</string>
 
@@ -202,6 +217,8 @@
     <string name="folder_picker_no_apps">No apps to add</string>
     <string name="folder_remove_zone">Remove from folder</string>
     <string name="folder_rename">Rename</string>
+    <string name="folder_view_tile">Tile</string>
+    <string name="folder_view_icon">Icon</string>
     <string name="folder_delete">Delete folder</string>
     <string name="folder_name_title">Folder name</string>
     <string name="folder_name_label">Name</string>
