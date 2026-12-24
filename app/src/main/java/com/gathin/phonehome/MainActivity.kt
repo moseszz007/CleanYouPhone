@@ -24,6 +24,7 @@ import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.LocalIconScale
 import com.gathin.phonehome.ui.components.LocalLabelScale
+import com.gathin.phonehome.ui.components.LocalLockedPackages
 import com.gathin.phonehome.ui.components.LocalNotificationBadges
 import com.gathin.phonehome.notifications.LauncherNotificationListener
 import com.gathin.phonehome.notifications.NotificationBadges
@@ -85,7 +86,8 @@ class MainActivity : ComponentActivity() {
                     LocalGlassBackdrop provides backdrop,
                     LocalIconScale provides (settings.iconSize / 100f),
                     LocalLabelScale provides (settings.labelSize / 100f),
-                    LocalNotificationBadges provides (if (settings.notificationDots) badges else emptyMap())
+                    LocalNotificationBadges provides (if (settings.notificationDots) badges else emptyMap()),
+                    LocalLockedPackages provides settings.lockedPackages
                 ) {
                     LauncherRoot(launcherViewModel)
                 }

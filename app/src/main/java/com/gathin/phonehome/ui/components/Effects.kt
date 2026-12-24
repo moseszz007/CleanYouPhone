@@ -33,3 +33,4 @@ val LocalLabelScale = compositionLocalOf { 1f }
 
 /** packageName -> active notification count. Empty when dots are disabled or no access. */
 val LocalNotificationBadges = compositionLocalOf { emptyMap<String, Int>() }
+val LocalLockedPackages = compositionLocalOf { emptySet<String>() }

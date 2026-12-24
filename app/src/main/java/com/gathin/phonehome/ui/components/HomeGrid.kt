@@ -29,6 +29,9 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -920,6 +923,7 @@ private fun TileContent(
     val iconScale = LocalIconScale.current
     val labelScale = LocalLabelScale.current
     val badgeCount = LocalNotificationBadges.current[app.packageName] ?: 0
+    val locked = app.packageName in LocalLockedPackages.current
     Column(
         modifier = modifier.padding(vertical = if (showLabel) 8.dp else 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -939,6 +943,24 @@ private fun TileContent(
                         .align(Alignment.TopEnd)
                         .offset(x = 2.dp, y = (-2).dp)
                 )
+            }
+            if (locked) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(x = (-2).dp, y = 2.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xCC000000)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
             }
         }
         if (showLabel) {

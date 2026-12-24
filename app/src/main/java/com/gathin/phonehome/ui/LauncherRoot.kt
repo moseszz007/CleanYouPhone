@@ -434,6 +434,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                                 translationX = p * dashRootWidth
                             }
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = if (drawerOpen && !allAppsMode) 0f else 1f }
+                        ) {
                         HomeScreen(
                     homeItems = homeItems,
                     dockApps = dockApps,
@@ -477,6 +482,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     homeEpoch = homeEpoch,
                     onDoubleTapEmpty = doubleTapCallback
                 )
+                        }
                 AnimatedVisibility(
                     visible = drawerOpen && !allAppsMode,
                     enter = slideInVertically(tween(if (effectsOn) 200 else 0)) { it },

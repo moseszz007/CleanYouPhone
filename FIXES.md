@@ -260,6 +260,11 @@
 - В `app/build.gradle.kts` добавлен `testInstrumentationRunner` и зависимости `ui-test-junit4`, `androidx.test.ext:junit`, `androidx.test:runner`; CI workflow дополнен сборкой `assembleDebugAndroidTest`.
 - Запуск `connectedDebugAndroidTest` выполняется строго на Realme (`ANDROID_SERIAL=65b23150`); ТВ-бокс исключён.
 
+## Доработка 25 (24.12.2026) — индикатор заблокированных приложений и оптимизация шторки
+- Добавлен `LocalLockedPackages` (MainActivity) и маленький значок замка на иконках заблокированных приложений в `AppTile` (док/шторка) и `TileContent` (главный экран).
+- При открытой шторке приложений домашний экран скрывается (`alpha = 0`), чтобы не рисовать его под почти непрозрачным фоном шторки — меньше overdraw и работы на кадр.
+- Проверка: замок на заблокированной иконке (`nn0_lock_badge.png`), `gfxinfo` на 3 циклах открытия/закрытия шторки: `50th 11 мс` (было 14 мс), jank `4.70%` (было 5.37%), GPU 50th 8 мс; `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL, логкат без FATAL.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.
