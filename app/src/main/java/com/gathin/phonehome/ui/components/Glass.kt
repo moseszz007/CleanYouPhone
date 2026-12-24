@@ -144,6 +144,7 @@ fun Modifier.iosGlassSurface(
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(cornerRadius)
     val bounds = remember { mutableStateOf(Rect.Zero) }
+    val trackBounds = backdropEnabled && effects
     val darkGlass = dark || strong
     val shadowModifier = if (effects && strong) {
         Modifier.shadow(
@@ -154,24 +155,32 @@ fun Modifier.iosGlassSurface(
     } else {
         Modifier
     }
+    val boundsModifier = if (trackBounds) {
+        Modifier.onGloballyPositioned { bounds.value = it.boundsInRoot() }
+    } else {
+        Modifier
+    }
     return this
         .then(shadowModifier)
-        .onGloballyPositioned { bounds.value = it.boundsInRoot() }
+        .then(boundsModifier)
         .clip(shape)
         .drawWithCache {
             val radius = cornerRadius.toPx()
             val image = backdrop.image
             val rootSize = backdrop.rootSize
-            val card = bounds.value
-            val useBackdrop = backdropEnabled &&
-                effects &&
-                backdrop.enabled &&
-                image != null &&
-                rootSize.width > 0 &&
-                rootSize.height > 0 &&
-                card.width > 0f &&
-                card.height > 0f
-            val crop = if (useBackdrop && image != null) computeBackdropCrop(image, rootSize, card) else null
+            val backdropImage = image.takeIf {
+                trackBounds &&
+                    backdrop.enabled &&
+                    rootSize.width > 0 &&
+                    rootSize.height > 0
+            }
+            val card = if (backdropImage != null) bounds.value else Rect.Zero
+            val crop = if (backdropImage != null && card.width > 0f && card.height > 0f) {
+                computeBackdropCrop(backdropImage, rootSize, card)
+            } else {
+                null
+            }
+            val useBackdrop = crop != null
             val baseTop: Color
             val baseBottom: Color
             if (useBackdrop) {
@@ -220,9 +229,9 @@ fun Modifier.iosGlassSurface(
                 Color(0x1A000000)
             }
             onDrawBehind {
-                if (image != null && crop != null) {
+                if (crop != null && backdropImage != null) {
                     drawImage(
-                        image = image,
+                        image = backdropImage,
                         srcOffset = IntOffset(crop.left, crop.top),
                         srcSize = IntSize(crop.width, crop.height),
                         dstOffset = IntOffset.Zero,

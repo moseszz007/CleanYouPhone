@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.PinDialog
+import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
 import com.gathin.phonehome.ui.home.HomeScreen
 import com.gathin.phonehome.ui.onboarding.OnboardingScreen
@@ -72,6 +74,7 @@ import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
 import com.gathin.phonehome.ui.wallpapers.WallpaperScreen
 import com.gathin.phonehome.util.StatusBarUtils
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -146,6 +149,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val currentWallpaper = wallpaper
     var dashboardOpen by remember { mutableStateOf(false) }
     var dashboardVisible by remember { mutableStateOf(false) }
+    var dashboardPrepared by remember { mutableStateOf(false) }
     val dashboardProgress = remember { Animatable(0f) }
     var dashDragProgress by remember { mutableFloatStateOf(0f) }
     var dashDragging by remember { mutableStateOf(false) }
@@ -255,6 +259,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         dashboardOpen = false
         dashboardVisible = false
         dashboardProgress.snapTo(0f)
+    }
+
+    LaunchedEffect(Unit) {
+        // Compose the dashboard offscreen once home is idle, so the first swipe
+        // only moves an existing layer instead of composing it mid-gesture.
+        delay(800L)
+        dashboardPrepared = true
     }
 
     LaunchedEffect(allAppsMode) {
@@ -441,21 +452,27 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         .fillMaxSize()
                         .onGloballyPositioned { dashRootWidth = it.size.width.toFloat() }
                 ) {
-                    if (dashboardVisible) {
+                    if (dashboardPrepared || dashboardVisible) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
                                     val p = if (dashDragging) dashDragProgress else dashboardProgress.value
-                                    translationX = (p - 1f) * dashRootWidth * dashSign
+                                    val shown = dashboardVisible || p > 0f
+                                    translationX = if (shown) {
+                                        (p - 1f) * dashRootWidth * dashSign
+                                    } else {
+                                        -dashRootWidth * dashSign
+                                    }
+                                    alpha = if (shown) 1f else 0f
                                 }
                         ) {
-                            DashboardScreen(
+                            DashboardLayer(
                                 weather = weather,
                                 note = settings.quickNote,
                                 onNoteChange = viewModel::setQuickNote,
-                                onDragProgress = { onDashboardDrag(it) },
-                                onDragEnd = { onDashboardDragEnd() }
+                                onDragProgress = remember { { p: Float -> onDashboardDrag(p) } },
+                                onDragEnd = remember { { onDashboardDragEnd() } }
                             )
                         }
                     }
@@ -717,4 +734,29 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             }
         )
     }
+}
+
+@Composable
+private fun DashboardLayer(
+    weather: WeatherData?,
+    note: String,
+    onNoteChange: (String) -> Unit,
+    onDragProgress: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val noteNow = rememberUpdatedState(onNoteChange)
+    val progressNow = rememberUpdatedState(onDragProgress)
+    val endNow = rememberUpdatedState(onDragEnd)
+    val noteCallback = remember { { value: String -> noteNow.value(value) } }
+    val dragCallback = remember { { value: Float -> progressNow.value(value) } }
+    val endCallback = remember { { endNow.value() } }
+    DashboardScreen(
+        weather = weather,
+        note = note,
+        onNoteChange = noteCallback,
+        onDragProgress = dragCallback,
+        onDragEnd = endCallback,
+        modifier = modifier
+    )
 }

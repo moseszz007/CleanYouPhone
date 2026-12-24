@@ -119,6 +119,7 @@ fun HomeScreen(
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
     var dockBounds by remember { mutableStateOf<Rect?>(null) }
+    val dockRectProvider = remember { { dockBounds } }
     var dockHighlight by remember { mutableStateOf(false) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf(0) }
@@ -275,7 +276,7 @@ fun HomeScreen(
                                 onEmptyLongPress = { pos -> menuAnchor = pos },
                                 onPageChange = { page = it },
                                 onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
-                                dockDropRect = dockBounds,
+                                dockDropRect = dockRectProvider,
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
                                 onDropToFolder = onDropToFolder,
@@ -349,7 +350,7 @@ fun HomeScreen(
                             onEmptyLongPress = { pos -> menuAnchor = pos },
                             onPageChange = { page = it },
                             onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
-                            dockDropRect = dockBounds,
+                            dockDropRect = dockRectProvider,
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,
                             onDropToFolder = onDropToFolder,

@@ -2,6 +2,7 @@ package com.gathin.phonehome
 
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GridPaging
+import com.gathin.phonehome.data.model.GridPlacement
 import com.gathin.phonehome.data.model.HomeItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -37,11 +38,48 @@ class GridPagingTest {
     }
 
     @Test
-    fun largeFolderFitsWithFourItemsOnPage() {
+    fun largeFolderAfterFullRowMovesToNextPage() {
         val items = (0 until 4).map { gap(it) } + largeFolder() + (10 until 14).map { gap(it) }
         val ranges = GridPaging.pageRanges(items, columns = 4, rows = 2)
         assertEquals(2, ranges.size)
+        assertEquals(0..3, ranges[0])
+        assertEquals(4..8, ranges[1])
+    }
+
+    @Test
+    fun fourAppsFitInTwoRowsBesideLargeFolder() {
+        val items = listOf(largeFolder()) + (0 until 4).map { gap(it) }
+        val ranges = GridPaging.pageRanges(items, columns = 4, rows = 2)
+        assertEquals(1, ranges.size)
         assertEquals(0..4, ranges[0])
-        assertEquals(5..8, ranges[1])
+        val placements = GridPaging.placements(items, columns = 4, rows = 2)
+        assertEquals(
+            listOf(
+                GridPlacement(index = 0, column = 0, row = 0, colSpan = 2, rowSpan = 2),
+                GridPlacement(index = 1, column = 2, row = 0, colSpan = 1, rowSpan = 1),
+                GridPlacement(index = 2, column = 3, row = 0, colSpan = 1, rowSpan = 1),
+                GridPlacement(index = 3, column = 2, row = 1, colSpan = 1, rowSpan = 1),
+                GridPlacement(index = 4, column = 3, row = 1, colSpan = 1, rowSpan = 1)
+            ),
+            placements
+        )
+    }
+
+    @Test
+    fun largeFolderUsesFreeTwoByTwoAreaBetweenApps() {
+        val items = listOf(gap(0), gap(1), largeFolder(), gap(2), gap(3))
+        val placements = GridPaging.placements(items, columns = 4, rows = 2)
+        assertEquals(5, placements.size)
+        assertEquals(GridPlacement(0, 0, 0, 1, 1), placements[0])
+        assertEquals(GridPlacement(1, 1, 0, 1, 1), placements[1])
+        assertEquals(GridPlacement(2, 2, 0, 2, 2), placements[2])
+        assertEquals(GridPlacement(3, 0, 1, 1, 1), placements[3])
+        assertEquals(GridPlacement(4, 1, 1, 1, 1), placements[4])
+    }
+
+    @Test
+    fun largeFolderFallsBackToOneCellOnTinyGrid() {
+        val placements = GridPaging.placements(listOf(largeFolder()), columns = 1, rows = 1)
+        assertEquals(listOf(GridPlacement(0, 0, 0, 1, 1)), placements)
     }
 }

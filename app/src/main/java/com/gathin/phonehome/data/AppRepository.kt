@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import com.gathin.phonehome.data.model.AppAliasPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -84,15 +85,34 @@ class AppRepository(context: Context) {
                 Log.e("AppRepository", "queryIntentActivities failed", e)
                 emptyList()
             }
-            val result = ArrayList<AppInfo>(resolved.size)
-            for (info in resolved) {
-                val activity = info.activityInfo ?: continue
-                val pkg = activity.packageName ?: continue
-                if (pkg == appContext.packageName) continue
+            val preferred = preferredAliases(pm)
+            val entries = resolved.mapNotNull { info ->
+                val activity = info.activityInfo ?: return@mapNotNull null
+                val pkg = activity.packageName ?: return@mapNotNull null
+                if (pkg == appContext.packageName) return@mapNotNull null
+                Entry(pkg, activity.name, info)
+            }
+            val chosen = AppAliasPolicy.pickOnePerPackage(
+                items = entries,
+                packageName = { it.packageName },
+                activityName = { it.activityName },
+                preferredActivity = preferred
+            )
+            val result = ArrayList<AppInfo>(chosen.size)
+            for (entry in chosen) {
+                val info = entry.info
                 val label = info.loadLabel(pm).toString()
-                val appInfo = activity.applicationInfo
+                val appInfo = info.activityInfo?.applicationInfo
                 val system = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                result.add(AppInfo(pkg, activity.name, label, icon(pm, info, "$pkg/${activity.name}"), system))
+                result.add(
+                    AppInfo(
+                        entry.packageName,
+                        entry.activityName,
+                        label,
+                        icon(pm, info, "${entry.packageName}/${entry.activityName}"),
+                        system
+                    )
+                )
             }
             val collator = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
             result.sortWith { a, b -> collator.compare(a.label, b.label) }
@@ -102,6 +122,37 @@ class AppRepository(context: Context) {
         } catch (e: Exception) {
             Log.e("AppRepository", "load failed", e)
             emptyList()
+        }
+    }
+
+    private data class Entry(
+        val packageName: String,
+        val activityName: String,
+        val info: android.content.pm.ResolveInfo
+    )
+
+    /**
+     * When a package exports several launcher aliases (e.g. Phone and Contacts in the
+     * same APK), prefer the alias that handles the default dial intent so the Phone
+     * icon keeps its handset icon and label instead of being replaced by Contacts.
+     */
+    private fun preferredAliases(pm: PackageManager): Map<String, Set<String>> {
+        return try {
+            val dial = Intent(Intent.ACTION_DIAL)
+            val resolver = pm.resolveActivity(dial, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+            val pkg = resolver?.packageName ?: return emptyMap()
+            val names = linkedSetOf<String>()
+            resolver.name?.let { if (it.isNotBlank()) names += it }
+            pm.queryIntentActivities(dial, PackageManager.MATCH_DEFAULT_ONLY)
+                .mapNotNull { it.activityInfo }
+                .filter { it.packageName == pkg }
+                .forEach { ai -> if (ai.name.isNotBlank()) names += ai.name }
+            if (names.isEmpty()) emptyMap() else mapOf(pkg to names)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("AppRepository", "dialer alias lookup failed", e)
+            emptyMap()
         }
     }
 

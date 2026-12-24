@@ -22,13 +22,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
@@ -38,7 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +60,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -73,6 +73,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
@@ -85,6 +86,7 @@ import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GridPaging
+import com.gathin.phonehome.data.model.GridPlacement
 import com.gathin.phonehome.data.model.HomeItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -92,6 +94,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -123,7 +126,7 @@ fun HomeGrid(
     onEmptyLongPress: ((Offset) -> Unit)? = null,
     onPageChange: (Int) -> Unit = {},
     onAddPage: (() -> Unit)? = null,
-    dockDropRect: Rect? = null,
+    dockDropRect: (() -> Rect?)? = null,
     onDockHover: (Boolean) -> Unit = {},
     onDropToDock: (AppInfo, Int?) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
@@ -161,24 +164,10 @@ fun HomeGrid(
     val slotBounds = remember { HashMap<Int, Rect>() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dirSign = if (rtl) -1f else 1f
-    val gridState = rememberLazyGridState()
-    val pageShift = remember { Animatable(0f) }
+    val scrollState = rememberScrollState()
     var swipeDrag by remember { mutableFloatStateOf(0f) }
     var swipeSettleJob by remember { mutableStateOf<Job?>(null) }
     val gridScope = rememberCoroutineScope()
-    var lastAnimatedPage by remember { mutableStateOf(page) }
-    LaunchedEffect(page, dirSign) {
-        if (page == lastAnimatedPage) return@LaunchedEffect
-        val previous = lastAnimatedPage
-        lastAnimatedPage = page
-        if (!effects) {
-            pageShift.snapTo(0f)
-            return@LaunchedEffect
-        }
-        val direction = (if (page > previous) 1f else -1f) * dirSign
-        pageShift.snapTo(direction * 0.10f)
-        pageShift.animateTo(0f, tween(durationMillis = 150, easing = FastOutSlowInEasing))
-    }
     val currentPage = rememberUpdatedState(page)
     val currentPageCount = rememberUpdatedState(pageCount)
     val pageStartNow = rememberUpdatedState(pageRanges.getOrNull(page)?.first ?: 0)
@@ -196,7 +185,7 @@ fun HomeGrid(
     val doubleTapEmptyNow = rememberUpdatedState(onDoubleTapEmpty)
     val emptyLongPressNow = rememberUpdatedState(onEmptyLongPress)
     val addPageNow = rememberUpdatedState(onAddPage)
-    val dockRect = rememberUpdatedState(dockDropRect)
+    val dockRect = dockDropRect
     val hoverToDock = rememberUpdatedState(onDockHover)
     val dropToDock = rememberUpdatedState(onDropToDock)
     val dropToFolder = rememberUpdatedState(onDropToFolder)
@@ -204,9 +193,14 @@ fun HomeGrid(
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val rtlNow = rememberUpdatedState(rtl)
+    val spacingPx = with(density) { 8.dp.toPx() }
     val overlaySize = with(density) { 80.dp.toPx() }
     val edgeZonePx = with(density) { 24.dp.toPx() }
     val swipeThresholdPx = with(density) { 20.dp.toPx() }
+
+    LaunchedEffect(page) {
+        scrollState.scrollTo(0)
+    }
 
     LaunchedEffect(items, reorderMode) {
         if (!reorderMode && draggingKey == null) order = items
@@ -267,7 +261,20 @@ fun HomeGrid(
         val start = pageStartNow.value
         val end = pageEndNow.value
         for (g in start until end) {
-            val rect = slotBounds[g] ?: continue
+            val base = slotBounds[g] ?: continue
+            val item = order.getOrNull(g)
+            val rect = if (
+                item is HomeItem.Folder && item.folder.large && cellHeightPx > 0f
+            ) {
+                val fullHeight = 2 * cellHeightPx + spacingPx
+                if (base.height < fullHeight) {
+                    Rect(base.left, base.top, base.right, base.top + fullHeight)
+                } else {
+                    base
+                }
+            } else {
+                base
+            }
             if (rect.contains(pointerRoot)) return g
         }
         return null
@@ -309,7 +316,7 @@ fun HomeGrid(
         val aboveGrid = pointerRoot.y < containerOrigin.y
         val overDelete = deleteRect?.contains(pointerRoot) == true
         val slots = DockRules.MAX_APPS
-        val dockSlot = dockRect.value?.let { rect ->
+        val dockSlot = dockRect?.invoke()?.let { rect ->
             if (rect.width > 0f) {
                 (((pointerRoot.x - rect.left) / (rect.width / slots.toFloat())).toInt()).coerceIn(0, slots - 1)
             } else {
@@ -366,13 +373,13 @@ fun HomeGrid(
 
     val swipeUp by rememberUpdatedState(onSwipeUp)
     val swipeDown by rememberUpdatedState(onSwipeDown)
-    val swipeConnection = remember(density) {
+    val swipeConnection = remember(density, scrollState) {
         var accumulated = 0f
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (source != NestedScrollSource.UserInput || draggingKey != null) return Offset.Zero
                 if (itemGestureActive || reorderMode) return Offset.Zero
-                if (available.y < 0f && !gridState.canScrollForward) {
+                if (available.y < 0f && scrollState.value >= scrollState.maxValue) {
                     accumulated += available.y
                     if (accumulated < -swipeThresholdPx) {
                         accumulated = 0f
@@ -380,7 +387,7 @@ fun HomeGrid(
                     }
                     return Offset(0f, available.y)
                 }
-                if (available.y > 0f && !gridState.canScrollBackward) {
+                if (available.y > 0f && scrollState.value <= 0) {
                     accumulated += available.y
                     if (accumulated > swipeThresholdPx) {
                         accumulated = 0f
@@ -466,7 +473,7 @@ fun HomeGrid(
                             if (!overFolder && !waitingForCombine) swapSlots(myGlobal, slot)
                         }
                     }
-                    val overDock = item is HomeItem.App && dockRect.value?.contains(pointerRoot) == true
+                    val overDock = item is HomeItem.App && dockRect?.invoke()?.contains(pointerRoot) == true
                     if (overDock != lastOverDock) {
                         lastOverDock = overDock
                         hoverToDock.value(overDock)
@@ -513,6 +520,7 @@ fun HomeGrid(
                 containerOrigin = rect.topLeft
                 containerSize = IntSize(rect.width.toInt(), rect.height.toInt())
             }
+            .nestedScroll(swipeConnection)
             .pointerInput(reorderMode, editingLocked, dirSign) {
                 val pageThreshold = 56.dp.toPx()
                 awaitEachGesture {
@@ -593,91 +601,99 @@ fun HomeGrid(
                         "vertical", "consumed" -> return@awaitEachGesture
                         "swipe" -> {
                             var dx = totalX * dirSign
-                            var handled = false
                             var dashboardDragging = false
-                            val maxDrag = (containerSize.width * 0.42f).coerceAtLeast(1f)
+                            var dashboardWasActive = false
                             val widthPx = containerSize.width.toFloat().coerceAtLeast(1f)
+                            val maxDrag = widthPx * 0.92f
                             fun isDashboardDir(value: Float): Boolean =
                                 value > 0f && currentPage.value == 0 && openLeftNow.value != null
                             fun applyDrag(value: Float) {
                                 if (isDashboardDir(value)) {
                                     dashboardDragging = true
+                                    dashboardWasActive = true
                                     swipeDrag = 0f
                                     leftDragProgressNow.value((value / widthPx).coerceIn(0f, 1f))
                                     return
                                 }
-                                val canFollow = if (value < 0f) {
+                                dashboardDragging = false
+                                val dir = if (value < 0f) -1 else 1
+                                val canFollow = if (dir < 0) {
                                     currentPage.value + 1 < currentPageCount.value
                                 } else {
                                     currentPage.value > 0
                                 }
                                 val clamped = value.coerceIn(-maxDrag, maxDrag)
-                                swipeDrag = if (canFollow) clamped * dirSign else clamped * 0.22f * dirSign
+                                swipeDrag = if (canFollow) clamped * dirSign else clamped * 0.18f * dirSign
                             }
-                            fun finishDashboard(commit: Boolean) {
-                                dashboardDragging = false
-                                leftDragEndNow.value(commit)
-                            }
-                            fun fire(direction: Float) {
-                                if (direction < 0f) {
-                                    val next = currentPage.value + 1
-                                    if (next < currentPageCount.value) pageChangeNow.value(next)
-                                } else {
-                                    val prev = currentPage.value - 1
-                                    if (prev >= 0) pageChangeNow.value(prev) else openLeftNow.value?.invoke()
+                            fun settleBack() {
+                                val start = swipeDrag
+                                swipeSettleJob = gridScope.launch {
+                                    if (start != 0f) {
+                                        val anim = Animatable(start)
+                                        val duration = if (effects) {
+                                            (180f * abs(start) / widthPx).toInt().coerceIn(90, 180)
+                                        } else {
+                                            0
+                                        }
+                                        anim.animateTo(0f, tween(durationMillis = duration, easing = FastOutSlowInEasing)) {
+                                            swipeDrag = value
+                                        }
+                                    }
+                                    swipeDrag = 0f
+                                    swipeSettleJob = null
                                 }
                             }
                             swipeSettleJob?.cancel()
+                            swipeSettleJob = null
                             swipeDrag = 0f
                             applyDrag(dx)
-                            if (dx <= -pageThreshold) {
-                                handled = true
-                                swipeDrag = 0f
-                                fire(-1f)
-                            } else if (dx >= pageThreshold) {
-                                handled = true
-                                swipeDrag = 0f
-                                if (isDashboardDir(dx)) {
-                                    leftDragProgressNow.value((dx / widthPx).coerceIn(0f, 1f))
-                                    finishDashboard(true)
-                                } else {
-                                    fire(1f)
-                                }
-                            }
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == pointerId } ?: break
                                 if (!change.pressed) break
                                 val deltaX = change.position.x - change.previousPosition.x
                                 change.consume()
-                                if (!handled) {
-                                    dx += deltaX * dirSign
-                                    if (dx <= -pageThreshold) {
-                                        handled = true
-                                        swipeDrag = 0f
-                                        fire(-1f)
-                                    } else if (dx >= pageThreshold) {
-                                        handled = true
-                                        swipeDrag = 0f
-                                        if (isDashboardDir(dx)) {
-                                            finishDashboard(true)
-                                        } else {
-                                            fire(1f)
+                                dx += deltaX * dirSign
+                                applyDrag(dx)
+                            }
+                            if (dashboardDragging) {
+                                val shouldOpen = dx / widthPx >= 0.12f
+                                dashboardDragging = false
+                                leftDragEndNow.value(shouldOpen)
+                            } else {
+                                if (dashboardWasActive) leftDragEndNow.value(false)
+                                val dir = when {
+                                    dx <= -pageThreshold -> -1
+                                    dx >= pageThreshold -> 1
+                                    else -> 0
+                                }
+                                if (dir != 0) {
+                                    val targetPage = currentPage.value + (if (dir < 0) 1 else -1)
+                                    if (targetPage in 0 until currentPageCount.value) {
+                                        swipeSettleJob = gridScope.launch {
+                                            val targetOffset = dir * dirSign * widthPx
+                                            val remaining = abs(targetOffset - swipeDrag).coerceAtLeast(1f)
+                                            val duration = if (effects) {
+                                                (230f * remaining / widthPx).toInt().coerceIn(110, 240)
+                                            } else {
+                                                0
+                                            }
+                                            val anim = Animatable(swipeDrag)
+                                            anim.animateTo(
+                                                targetValue = targetOffset,
+                                                animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
+                                            ) {
+                                                swipeDrag = value
+                                            }
+                                            swipeDrag = 0f
+                                            pageChangeNow.value(targetPage)
+                                            swipeSettleJob = null
                                         }
                                     } else {
-                                        applyDrag(dx)
+                                        settleBack()
                                     }
-                                }
-                            }
-                            if (dashboardDragging && !handled) {
-                                finishDashboard(false)
-                            } else if (!handled) {
-                                val start = swipeDrag
-                                swipeSettleJob = gridScope.launch {
-                                    val anim = Animatable(start)
-                                    anim.animateTo(0f, tween(durationMillis = 200, easing = FastOutSlowInEasing)) {
-                                        swipeDrag = value
-                                    }
+                                } else {
+                                    settleBack()
                                 }
                             }
                             return@awaitEachGesture
@@ -707,134 +723,104 @@ fun HomeGrid(
                 }
             }
     ) {
-        val pageStart = pageRanges.getOrNull(page)?.first ?: 0
-        val pageRange = pageRanges.getOrNull(page)
-        val displayItems: List<HomeItem> = if (pageRange != null) {
-            order.subList(pageRange.first, (pageRange.last + 1).coerceAtMost(order.size))
-        } else {
-            emptyList()
+        val pageLayers = remember(order, pageRanges, page, pageCount, columns, rows) {
+            val result = ArrayList<PageLayerData>(3)
+            for (pg in (page - 1)..(page + 1)) {
+                if (pg < 0 || pg >= pageCount) continue
+                val range = pageRanges.getOrNull(pg) ?: continue
+                if (range.isEmpty()) continue
+                val pageItems = order.subList(range.first, (range.last + 1).coerceAtMost(order.size))
+                result += PageLayerData(
+                    page = pg,
+                    start = range.first,
+                    items = pageItems,
+                    placements = GridPaging.placements(pageItems, columns, rows)
+                )
+            }
+            result
         }
-        LazyVerticalGrid(
-            state = gridState,
-            columns = GridCells.Fixed(columns),
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(swipeConnection)
-                .graphicsLayer {
-                    translationX = pageShift.value * containerSize.width.toFloat() + swipeDrag
-                },
-            contentPadding = PaddingValues(vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            userScrollEnabled = !reorderMode
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             if (reorderMode) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "reorder-header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_drag_hint),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (onAddPage != null && pageCount < 6) {
-                            TextButton(onClick = {
-                                onAddPage.invoke()
-                                onPageChange(page + 1)
-                            }) {
-                                Text(stringResource(R.string.home_add_page))
-                            }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_drag_hint),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (onAddPage != null && pageCount < 6) {
+                        TextButton(onClick = {
+                            onAddPage.invoke()
+                            onPageChange(page + 1)
+                        }) {
+                            Text(stringResource(R.string.home_add_page))
                         }
-                        TextButton(onClick = onDoneReorder) { Text(stringResource(R.string.settings_done)) }
                     }
+                    TextButton(onClick = onDoneReorder) { Text(stringResource(R.string.settings_done)) }
                 }
             }
-            itemsIndexed(
-                items = displayItems,
-                key = { _, entry -> entry.key },
-                span = { _, entry ->
-                    GridItemSpan(if (entry is HomeItem.Folder && entry.folder.large) 2 else 1)
-                }
-            ) { local, entry ->
-                if (entry is HomeItem.Gap) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(
-                                if (cellHeightPx > 0f) with(density) { cellHeightPx.toDp() }
-                                else if (showLabels) 89.dp else 68.dp
-                            )
-                            .onGloballyPositioned { slotBounds[pageStart + local] = it.boundsInRoot() }
-                    )
-                } else {
-                    val folderDescription = if (entry is HomeItem.Folder) {
-                        stringResource(R.string.home_folder_description, entry.folder.name)
-                    } else ""
-                    val highlightedFolder = entry is HomeItem.Folder && hoverFolderKey == entry.key
-                    val highlightedCombine = entry is HomeItem.App && combineKey == entry.key
-                    val highlighted = highlightedFolder || highlightedCombine
-                    val combineArmedNow = highlightedCombine && combineArmed
-                    val pressed = pressedKey == entry.key && draggingKey == null
-                    val pressScale by animateFloatAsState(
-                        targetValue = if (effects && pressed) 0.93f else 1f,
-                        animationSpec = tween(durationMillis = 110),
-                        label = "tilePressScale"
-                    )
-                    val tileModifier = Modifier
-                        .onGloballyPositioned {
-                            val rect = it.boundsInRoot()
-                            slotBounds[pageStart + local] = rect
-                            if (cellHeightPx == 0f) cellHeightPx = it.size.height.toFloat()
-                        }
-                        .semantics {
-                            when (entry) {
-                                is HomeItem.App -> {
-                                    contentDescription = entry.app.label
-                                    onClick { launchNow.value(entry.app); true }
-                                    onLongClick {
-                                        val g = order.indexOfFirst { it.key == entry.key }
-                                        val anchor = if (g >= 0) slotBounds[g] else null
-                                        longPressNow.value(entry.app, anchor)
-                                        true
-                                    }
-                                }
-                                is HomeItem.Folder -> {
-                                    contentDescription = folderDescription
-                                    onClick { openFolderNow.value(entry.folder); true }
-                                    onLongClick { openFolderNow.value(entry.folder); true }
-                                }
-                                else -> Unit
-                            }
-                        }
-                    Box(
-                        modifier = tileModifier
-                            .then(
-                                if (highlighted) {
-                                    Modifier.border(
-                                        if (combineArmedNow) 3.dp else 2.dp,
-                                        MaterialTheme.colorScheme.primary.copy(
-                                            alpha = if (highlightedCombine && !combineArmedNow) 0.55f else 1f
-                                        ),
-                                        RoundedCornerShape(22.dp)
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .graphicsLayer {
-                                alpha = if (dragActive && draggingKey == entry.key) 0f else 1f
-                                scaleX = pressScale
-                                scaleY = pressScale
-                            }
-                    ) {
-                        ItemContent(
-                            item = entry,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                pageLayers.forEach { layer ->
+                    val isCurrent = layer.page == page
+                    key(layer.page) {
+                        GridPageLayer(
+                            items = layer.items,
+                            placements = layer.placements,
+                            pageStart = if (isCurrent) layer.start else 0,
                             allApps = allApps,
                             showLabels = showLabels,
-                            modifier = Modifier.fillMaxWidth()
+                            columns = columns,
+                            spacingPx = spacingPx,
+                            effects = effects,
+                            registerBounds = isCurrent,
+                            slotBounds = slotBounds,
+                            cellHeightPx = cellHeightPx,
+                            onBounds = if (isCurrent) {
+                                { index, rect, single ->
+                                    slotBounds[index] = rect
+                                    if (single && rect.height > cellHeightPx) cellHeightPx = rect.height
+                                }
+                            } else {
+                                { _, _, _ -> }
+                            },
+                            hoverFolderKey = if (isCurrent) ({ hoverFolderKey }) else ({ null }),
+                            combineKey = if (isCurrent) ({ combineKey }) else ({ null }),
+                            combineArmed = if (isCurrent) ({ combineArmed }) else ({ false }),
+                            pressedKey = if (isCurrent) ({ pressedKey }) else ({ null }),
+                            draggingKey = if (isCurrent) ({ draggingKey }) else ({ null }),
+                            dragActive = if (isCurrent) ({ dragActive }) else ({ false }),
+                            onLaunch = if (isCurrent) ({ app -> launchNow.value(app) }) else ({}),
+                            onLongPress = if (isCurrent) {
+                                { app, anchor -> longPressNow.value(app, anchor) }
+                            } else {
+                                { _, _ -> }
+                            },
+                            onOpenFolder = if (isCurrent) ({ folder -> openFolderNow.value(folder) }) else ({}),
+                            slotFor = if (isCurrent) {
+                                { key ->
+                                    val g = order.indexOfFirst { it.key == key }
+                                    if (g >= 0) slotBounds[g] else null
+                                }
+                            } else {
+                                { null }
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(if (isCurrent) Modifier.verticalScroll(scrollState) else Modifier)
+                                .graphicsLayer {
+                                    val base = (layer.page - page) * containerSize.width.toFloat() * dirSign
+                                    translationX = base + swipeDrag
+                                    alpha = if (isCurrent || swipeDrag != 0f) 1f else 0f
+                                }
                         )
                     }
                 }
@@ -890,6 +876,199 @@ fun HomeGrid(
                     showLabels = false,
                     modifier = Modifier.fillMaxSize()
                 )
+            }
+        }
+    }
+}
+
+private data class PageLayerData(
+    val page: Int,
+    val start: Int,
+    val items: List<HomeItem>,
+    val placements: List<GridPlacement>
+)
+
+@Composable
+private fun GridPageLayer(
+    items: List<HomeItem>,
+    placements: List<GridPlacement>,
+    pageStart: Int,
+    allApps: List<AppInfo>,
+    showLabels: Boolean,
+    columns: Int,
+    spacingPx: Float,
+    effects: Boolean,
+    registerBounds: Boolean,
+    slotBounds: Map<Int, Rect>,
+    cellHeightPx: Float,
+    onBounds: (Int, Rect, Boolean) -> Unit,
+    hoverFolderKey: () -> String?,
+    combineKey: () -> String?,
+    combineArmed: () -> Boolean,
+    pressedKey: () -> String?,
+    draggingKey: () -> String?,
+    dragActive: () -> Boolean,
+    onLaunch: (AppInfo) -> Unit,
+    onLongPress: (AppInfo, Rect?) -> Unit,
+    onOpenFolder: (FolderData) -> Unit,
+    slotFor: (String) -> Rect?,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val boundsSink = rememberUpdatedState(onBounds)
+    val paired = remember(items, placements) {
+        placements.mapNotNull { p -> items.getOrNull(p.index)?.let { p to it } }
+    }
+
+    Layout(
+        content = {
+            paired.forEach { (p, entry) ->
+                key(entry.key) {
+                    if (entry is HomeItem.Gap) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned { coords ->
+                                    if (registerBounds) {
+                                        boundsSink.value(pageStart + p.index, coords.boundsInRoot(), false)
+                                    }
+                                }
+                        )
+                    } else {
+                        val highlightedFolder = entry is HomeItem.Folder && hoverFolderKey() == entry.key
+                        val highlightedCombine = entry is HomeItem.App && combineKey() == entry.key
+                        val highlighted = highlightedFolder || highlightedCombine
+                        val combineArmedNow = highlightedCombine && combineArmed()
+                        val pressed = pressedKey() == entry.key && draggingKey() == null
+                        val pressScale by animateFloatAsState(
+                            targetValue = if (effects && pressed) 0.93f else 1f,
+                            animationSpec = tween(durationMillis = 110),
+                            label = "tilePressScale"
+                        )
+                        val folderDescription = if (entry is HomeItem.Folder) {
+                            stringResource(R.string.home_folder_description, entry.folder.name)
+                        } else ""
+                        val tileModifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                if (registerBounds) {
+                                    boundsSink.value(
+                                        pageStart + p.index,
+                                        coords.boundsInRoot(),
+                                        p.colSpan == 1 && p.rowSpan == 1
+                                    )
+                                }
+                            }
+                            .semantics {
+                                when (entry) {
+                                    is HomeItem.App -> {
+                                        contentDescription = entry.app.label
+                                        onClick { onLaunch(entry.app); true }
+                                        onLongClick { onLongPress(entry.app, slotFor(entry.key)); true }
+                                    }
+                                    is HomeItem.Folder -> {
+                                        contentDescription = folderDescription
+                                        onClick { onOpenFolder(entry.folder); true }
+                                        onLongClick { onOpenFolder(entry.folder); true }
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                        Box(
+                            modifier = tileModifier
+                                .then(
+                                    if (highlighted) {
+                                        Modifier.border(
+                                            if (combineArmedNow) 3.dp else 2.dp,
+                                            MaterialTheme.colorScheme.primary.copy(
+                                                alpha = if (highlightedCombine && !combineArmedNow) 0.55f else 1f
+                                            ),
+                                            RoundedCornerShape(22.dp)
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .graphicsLayer {
+                                    alpha = if (dragActive() && draggingKey() == entry.key) 0f else 1f
+                                    scaleX = pressScale
+                                    scaleY = pressScale
+                                }
+                        ) {
+                            ItemContent(
+                                item = entry,
+                                allApps = allApps,
+                                showLabels = showLabels,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        modifier = modifier
+    ) { measurables, constraints ->
+        val gap = spacingPx.roundToInt()
+        val cols = columns.coerceAtLeast(1)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+        val cellW = ((width - gap * (cols - 1)).coerceAtLeast(0)) / cols
+        val defaultRowH = if (cellHeightPx > 0f) {
+            cellHeightPx.roundToInt()
+        } else {
+            with(density) { (if (showLabels) 89.dp else 68.dp).toPx().roundToInt() }
+        }
+        val placeables = arrayOfNulls<androidx.compose.ui.layout.Placeable>(paired.size)
+        var rowH = 0
+        for (i in paired.indices) {
+            val p = paired[i].first
+            val entry = paired[i].second
+            if (entry is HomeItem.Gap) continue
+            val childWidth = cellW * p.colSpan + gap * (p.colSpan - 1).coerceAtLeast(0)
+            val placeable = measurables[i].measure(
+                Constraints(
+                    minWidth = 0,
+                    maxWidth = childWidth.coerceAtLeast(0),
+                    minHeight = 0,
+                    maxHeight = Constraints.Infinity
+                )
+            )
+            placeables[i] = placeable
+            if (p.rowSpan <= 1) {
+                if (placeable.height > rowH) rowH = placeable.height
+            } else {
+                val needed = (placeable.height - gap * (p.rowSpan - 1) + p.rowSpan - 1) / p.rowSpan
+                if (needed > rowH) rowH = needed
+            }
+        }
+        if (rowH <= 0) rowH = defaultRowH
+        for (i in paired.indices) {
+            if (paired[i].second is HomeItem.Gap) {
+                placeables[i] = measurables[i].measure(Constraints.fixed(cellW, rowH))
+            }
+        }
+        var totalRows = 0
+        for (p in paired.map { it.first }) {
+            val bottom = p.row + p.rowSpan
+            if (bottom > totalRows) totalRows = bottom
+        }
+        val contentHeight = if (totalRows > 0) {
+            totalRows * rowH + (totalRows - 1) * gap
+        } else {
+            0
+        }
+        layout(width, contentHeight) {
+            for (i in paired.indices) {
+                val p = paired[i].first
+                val placeable = placeables[i] ?: continue
+                val x = p.column * (cellW + gap)
+                val zoneTop = p.row * (rowH + gap)
+                val y = if (p.rowSpan > 1) {
+                    val zoneH = p.rowSpan * rowH + (p.rowSpan - 1) * gap
+                    zoneTop + ((zoneH - placeable.height) / 2).coerceAtLeast(0)
+                } else {
+                    zoneTop
+                }
+                placeable.placeRelative(x, y)
             }
         }
     }
