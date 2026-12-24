@@ -19,4 +19,4 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain
       - name: Build debug APK
-        run: ./gradlew assembleDebug --console=plain
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --console=plain

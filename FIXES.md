@@ -252,6 +252,14 @@
 - Сборка `assembleDebug assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL.
 - Дополнительная проверка на устройстве после релиза 1.2.0: погода в offline-режиме (авиарежим + force-stop) остаётся из кэша (`ll1_weather_online.png`, `ll2_weather_cached_offline.png`); при включённой плитке погоды она скрыта в карточке часов (`ll3_weather_dedup.png`); панель виджетов закрывается коротким свайпом ~250px (`DASH_AFTER_SHORT_CLOSE=0`); в режиме редактирования прямое перетаскивание без долгого нажатия меняет иконки местами (`ui_ll9.xml`: Заметки ↔ Диктофон).
 
+## Доработка 24 (24.12.2026) — проверка fontScale и инструментальные Compose UI-тесты
+- Проверен крупный шрифт `font_scale = 1.4` на Realme: главный экран и настройки остаются читаемыми, подписи аккуратно обрезаются (`mm0_home_font140.png`, `mm1_settings_font140.png`); после проверки масштаб возвращён на 1.0.
+- Добавлены инструментальные Compose UI-тесты `app/src/androidTest/.../LauncherUiTest.kt`:
+  - `pinDialogValidatesAndConfirms` — проверка валидации и подтверждения PIN в `PinDialog`;
+  - `onboardingChangesModeAndFinishes` — выбор режима и завершение мастера настройки.
+- В `app/build.gradle.kts` добавлен `testInstrumentationRunner` и зависимости `ui-test-junit4`, `androidx.test.ext:junit`, `androidx.test:runner`; CI workflow дополнен сборкой `assembleDebugAndroidTest`.
+- Запуск `connectedDebugAndroidTest` выполняется строго на Realme (`ANDROID_SERIAL=65b23150`); ТВ-бокс исключён.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.
