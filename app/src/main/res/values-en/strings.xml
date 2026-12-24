@@ -239,6 +239,7 @@
     <string name="home_folder_description_count">Folder %1$s, apps: %2$d</string>
     <string name="home_actions">Actions</string>
     <string name="home_notifications_expand_failed">Could not open the notification shade</string>
+    <string name="home_notifications_expand_failed_hint">The shade did not open. Enable the CleanYouPhone accessibility service in settings so swiping down opens notifications.</string>
 
     <!-- App drawer -->
     <string name="drawer_search_placeholder">Search apps</string>
@@ -308,4 +309,8 @@
     <string name="wallpaper_source_reddit">Reddit</string>
     <string name="wallpapers_source_title">Source</string>
     <string name="wallpapers_auto_scrim">Background dims automatically to match wallpaper brightness</string>
+    <string name="undo_action">Undo</string>
+    <string name="undo_removed_from_home">App removed from screen</string>
+    <string name="undo_removed_from_folder">App removed from folder</string>
+    <string name="undo_folder_deleted">Folder deleted</string>
 </resources>

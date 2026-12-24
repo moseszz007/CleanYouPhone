@@ -241,6 +241,7 @@
     <string name="home_folder_description_count">Папка %1$s, приложений: %2$d</string>
     <string name="home_actions">Действия</string>
     <string name="home_notifications_expand_failed">Не удалось открыть шторку уведомлений</string>
+    <string name="home_notifications_expand_failed_hint">Шторка не открылась. Включите службу специальных возможностей CleanYouPhone в настройках, чтобы свайп вниз открывал уведомления.</string>
 
     <!-- App drawer -->
     <string name="drawer_search_placeholder">Поиск приложений</string>
@@ -310,4 +311,8 @@
     <string name="wallpaper_source_reddit">Reddit</string>
     <string name="wallpapers_source_title">Источник</string>
     <string name="wallpapers_auto_scrim">Фон автоматически затемняется под яркость обоев</string>
+    <string name="undo_action">Отменить</string>
+    <string name="undo_removed_from_home">Приложение убрано с экрана</string>
+    <string name="undo_removed_from_folder">Приложение убрано из папки</string>
+    <string name="undo_folder_deleted">Папка удалена</string>
 </resources>

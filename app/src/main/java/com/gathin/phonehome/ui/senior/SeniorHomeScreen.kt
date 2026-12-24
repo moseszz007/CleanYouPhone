@@ -49,11 +49,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -231,7 +231,7 @@ fun SeniorHomeScreen(
                         )
                         SeniorActionCard(
                             title = stringResource(R.string.senior_action_messages),
-                            icon = Icons.Filled.Chat,
+                            icon = Icons.AutoMirrored.Filled.Chat,
                             palette = palette,
                             metrics = tileMetrics,
                             modifier = Modifier.weight(1f),
@@ -752,7 +752,7 @@ private fun RingerButton(palette: SeniorPalette, metrics: SeniorMetrics, modifie
 
     SeniorActionCard(
         title = stringResource(R.string.senior_volume),
-        icon = Icons.Filled.VolumeUp,
+        icon = Icons.AutoMirrored.Filled.VolumeUp,
         active = loud,
         palette = palette,
         metrics = metrics,

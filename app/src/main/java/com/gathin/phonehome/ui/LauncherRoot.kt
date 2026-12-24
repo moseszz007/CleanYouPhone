@@ -13,7 +13,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -34,8 +41,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
@@ -97,8 +107,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val homeEpoch by viewModel.homeEpoch.collectAsStateWithLifecycle()
     val launchError by viewModel.launchError.collectAsStateWithLifecycle()
     val wallpaperHasMore by viewModel.wallpaperHasMore.collectAsStateWithLifecycle()
+    val undo by viewModel.undo.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val dashSign = if (rtl) -1f else 1f
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val columns = if (landscape) {
         if (settings.gridColumns == 5) 8 else 7
@@ -209,7 +223,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             GestureActions.SEARCH -> viewModel.openSearch()
             GestureActions.NOTIFICATIONS -> {
                 if (!StatusBarUtils.expandNotifications(context)) {
-                    Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed_hint), Toast.LENGTH_LONG).show()
                 }
             }
             else -> Unit
@@ -252,6 +266,25 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             Toast.makeText(context, launchError, Toast.LENGTH_SHORT).show()
             viewModel.clearLaunchError()
         }
+    }
+
+    LaunchedEffect(undo?.id) {
+        val action = undo ?: return@LaunchedEffect
+        snackbarHostState.currentSnackbarData?.dismiss()
+        val result = snackbarHostState.showSnackbar(
+            message = action.label,
+            actionLabel = context.getString(R.string.undo_action),
+            duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.undoLastAction()
+        } else {
+            viewModel.dismissUndo(action.id)
+        }
+    }
+
+    LaunchedEffect(homeEpoch, settingsOpen, wallpapersOpen) {
+        viewModel.dismissUndo()
     }
 
     val glassBackdrop = LocalGlassBackdrop.current
@@ -414,7 +447,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                                 .fillMaxSize()
                                 .graphicsLayer {
                                     val p = if (dashDragging) dashDragProgress else dashboardProgress.value
-                                    translationX = (p - 1f) * dashRootWidth
+                                    translationX = (p - 1f) * dashRootWidth * dashSign
                                 }
                         ) {
                             DashboardScreen(
@@ -431,7 +464,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                             .fillMaxSize()
                             .graphicsLayer {
                                 val p = if (dashDragging) dashDragProgress else dashboardProgress.value
-                                translationX = p * dashRootWidth
+                                translationX = p * dashRootWidth * dashSign
                             }
                     ) {
                         Box(
@@ -453,7 +486,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onDoneReorder = viewModel::finishReorder,
                     onLaunch = { launchApp(it) },
                     onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
-                    onRemove = viewModel::toggleFavorite,
+                    onRemove = viewModel::removeFromHome,
                     allApps = allApps,
                     onRemoveFromFolder = { folder, app -> viewModel.removeFromFolder(folder.id, app.packageName) },
                     onDeleteFolder = { folder -> viewModel.deleteFolder(folder.id) },
@@ -514,6 +547,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 }
             }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 96.dp)
+        )
     }
 
     selected?.let { app ->

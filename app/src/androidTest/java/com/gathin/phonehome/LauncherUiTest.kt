@@ -1,8 +1,11 @@
 package com.gathin.phonehome
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -68,5 +71,21 @@ class LauncherUiTest {
         assertEquals(HomeMode.ALL_APPS, selectedMode)
         rule.onNodeWithText("Начать").performScrollTo().performClick()
         assertTrue(finished)
+    }
+
+    @Test
+    fun rtlLayoutKeepsOnboardingUsable() {
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                OnboardingScreen(
+                    settings = LauncherSettings(),
+                    onMode = {},
+                    onOpenWallpapers = {},
+                    onFinish = {}
+                )
+            }
+        }
+        rule.onNodeWithText("Настройка CleanYouPhone").assertIsDisplayed()
+        rule.onNodeWithText("Начать").assertExists()
     }
 }

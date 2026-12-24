@@ -236,7 +236,7 @@ fun LauncherSettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .heightIn(min = 52.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -332,7 +332,7 @@ fun LauncherSettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .clickable {
                                 runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                             },
@@ -369,7 +369,7 @@ fun LauncherSettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .clickable {
                                 runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                             },
@@ -393,7 +393,7 @@ fun LauncherSettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .clickable(onClick = onOpenSeniorSettings),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -415,7 +415,7 @@ fun LauncherSettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .clickable(onClick = onOpenWallpapers),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -700,7 +700,7 @@ private fun HiddenAppsDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -742,7 +742,7 @@ private fun LockedAppsDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -820,7 +820,7 @@ private fun SettingsRow(title: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .clickable(onClick = onClick)
             .semantics { this.selected = selected },
         verticalAlignment = Alignment.CenterVertically
@@ -960,7 +960,7 @@ private fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically
     ) {

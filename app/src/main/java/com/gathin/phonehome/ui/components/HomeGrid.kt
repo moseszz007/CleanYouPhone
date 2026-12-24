@@ -65,6 +65,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -73,6 +74,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -157,13 +159,15 @@ fun HomeGrid(
     var lastEmptyTapAt by remember { mutableLongStateOf(0L) }
     val effects = LocalEffectsEnabled.current
     val slotBounds = remember { HashMap<Int, Rect>() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val dirSign = if (rtl) -1f else 1f
     val gridState = rememberLazyGridState()
     val pageShift = remember { Animatable(0f) }
     var swipeDrag by remember { mutableFloatStateOf(0f) }
     var swipeSettleJob by remember { mutableStateOf<Job?>(null) }
     val gridScope = rememberCoroutineScope()
     var lastAnimatedPage by remember { mutableStateOf(page) }
-    LaunchedEffect(page) {
+    LaunchedEffect(page, dirSign) {
         if (page == lastAnimatedPage) return@LaunchedEffect
         val previous = lastAnimatedPage
         lastAnimatedPage = page
@@ -171,7 +175,7 @@ fun HomeGrid(
             pageShift.snapTo(0f)
             return@LaunchedEffect
         }
-        val direction = if (page > previous) 1f else -1f
+        val direction = (if (page > previous) 1f else -1f) * dirSign
         pageShift.snapTo(direction * 0.10f)
         pageShift.animateTo(0f, tween(durationMillis = 150, easing = FastOutSlowInEasing))
     }
@@ -199,6 +203,7 @@ fun HomeGrid(
     val combineToFolder = rememberUpdatedState(onCombineToFolder)
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
+    val rtlNow = rememberUpdatedState(rtl)
     val overlaySize = with(density) { 80.dp.toPx() }
     val edgeZonePx = with(density) { 24.dp.toPx() }
     val swipeThresholdPx = with(density) { 20.dp.toPx() }
@@ -321,7 +326,6 @@ fun HomeGrid(
             !allAppsMode && global == null && (overDelete || aboveGrid) -> {
                 val clean = trimmedOrder(order.filterNot { it.key == item.key })
                 order = clean
-                reorderNow.value(clean.map { it.token })
                 when (item) {
                     is HomeItem.App -> removeNow.value(item.app)
                     is HomeItem.Folder -> deleteFolderNow.value(item.folder)
@@ -366,7 +370,7 @@ fun HomeGrid(
         var accumulated = 0f
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.Drag || draggingKey != null) return Offset.Zero
+                if (source != NestedScrollSource.UserInput || draggingKey != null) return Offset.Zero
                 if (itemGestureActive || reorderMode) return Offset.Zero
                 if (available.y < 0f && !gridState.canScrollForward) {
                     accumulated += available.y
@@ -468,11 +472,12 @@ fun HomeGrid(
                         hoverToDock.value(overDock)
                     }
                     val rightEdge = containerOrigin.x + containerSize.width
-                    val dir = when {
+                    val rawDir = when {
                         pointerRoot.x > rightEdge - edgeZonePx -> 1
                         pointerRoot.x < containerOrigin.x + edgeZonePx -> -1
                         else -> 0
                     }
+                    val dir = rawDir * (if (rtlNow.value) -1 else 1)
                     if (dir != dragEdgeDir) dragEdgeDir = dir
                 }
             }
@@ -508,7 +513,7 @@ fun HomeGrid(
                 containerOrigin = rect.topLeft
                 containerSize = IntSize(rect.width.toInt(), rect.height.toInt())
             }
-            .pointerInput(reorderMode, editingLocked) {
+            .pointerInput(reorderMode, editingLocked, dirSign) {
                 val pageThreshold = 56.dp.toPx()
                 awaitEachGesture {
                     try {
@@ -587,7 +592,7 @@ fun HomeGrid(
                         }
                         "vertical", "consumed" -> return@awaitEachGesture
                         "swipe" -> {
-                            var dx = totalX
+                            var dx = totalX * dirSign
                             var handled = false
                             var dashboardDragging = false
                             val maxDrag = (containerSize.width * 0.42f).coerceAtLeast(1f)
@@ -607,7 +612,7 @@ fun HomeGrid(
                                     currentPage.value > 0
                                 }
                                 val clamped = value.coerceIn(-maxDrag, maxDrag)
-                                swipeDrag = if (canFollow) clamped else clamped * 0.22f
+                                swipeDrag = if (canFollow) clamped * dirSign else clamped * 0.22f * dirSign
                             }
                             fun finishDashboard(commit: Boolean) {
                                 dashboardDragging = false
@@ -646,7 +651,7 @@ fun HomeGrid(
                                 val deltaX = change.position.x - change.previousPosition.x
                                 change.consume()
                                 if (!handled) {
-                                    dx += deltaX
+                                    dx += deltaX * dirSign
                                     if (dx <= -pageThreshold) {
                                         handled = true
                                         swipeDrag = 0f

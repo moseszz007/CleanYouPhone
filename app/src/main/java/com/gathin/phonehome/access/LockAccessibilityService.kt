@@ -45,5 +45,18 @@ class LockAccessibilityService : AccessibilityService() {
                 false
             }
         }
+
+        fun expandNotifications(): Boolean = perform(GLOBAL_ACTION_NOTIFICATIONS)
+
+        fun expandQuickSettings(): Boolean = perform(GLOBAL_ACTION_QUICK_SETTINGS)
+
+        private fun perform(action: Int): Boolean {
+            val service = instance ?: return false
+            return try {
+                service.performGlobalAction(action)
+            } catch (e: Exception) {
+                false
+            }
+        }
     }
 }

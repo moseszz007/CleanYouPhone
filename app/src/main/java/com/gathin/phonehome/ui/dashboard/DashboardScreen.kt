@@ -70,6 +70,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -104,11 +106,12 @@ fun DashboardScreen(
     val widthState = rememberUpdatedState(boxWidth)
     val dragProgressNow = rememberUpdatedState(onDragProgress)
     val dragEndNow = rememberUpdatedState(onDragEnd)
+    val dragSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     Box(
         modifier = modifier
             .fillMaxSize()
             .onGloballyPositioned { boxWidth = it.size.width.toFloat() }
-            .pointerInput(Unit) {
+            .pointerInput(dragSign) {
                 var total = 0f
                 detectHorizontalDragGestures(
                     onDragStart = {
@@ -118,7 +121,7 @@ fun DashboardScreen(
                     onDragEnd = { dragEndNow.value() },
                     onDragCancel = { dragEndNow.value() },
                     onHorizontalDrag = { change, dragAmount ->
-                        total += dragAmount
+                        total += dragAmount * dragSign
                         change.consume()
                         val w = widthState.value
                         if (w > 0f) {

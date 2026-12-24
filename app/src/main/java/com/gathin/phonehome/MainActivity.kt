@@ -1,7 +1,6 @@
 package com.gathin.phonehome
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -72,7 +71,6 @@ class MainActivity : ComponentActivity() {
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = !dark
                 controller.isAppearanceLightNavigationBars = !dark
-                window.navigationBarColor = Color.TRANSPARENT
             }
             val seasonPalette = if (settings.seasonalBackdrop) {
                 palette(Season.current(Season.fromKey(settings.seasonChoice)))

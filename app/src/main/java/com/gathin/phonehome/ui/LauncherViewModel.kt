@@ -80,6 +80,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _searchFocus = MutableStateFlow(0)
     val searchFocus: StateFlow<Int> = _searchFocus.asStateFlow()
 
+    private val _undo = MutableStateFlow<UndoSnapshot?>(null)
+    val undo: StateFlow<UndoSnapshot?> = _undo.asStateFlow()
+
     private val _selectedApp = MutableStateFlow<AppInfo?>(null)
     val selectedApp: StateFlow<AppInfo?> = _selectedApp.asStateFlow()
     private val _selectedAnchor = MutableStateFlow<Rect?>(null)
@@ -543,6 +546,57 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         PackageUtils.requestUninstall(getApplication(), app.packageName)
     }
 
+    private var undoCounter = 0L
+
+    private fun recordUndo(labelRes: Int, current: LauncherSettings) {
+        undoCounter += 1
+        _undo.value = UndoSnapshot(
+            id = undoCounter,
+            label = getApplication<Application>().getString(labelRes),
+            favoritePackages = current.favoritePackages,
+            favoriteOrder = current.favoriteOrder,
+            screenOrder = current.screenOrder,
+            folders = current.folders
+        )
+    }
+
+    fun dismissUndo(id: Long? = null) {
+        val current = _undo.value ?: return
+        if (id == null || current.id == id) _undo.value = null
+    }
+
+    fun undoLastAction() {
+        val snapshot = _undo.value ?: return
+        _undo.value = null
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                (current.favoritePackages - snapshot.favoritePackages).forEach {
+                    settingsRepository.setFavorite(it, false)
+                }
+                (snapshot.favoritePackages - current.favoritePackages).forEach {
+                    settingsRepository.setFavorite(it, true)
+                }
+                settingsRepository.setFolders(snapshot.folders)
+                settingsRepository.setFavoriteOrder(snapshot.favoriteOrder)
+                settingsRepository.setScreenOrder(snapshot.screenOrder)
+            }
+        }
+    }
+
+    fun removeFromHome(app: AppInfo) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                if (current.homeMode == HomeMode.ALL_APPS) return@withLock
+                if (app.packageName !in current.favoritePackages) return@withLock
+                recordUndo(R.string.undo_removed_from_home, current)
+                settingsRepository.setFavorite(app.packageName, false)
+                settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+            }
+        }
+    }
+
     fun toggleFavorite(app: AppInfo) {
         viewModelScope.launch {
             settingsMutex.withLock {
@@ -664,6 +718,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
+                recordUndo(R.string.undo_removed_from_folder, current)
                 val updated = current.folders.mapNotNull { folder ->
                     if (folder.id != folderId) folder
                     else {
@@ -704,6 +759,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
                 val folder = current.folders.firstOrNull { it.id == folderId } ?: return@withLock
+                recordUndo(R.string.undo_folder_deleted, current)
                 val folderToken = FOLDER_TOKEN_PREFIX + folderId
                 if (current.homeMode == HomeMode.ALL_APPS) {
                     val hadToken = folderToken in current.screenOrder
@@ -1072,3 +1128,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return result.toList()
     }
 }
+
+data class UndoSnapshot(
+    val id: Long,
+    val label: String,
+    val favoritePackages: Set<String>,
+    val favoriteOrder: List<String>,
+    val screenOrder: List<String>,
+    val folders: List<FolderData>
+)
