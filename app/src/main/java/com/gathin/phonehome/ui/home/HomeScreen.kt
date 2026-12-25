@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -123,6 +124,12 @@ fun HomeScreen(
     var dockHighlight by remember { mutableStateOf(false) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf(0) }
+    val widgetVisible = page == 0
+    val widgetAlpha by animateFloatAsState(
+        targetValue = if (widgetVisible) 1f else 0f,
+        animationSpec = tween(180),
+        label = "homeWidgetAlpha"
+    )
     val allAppsModeNow by rememberUpdatedState(allAppsMode)
     val openFolder = openFolderId?.let { id ->
         homeItems.filterIsInstance<HomeItem.Folder>().firstOrNull { it.folder.id == id }?.folder
@@ -185,7 +192,11 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .onGloballyPositioned { clockOrigin = it.boundsInRoot().topLeft }
-                            .then(clockMenuModifier)
+                            .graphicsLayer {
+                                alpha = widgetAlpha
+                                translationY = -(1f - widgetAlpha) * 30.dp.toPx()
+                            }
+                            .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(swipeModifier)
                     ) {
                         val landscapeClockWeather = if (HomeWidgets.WEATHER_TILE in homeWidgets) null else weather
@@ -223,7 +234,8 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         glass = glass,
                         accent = accent,
-                        highlight = dockHighlight
+                        highlight = dockHighlight,
+                        onReorder = { app, index -> onMoveToDock(app, index) }
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -296,7 +308,11 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onGloballyPositioned { clockOrigin = it.boundsInRoot().topLeft }
-                    .then(clockMenuModifier)
+                    .graphicsLayer {
+                        alpha = widgetAlpha
+                        translationY = -(1f - widgetAlpha) * 30.dp.toPx()
+                    }
+                    .then(if (widgetVisible) clockMenuModifier else Modifier)
                     .then(swipeModifier)
             ) {
                 BuiltInWidgetsColumn(
@@ -374,7 +390,8 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     glass = glass,
                     accent = accent,
-                    highlight = dockHighlight
+                    highlight = dockHighlight,
+                    onReorder = { app, index -> onMoveToDock(app, index) }
                 )
             }
             Spacer(Modifier.height(4.dp))

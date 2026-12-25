@@ -399,6 +399,16 @@ private fun SeniorClock(palette: SeniorPalette, weather: WeatherData?) {
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        weather.feelsLike?.let { feels ->
+                            Text(
+                                text = stringResource(R.string.widget_weather_feels_like, feels),
+                                color = palette.text.copy(alpha = 0.8f),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

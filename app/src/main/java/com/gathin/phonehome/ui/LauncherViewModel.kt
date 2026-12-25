@@ -159,11 +159,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val homeItems: StateFlow<List<HomeItem>> = combine(apps, settings) { list, s ->
         val visible = list.filter { it.packageName !in s.hiddenPackages }.distinctBy { it.packageName }
+        val byPackage = visible.associateBy { it.packageName }
+        val byFolder = s.folders.associateBy { it.id }
+        val inFolders = s.folders.flatMap { it.packages }.toSet()
+        val dockPackages = dockForSettings(s).toSet()
         if (s.homeMode == HomeMode.ALL_APPS) {
-            val byPackage = visible.associateBy { it.packageName }
-            val byFolder = s.folders.associateBy { it.id }
-            val inFolders = s.folders.flatMap { it.packages }.toSet()
-            val dockPackages = dockForSettings(s).toSet()
             val seen = mutableSetOf<String>()
             val items = mutableListOf<HomeItem>()
             s.screenOrder.forEach { token ->
@@ -173,7 +173,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     byFolder[id]?.let { items += HomeItem.Folder(it) }
                 } else if (token.startsWith(GAP_TOKEN_PREFIX)) {
                     items += HomeItem.Gap(token.removePrefix(GAP_TOKEN_PREFIX))
-                } else if (token in byPackage && token !in inFolders) {
+                } else if (token in byPackage && token !in inFolders && token !in dockPackages) {
                     items += HomeItem.App(byPackage.getValue(token))
                 }
             }
@@ -185,10 +185,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .forEach { items += HomeItem.Folder(it) }
             items
         } else if (!s.favoritesInitialized) {
-            visible.take(12).map { HomeItem.App(it) }
+            visible.filter { it.packageName !in dockPackages }.take(12).map { HomeItem.App(it) }
         } else {
-            val byPackage = visible.associateBy { it.packageName }
-            val byFolder = s.folders.associateBy { it.id }
             val seen = mutableSetOf<String>()
             val items = mutableListOf<HomeItem>()
             s.favoriteOrder.forEach { token ->
@@ -198,12 +196,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     byFolder[id]?.let { items += HomeItem.Folder(it) }
                 } else if (token.startsWith(GAP_TOKEN_PREFIX)) {
                     items += HomeItem.Gap(token.removePrefix(GAP_TOKEN_PREFIX))
-                } else if (token in s.favoritePackages) {
+                } else if (token in s.favoritePackages && token !in dockPackages && token !in inFolders) {
                     byPackage[token]?.let { items += HomeItem.App(it) }
                 }
             }
             visible
-                .filter { it.packageName in s.favoritePackages && it.packageName !in seen }
+                .filter {
+                    it.packageName in s.favoritePackages &&
+                        it.packageName !in dockPackages &&
+                        it.packageName !in inFolders &&
+                        it.packageName !in seen
+                }
                 .forEach { items += HomeItem.App(it) }
             s.folders
                 .filter { FOLDER_TOKEN_PREFIX + it.id !in seen }
@@ -245,8 +248,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val loaded = apps.first { it.isNotEmpty() }
             val current = settingsRepository.settings.first()
             if (!current.favoritesInitialized) {
+                val dockPackages = dockForSettings(current).toSet()
                 val initial = if (current.favoritePackages.isEmpty()) {
-                    loaded.take(12)
+                    loaded.filter { it.packageName !in dockPackages }.take(12)
                 } else {
                     loaded.filter { it.packageName in current.favoritePackages }
                 }
@@ -891,8 +895,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val base = dockForSettings(current)
                 if (app.packageName !in base) return@withLock
                 settingsRepository.setDock(base.filterNot { it == app.packageName })
-                if (current.homeMode == HomeMode.ALL_APPS && app.packageName !in current.screenOrder) {
-                    settingsRepository.setScreenOrder(current.screenOrder + app.packageName)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    if (app.packageName !in current.screenOrder) {
+                        settingsRepository.setScreenOrder(current.screenOrder + app.packageName)
+                    }
+                } else if (app.packageName !in current.favoritePackages) {
+                    settingsRepository.setFavorite(app.packageName, true)
+                    if (app.packageName !in current.favoriteOrder) {
+                        settingsRepository.setFavoriteOrder(current.favoriteOrder + app.packageName)
+                    }
                 }
             }
         }

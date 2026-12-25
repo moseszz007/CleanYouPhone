@@ -112,10 +112,15 @@ fun OnboardingScreen(
                 } else {
                     Button(
                         onClick = {
-                            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
-                                runCatching {
-                                    roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
-                                }.onFailure { openHomeSettings(context) }
+                            if (Build.VERSION.SDK_INT >= 29) {
+                                val rm = roleManager
+                                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                                    runCatching {
+                                        roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                                    }.onFailure { openHomeSettings(context) }
+                                } else {
+                                    openHomeSettings(context)
+                                }
                             } else {
                                 openHomeSettings(context)
                             }

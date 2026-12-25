@@ -2,6 +2,7 @@ package com.gathin.phonehome
 
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.condition
+import com.gathin.phonehome.data.weather.formatWeatherTemperature
 import com.gathin.phonehome.data.weather.iconRes
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -34,6 +35,13 @@ class WeatherMappingTest {
         expected.forEach { (code, text) ->
             assertEquals("code=$code", text, weather(code).condition())
         }
+    }
+
+    @Test
+    fun feelsLikeTemperatureFormatting() {
+        assertEquals("+5°", formatWeatherTemperature(5))
+        assertEquals("0°", formatWeatherTemperature(0))
+        assertEquals("-10°", formatWeatherTemperature(-10))
     }
 
     @Test

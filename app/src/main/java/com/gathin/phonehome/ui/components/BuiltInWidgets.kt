@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
+import com.gathin.phonehome.data.weather.formatWeatherTemperature
 import com.gathin.phonehome.data.weather.weatherCondition
 import com.gathin.phonehome.data.weather.weatherIconRes
 import kotlinx.coroutines.delay
@@ -203,6 +204,18 @@ fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier) {
                         fontSize = 13.sp,
                         maxLines = 1
                     )
+                    weather.feelsLike?.let { feels ->
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.widget_weather_feels_short,
+                                formatWeatherTemperature(feels)
+                            ),
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 10.sp,
+                            maxLines = 1
+                        )
+                    }
                 } else {
                     Text(
                         text = stringResource(R.string.widget_label_clock),
@@ -354,6 +367,18 @@ fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        weather.feelsLike?.let { feels ->
+            Text(
+                text = stringResource(
+                    R.string.widget_weather_feels_short,
+                    formatWeatherTemperature(feels)
+                ),
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 11.sp,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(2.dp))
+        }
         Spacer(Modifier.height(3.dp))
         Text(
             text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),

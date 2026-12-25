@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -88,25 +89,38 @@ fun FolderTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
             ) {
                 if (preview.isEmpty()) {
                     Icon(
                         imageVector = Icons.Outlined.Folder,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(40.dp)
                     )
                 } else {
-                    val mini = (22 * iconScale).dp
-                    val gap = 4.dp
-                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                        preview.chunked(3).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    val count = preview.size
+                    val cols = if (count <= 4) 2 else 3
+                    val rows = ((count + cols - 1) / cols).coerceIn(1, 3)
+                    val gap = if (cols == 2) 8.dp else 6.dp
+                    val cellW = (maxWidth - gap * (cols - 1)) / cols
+                    val cellH = (maxHeight - gap * (rows - 1)) / rows
+                    val mini = minOf(cellW, cellH).coerceIn(14.dp, 46.dp)
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        verticalArrangement = Arrangement.spacedBy(gap),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        preview.chunked(cols).forEach { row ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(gap),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 row.forEach { app ->
                                     Image(
                                         bitmap = app.icon,
@@ -114,10 +128,10 @@ fun FolderTile(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(mini)
-                                            .clip(RoundedCornerShape(7.dp))
+                                            .clip(RoundedCornerShape(mini / 4))
                                     )
                                 }
-                                repeat(3 - row.size) { Spacer(Modifier.size(mini)) }
+                                repeat(cols - row.size) { Spacer(Modifier.size(mini)) }
                             }
                         }
                     }
@@ -128,6 +142,14 @@ fun FolderTile(
                         .align(Alignment.TopEnd)
                         .offset(x = 2.dp, y = (-2).dp)
                 )
+                if (folder.packages.size > 9) {
+                    Text(
+                        text = "+" + (folder.packages.size - 9),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    )
+                }
             }
             Text(
                 text = folder.name,

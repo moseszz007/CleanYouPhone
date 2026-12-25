@@ -29,8 +29,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gathin.phonehome.R
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.conditionRes
+import com.gathin.phonehome.data.weather.formatWeatherTemperature
 import com.gathin.phonehome.data.weather.iconRes
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -88,28 +90,43 @@ fun ClockWidget(
                 modifier = Modifier.weight(1f)
             )
             if (weather != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    horizontalAlignment = Alignment.End,
                     modifier = Modifier
                         .padding(start = 8.dp)
-                        .widthIn(max = if (compact) 104.dp else 118.dp)
+                        .widthIn(max = if (compact) 104.dp else 124.dp)
                 ) {
-                    Image(
-                        painter = painterResource(weather.iconRes()),
-                        contentDescription = stringResource(weather.conditionRes()),
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-                        modifier = Modifier.size(if (compact) 24.dp else 30.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = (if (weather.temperature > 0) "+" else "") + weather.temperature + "°",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = if (compact) 24.sp else 30.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(weather.iconRes()),
+                            contentDescription = stringResource(weather.conditionRes()),
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+                            modifier = Modifier.size(if (compact) 24.dp else 30.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = (if (weather.temperature > 0) "+" else "") + weather.temperature + "°",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = if (compact) 24.sp else 30.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1
+                        )
+                    }
+                    weather.feelsLike?.let { feels ->
+                        Text(
+                            text = stringResource(
+                                R.string.widget_weather_feels_short,
+                                formatWeatherTemperature(feels)
+                            ),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = if (compact) 10.sp else 12.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

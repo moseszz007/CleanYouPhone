@@ -1019,10 +1019,11 @@ private fun GridPageLayer(
         }
         val placeables = arrayOfNulls<androidx.compose.ui.layout.Placeable>(paired.size)
         var rowH = 0
+        // Pass 1: single-cell items determine the row height.
         for (i in paired.indices) {
             val p = paired[i].first
             val entry = paired[i].second
-            if (entry is HomeItem.Gap) continue
+            if (entry is HomeItem.Gap || p.rowSpan > 1) continue
             val childWidth = cellW * p.colSpan + gap * (p.colSpan - 1).coerceAtLeast(0)
             val placeable = measurables[i].measure(
                 Constraints(
@@ -1033,14 +1034,26 @@ private fun GridPageLayer(
                 )
             )
             placeables[i] = placeable
-            if (p.rowSpan <= 1) {
-                if (placeable.height > rowH) rowH = placeable.height
-            } else {
-                val needed = (placeable.height - gap * (p.rowSpan - 1) + p.rowSpan - 1) / p.rowSpan
-                if (needed > rowH) rowH = needed
-            }
+            if (placeable.height > rowH) rowH = placeable.height
         }
         if (rowH <= 0) rowH = defaultRowH
+        // Pass 2: spanning items (large folder) fill the whole 2x2 zone.
+        for (i in paired.indices) {
+            val p = paired[i].first
+            val entry = paired[i].second
+            if (entry is HomeItem.Gap || p.rowSpan <= 1) continue
+            val childWidth = cellW * p.colSpan + gap * (p.colSpan - 1).coerceAtLeast(0)
+            val zoneH = p.rowSpan * rowH + (p.rowSpan - 1) * gap
+            val placeable = measurables[i].measure(
+                Constraints(
+                    minWidth = childWidth.coerceAtLeast(0),
+                    maxWidth = childWidth.coerceAtLeast(0),
+                    minHeight = zoneH.coerceAtLeast(0),
+                    maxHeight = zoneH.coerceAtLeast(0)
+                )
+            )
+            placeables[i] = placeable
+        }
         for (i in paired.indices) {
             if (paired[i].second is HomeItem.Gap) {
                 placeables[i] = measurables[i].measure(Constraints.fixed(cellW, rowH))

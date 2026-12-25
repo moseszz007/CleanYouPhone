@@ -168,3 +168,5 @@ fun weatherIconRes(code: Int, day: Boolean): Int = when {
 }
 
 fun WeatherData.iconRes(): Int = weatherIconRes(code, day)
+
+fun formatWeatherTemperature(value: Int): String = (if (value > 0) "+" else "") + value + "°"

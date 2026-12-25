@@ -49,6 +49,19 @@ class DockRulesTest {
     }
 
     @Test
+    fun movingExistingAppWithinFullDockKeepsAllApps() {
+        val full = listOf("a", "b", "c", "d", "e")
+        val first = DockRules.insert(full, "c", index = 0)
+        assertTrue(first.changed)
+        assertEquals(listOf("c", "a", "b", "d", "e"), first.dock)
+        assertTrue(first.displaced.isEmpty())
+        val last = DockRules.insert(full, "a", index = 4)
+        assertTrue(last.changed)
+        assertEquals(listOf("b", "c", "d", "e", "a"), last.dock)
+        assertTrue(last.displaced.isEmpty())
+    }
+
+    @Test
     fun duplicateAppendIsNoOp() {
         val dock = listOf("a", "b")
         val result = DockRules.insert(dock, "b")
