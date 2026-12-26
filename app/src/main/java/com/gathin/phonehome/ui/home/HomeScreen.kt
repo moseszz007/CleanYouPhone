@@ -144,6 +144,7 @@ fun HomeScreen(
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf(0) }
     var gridPageCount by remember { mutableIntStateOf(1) }
+    var neededPagesCount by remember { mutableIntStateOf(1) }
     var widgetWidthPx by remember { mutableFloatStateOf(0f) }
     val widgetVisible = page == 0
     val widgetAlpha by animateFloatAsState(
@@ -344,8 +345,9 @@ fun HomeScreen(
                     val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
                     val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                     val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
-                    LaunchedEffect(pageCount) {
+                    LaunchedEffect(pageCount, neededPages) {
                         gridPageCount = pageCount
+                        neededPagesCount = neededPages
                         if (page > pageCount - 1) page = pageCount - 1
                     }
                     Column(modifier = Modifier.fillMaxSize()) {
@@ -435,8 +437,9 @@ fun HomeScreen(
                 val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
                 val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                 val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
-                LaunchedEffect(pageCount) {
+                LaunchedEffect(pageCount, neededPages) {
                     gridPageCount = pageCount
+                    neededPagesCount = neededPages
                     if (page > pageCount - 1) page = pageCount - 1
                 }
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -532,6 +535,24 @@ fun HomeScreen(
             onAddWidget = {
                 menuAnchor = null
                 onAddWidget()
+            },
+            onAddPage = if (gridPageCount < 6) {
+                {
+                    menuAnchor = null
+                    val next = (gridPageCount + 1).coerceAtMost(6)
+                    onSetHomePages(next)
+                    page = (next - 1).coerceAtLeast(0)
+                }
+            } else {
+                null
+            },
+            onRemoveEmptyPage = if (gridPageCount > 1 && gridPageCount > neededPagesCount) {
+                {
+                    menuAnchor = null
+                    onSetHomePages((gridPageCount - 1).coerceAtLeast(1))
+                }
+            } else {
+                null
             },
             onDismiss = { menuAnchor = null }
         )

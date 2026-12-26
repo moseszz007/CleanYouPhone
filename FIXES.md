@@ -339,6 +339,13 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (51 юнит-тест, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.9` (versionCode 65).
 
+## Доработка 34 (27.12.2026) — управление страницами из меню пустого места
+- В `HomeMenuPopup` добавлены пункты «Добавить страницу» и «Удалить пустую страницу»: `HomeScreen` отслеживает `neededPagesCount`/`gridPageCount`, «Добавить страницу» доступна при `pageCount < 6` (увеличивает `homePages` и сразу переключает на новую пустую страницу), «Удалить пустую страницу» показывается только когда последняя страница не занята элементами (`pageCount > neededPages`), уменьшает `homePages`; `LaunchedEffect(pageCount)` подстраховывает `page`.
+- Строки `dialog_menu_add_page`, `dialog_menu_remove_empty_page` (ru/en).
+- **Проверено на устройстве (Realme RMX3474, debug):** меню на 1-й странице показывает «Добавить страницу» → появляется пустая «Страница 2 из 2»; меню на пустой странице показывает «Удалить пустую страницу» → возврат к одной странице с часами и сеткой; `FATAL` нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (51 юнит-тест, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.10` (versionCode 66).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

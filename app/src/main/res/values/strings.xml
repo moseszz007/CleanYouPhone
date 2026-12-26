@@ -61,6 +61,8 @@
     <string name="widget_weather_hi_lo">Д %1$d°  Н %2$d°</string>
     <string name="widget_weather_feels_like">Ощущается как %1$d°</string>
     <string name="dialog_menu_add_widget">Добавить виджет</string>
+    <string name="dialog_menu_add_page">Добавить страницу</string>
+    <string name="dialog_menu_remove_empty_page">Удалить пустую страницу</string>
     <string name="widget_picker_title">Выберите виджет</string>
     <string name="widget_picker_empty">Нет доступных виджетов</string>
     <string name="home_widget_description">Виджет</string>

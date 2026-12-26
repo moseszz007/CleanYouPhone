@@ -40,6 +40,8 @@ fun HomeMenuPopup(
     onCompact: () -> Unit,
     onEdit: () -> Unit = {},
     onAddWidget: (() -> Unit)? = null,
+    onAddPage: (() -> Unit)? = null,
+    onRemoveEmptyPage: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val margin = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -85,6 +87,12 @@ fun HomeMenuPopup(
                 MenuRow(text = stringResource(R.string.dialog_menu_edit), onClick = onEdit)
                 if (onAddWidget != null) {
                     MenuRow(text = stringResource(R.string.dialog_menu_add_widget), onClick = onAddWidget)
+                }
+                if (onAddPage != null) {
+                    MenuRow(text = stringResource(R.string.dialog_menu_add_page), onClick = onAddPage)
+                }
+                if (onRemoveEmptyPage != null) {
+                    MenuRow(text = stringResource(R.string.dialog_menu_remove_empty_page), onClick = onRemoveEmptyPage)
                 }
                 MenuRow(text = stringResource(R.string.dialog_menu_refresh), onClick = onRefresh)
                 MenuRow(text = stringResource(R.string.dialog_menu_compact), onClick = onCompact)
