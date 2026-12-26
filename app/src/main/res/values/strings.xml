@@ -71,6 +71,7 @@
     <string name="widget_size_half">Половина (2×1)</string>
     <string name="widget_size_tiny">Маленький (1×1)</string>
     <string name="widget_menu_delete">Удалить виджет</string>
+    <string name="widget_menu_configure">Настроить виджет</string>
     <string name="widget_picker_search">Поиск виджетов</string>
     <string name="settings_search_wifi">Wi-Fi</string>
     <string name="settings_search_bluetooth">Bluetooth</string>

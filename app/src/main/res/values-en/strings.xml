@@ -71,6 +71,7 @@
     <string name="widget_size_half">Half (2×1)</string>
     <string name="widget_size_tiny">Small (1×1)</string>
     <string name="widget_menu_delete">Remove widget</string>
+    <string name="widget_menu_configure">Configure widget</string>
     <string name="widget_picker_search">Search widgets</string>
     <string name="settings_search_wifi">Wi-Fi</string>
     <string name="settings_search_bluetooth">Bluetooth</string>

@@ -1,5 +1,7 @@
 package com.gathin.phonehome.ui.components
 
+import android.appwidget.AppWidgetManager
+import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -9,7 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.R
@@ -23,6 +27,12 @@ fun HomeWidgetActionsDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val configure = remember(widget.id, widget.provider) {
+        runCatching {
+            AppWidgetManager.getInstance(context).getAppWidgetInfo(widget.id)?.configure
+        }.getOrNull()
+    }
     val options = listOf(
         Triple(R.string.widget_size_wide, 4, 1),
         Triple(R.string.widget_size_wide_tall, 4, 2),
@@ -53,6 +63,29 @@ fun HomeWidgetActionsDialog(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                if (configure != null) {
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                                        component = configure
+                                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widget.id)
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                )
+                            }
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.widget_menu_configure),
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

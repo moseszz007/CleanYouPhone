@@ -331,6 +331,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (51 юнит-тест, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.8` (versionCode 64).
 
+## Доработка 33 (27.12.2026) — конфигурация виджета при добавлении и переконфигурация из меню
+- **Добавление:** после успешной привязки (`bindAppWidgetIdIfAllowed` или разрешение в системном диалоге) `LauncherRoot.launchWidgetConfigure` проверяет `provider.configure`: если у виджета есть activity настроек, запускается `ACTION_APPWIDGET_CONFIGURE` с `EXTRA_APPWIDGET_ID` через `rememberLauncherForActivityResult`; при `RESULT_OK` виджет добавляется на страницу, при отмене/ошибке id освобождается (`deleteAppWidgetId`). Если `configure == null` — виджет добавляется сразу, как раньше.
+- **Меню виджета:** `HomeWidgetActionsDialog` показывает пункт «Настроить виджет», если `AppWidgetManager.getAppWidgetInfo(id)?.configure != null`; тап запускает activity настроек с `FLAG_ACTIVITY_NEW_TASK` и закрывает диалог.
+- Строка `widget_menu_configure` (ru/en).
+- **Проверено на устройстве (Realme RMX3474, debug):** «Заметки» (NoteWidgetProvider) и «Задачи» (ToDoWidgetProvider) добавляются через системный диалог разрешения без activity настроек (у этих провайдеров `configure == null`) и корректно появляются на странице 2 (`Заметки` 2×2 `[60,526][528,1090]`, `Задачи` — «Нет задач»), меню долгого нажатия без пункта настройки; `FATAL` нет. Провайдеров с `configure != null` среди установленных на тестовом устройстве нет — ветка конфигурации проверена статически (код по стандартной схеме launcher'ов).
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (51 юнит-тест, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.9` (versionCode 65).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

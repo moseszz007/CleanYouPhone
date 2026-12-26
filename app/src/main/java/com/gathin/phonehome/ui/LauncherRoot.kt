@@ -3,6 +3,7 @@ package com.gathin.phonehome.ui
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
@@ -163,12 +164,45 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     }
     var showWidgetPicker by remember { mutableStateOf(false) }
     var pendingWidget by remember { mutableStateOf<HomeAppWidget?>(null) }
-    val bindWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    var pendingWidgetConfigure by remember { mutableStateOf<ComponentName?>(null) }
+    val configureWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val pending = pendingWidget
         pendingWidget = null
+        pendingWidgetConfigure = null
         if (pending != null) {
             if (result.resultCode == android.app.Activity.RESULT_OK) {
                 viewModel.addHomeWidget(pending)
+            } else {
+                runCatching { appWidgetHost.deleteAppWidgetId(pending.id) }
+            }
+        }
+    }
+    fun launchWidgetConfigure(meta: HomeAppWidget, configure: ComponentName?) {
+        if (configure == null) {
+            viewModel.addHomeWidget(meta)
+            return
+        }
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+            component = configure
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, meta.id)
+        }
+        pendingWidget = meta
+        pendingWidgetConfigure = configure
+        runCatching { configureWidgetLauncher.launch(intent) }.onFailure {
+            runCatching { appWidgetHost.deleteAppWidgetId(meta.id) }
+            pendingWidget = null
+            pendingWidgetConfigure = null
+            Toast.makeText(context, context.getString(R.string.dashboard_widgets_bind_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
+    val bindWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val pending = pendingWidget
+        val configure = pendingWidgetConfigure
+        pendingWidget = null
+        pendingWidgetConfigure = null
+        if (pending != null) {
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                launchWidgetConfigure(pending, configure)
             } else {
                 runCatching { appWidgetHost.deleteAppWidgetId(pending.id) }
             }
@@ -194,9 +228,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         val manager = AppWidgetManager.getInstance(context)
         val allowed = runCatching { manager.bindAppWidgetIdIfAllowed(id, provider.provider) }.getOrDefault(false)
         if (allowed) {
-            viewModel.addHomeWidget(meta)
+            launchWidgetConfigure(meta, provider.configure)
         } else {
             pendingWidget = meta
+            pendingWidgetConfigure = provider.configure
             val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
@@ -204,6 +239,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             runCatching { bindWidgetLauncher.launch(intent) }.onFailure {
                 runCatching { appWidgetHost.deleteAppWidgetId(id) }
                 pendingWidget = null
+                pendingWidgetConfigure = null
                 Toast.makeText(context, context.getString(R.string.dashboard_widgets_bind_failed), Toast.LENGTH_SHORT).show()
             }
         }
