@@ -356,6 +356,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (52 теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.11` (versionCode 67).
 
+## Доработка 36 (27.12.2026) — превью в выборе виджетов
+- `HomeWidgetPickerDialog`: каждая строка списка провайдеров теперь показывает миниатюру 44 dp — картинку превью виджета (`provider.previewImage`) или иконку приложения-провайдера как fallback; название и пакет — справа (Row с `weight`), поиск и фильтрация сохранены.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (52 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.12` (versionCode 68).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.
