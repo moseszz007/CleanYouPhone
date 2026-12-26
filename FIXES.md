@@ -322,6 +322,15 @@
 - **Сборка/тесты:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (43 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.7` (versionCode 63).
 
+## Доработка 32 (27.12.2026) — конвертер единиц, системные настройки в поиске, поиск по виджетам
+- **Конвертер единиц в шторке:** новый `data/model/UnitConverter.kt` — разбор запросов вида `100 cm to in`, `1,5 m в см`, `0 c to f`, `1 gb to kb` (длина, масса, температура, данные; ru/en алиасы единиц, запятая как разделитель). `AppDrawer` показывает строку результата (`100 cm to in = 39.37 in`) под калькулятором. Тест `UnitConverterTest` (5 тестов).
+- **Системные настройки в поиске:** новый `data/model/SettingsSearch.kt` — 16 системных разделов (Wi-Fi, Bluetooth, батарея, звук, экран, приложения, геолокация, режим полёта, безопасность, память, спец. возможности, выбор лаунчера, дата/время, о телефоне, доступ к уведомлениям, NFC) с ru/en ключевыми словами; в шторке под нашими настройками показываются до 3 подходящих строк, тап открывает соответствующий `Settings.ACTION_*` через `startActivity` (в `runCatching`). Тест `SettingsSearchTest` (3 теста).
+- **Поиск по виджетам:** `HomeWidgetPickerDialog` получил поле поиска и фильтрацию списка провайдеров по названию и пакету.
+- Строки ru/en: `widget_picker_search`, `settings_search_*`.
+- **Проверено на устройстве (Realme RMX3474, debug):** в шторке `100 cm to in` → строка `100 cm to in = 39.37 in`; `wifi` → строка `Wi-Fi`; в пикере виджетов поиск `alarm` оставляет только `com.coloros.alarmclock` (Мировое время, Часы и др.), «Чат» скрывается; `FATAL` в логкате нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (51 юнит-тест, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.8` (versionCode 64).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.
