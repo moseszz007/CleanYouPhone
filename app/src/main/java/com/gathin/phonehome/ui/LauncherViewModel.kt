@@ -919,6 +919,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun updateHomeWidgetSize(id: Int, colSpan: Int, rowSpan: Int) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val updated = current.appWidgets.map { w ->
+                    if (w.id == id) {
+                        w.copy(
+                            colSpan = colSpan.coerceIn(1, 4),
+                            rowSpan = rowSpan.coerceIn(1, 4)
+                        )
+                    } else {
+                        w
+                    }
+                }
+                if (updated != current.appWidgets) settingsRepository.setAppWidgets(updated)
+            }
+        }
+    }
+
     fun removeHomeWidget(id: Int) {
         viewModelScope.launch {
             settingsMutex.withLock {

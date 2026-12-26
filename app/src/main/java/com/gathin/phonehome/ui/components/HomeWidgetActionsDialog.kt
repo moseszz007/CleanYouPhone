@@ -1,0 +1,76 @@
+package com.gathin.phonehome.ui.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.gathin.phonehome.R
+import com.gathin.phonehome.data.model.HomeAppWidget
+
+/** Long-press actions for a home page widget: change its grid size or remove it. */
+@Composable
+fun HomeWidgetActionsDialog(
+    widget: HomeAppWidget,
+    onResize: (Int, Int) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val options = listOf(
+        Triple(R.string.widget_size_wide, 4, 1),
+        Triple(R.string.widget_size_wide_tall, 4, 2),
+        Triple(R.string.widget_size_square, 2, 2),
+        Triple(R.string.widget_size_half, 2, 1),
+        Triple(R.string.widget_size_tiny, 1, 1)
+    )
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.widget_menu_title),
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                options.forEach { (labelRes, cols, rows) ->
+                    val selected = widget.colSpan == cols && widget.rowSpan == rows
+                    TextButton(
+                        onClick = { onResize(cols, rows) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = onDelete,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.widget_menu_delete),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
+        }
+    )
+}

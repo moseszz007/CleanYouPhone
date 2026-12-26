@@ -64,6 +64,13 @@
     <string name="widget_picker_title">Choose a widget</string>
     <string name="widget_picker_empty">No widgets available</string>
     <string name="home_widget_description">Widget</string>
+    <string name="widget_menu_title">Widget</string>
+    <string name="widget_size_wide">Full width (4×1)</string>
+    <string name="widget_size_wide_tall">Wide (4×2)</string>
+    <string name="widget_size_square">Square (2×2)</string>
+    <string name="widget_size_half">Half (2×1)</string>
+    <string name="widget_size_tiny">Small (1×1)</string>
+    <string name="widget_menu_delete">Remove widget</string>
     <string name="widget_weather_feels_short">Feels %1$s</string>
     <string name="settings_section_grid">GRID</string>
     <string name="settings_columns_count">%1$d columns</string>

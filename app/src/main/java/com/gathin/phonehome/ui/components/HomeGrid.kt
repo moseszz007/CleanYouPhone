@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -133,7 +134,7 @@ fun HomeGrid(
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     appWidgetHost: AppWidgetHost? = null,
-    onDeleteWidget: (HomeAppWidget) -> Unit = {},
+    widgetActions: HomeWidgetActions = HomeWidgetActions(),
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty() && !reorderMode && !allAppsMode && page == 0) {
@@ -193,7 +194,7 @@ fun HomeGrid(
     val dropToDock = rememberUpdatedState(onDropToDock)
     val dropToFolder = rememberUpdatedState(onDropToFolder)
     val combineToFolder = rememberUpdatedState(onCombineToFolder)
-    val deleteWidgetNow = rememberUpdatedState(onDeleteWidget)
+    val widgetActionsNow = rememberUpdatedState(widgetActions)
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val rtlNow = rememberUpdatedState(rtl)
@@ -341,7 +342,7 @@ fun HomeGrid(
                 when (item) {
                     is HomeItem.App -> removeNow.value(item.app)
                     is HomeItem.Folder -> deleteFolderNow.value(item.folder)
-                    is HomeItem.AppWidget -> deleteWidgetNow.value(item.widget)
+                    is HomeItem.AppWidget -> widgetActionsNow.value.onDelete(item.widget)
                     else -> Unit
                 }
             }
@@ -479,6 +480,7 @@ fun HomeGrid(
                 when (item) {
                     is HomeItem.App -> longPressNow.value(item.app, anchor)
                     is HomeItem.Folder -> openFolderNow.value(item.folder)
+                    is HomeItem.AppWidget -> widgetActionsNow.value.onLongPress(item.widget, anchor)
                     else -> Unit
                 }
             }
@@ -874,6 +876,12 @@ fun HomeGrid(
         }
     }
 }
+
+@Immutable
+class HomeWidgetActions(
+    val onDelete: (HomeAppWidget) -> Unit = {},
+    val onLongPress: (HomeAppWidget, Rect?) -> Unit = { _, _ -> }
+)
 
 private data class PageLayerData(
     val page: Int,

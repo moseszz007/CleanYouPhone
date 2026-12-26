@@ -64,6 +64,13 @@
     <string name="widget_picker_title">Выберите виджет</string>
     <string name="widget_picker_empty">Нет доступных виджетов</string>
     <string name="home_widget_description">Виджет</string>
+    <string name="widget_menu_title">Виджет</string>
+    <string name="widget_size_wide">Во всю ширину (4×1)</string>
+    <string name="widget_size_wide_tall">Широкий (4×2)</string>
+    <string name="widget_size_square">Квадрат (2×2)</string>
+    <string name="widget_size_half">Половина (2×1)</string>
+    <string name="widget_size_tiny">Маленький (1×1)</string>
+    <string name="widget_menu_delete">Удалить виджет</string>
     <string name="widget_weather_feels_short">Ощущ. %1$s</string>
     <string name="settings_section_grid">СЕТКА</string>
     <string name="settings_columns_count">%1$d колонки</string>

@@ -608,6 +608,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         runCatching { appWidgetHost.deleteAppWidgetId(widget.id) }
                         viewModel.removeHomeWidget(widget.id)
                     },
+                    onWidgetResize = { widget, cols, rows ->
+                        viewModel.updateHomeWidgetSize(widget.id, cols, rows)
+                    },
                     onDoubleTapEmpty = doubleTapCallback
                 )
                         }

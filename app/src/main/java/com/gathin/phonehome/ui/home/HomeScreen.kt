@@ -75,6 +75,8 @@ import com.gathin.phonehome.ui.components.DockBar
 import com.gathin.phonehome.ui.components.FolderPopup
 import com.gathin.phonehome.ui.components.HomeGrid
 import com.gathin.phonehome.ui.components.HomeMenuPopup
+import com.gathin.phonehome.ui.components.HomeWidgetActions
+import com.gathin.phonehome.ui.components.HomeWidgetActionsDialog
 import com.gathin.phonehome.ui.components.IosClockTile
 import com.gathin.phonehome.ui.components.IosDigitalClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
@@ -125,7 +127,8 @@ fun HomeScreen(
     homeEpoch: Int = 0,
     appWidgetHost: AppWidgetHost? = null,
     onAddWidget: () -> Unit = {},
-    onDeleteWidget: (HomeAppWidget) -> Unit = {}
+    onDeleteWidget: (HomeAppWidget) -> Unit = {},
+    onWidgetResize: (HomeAppWidget, Int, Int) -> Unit = { _, _, _ -> }
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -137,6 +140,7 @@ fun HomeScreen(
         { rects -> if (rects != dockSlotRects) dockSlotRects = rects }
     }
     var dockHighlight by remember { mutableStateOf(false) }
+    var widgetMenu by remember { mutableStateOf<HomeAppWidget?>(null) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf(0) }
     var gridPageCount by remember { mutableIntStateOf(1) }
@@ -376,7 +380,10 @@ fun HomeScreen(
                                 dockDropRect = dockRectProvider,
                                 dockSlots = dockSlotsProvider,
                                 appWidgetHost = appWidgetHost,
-                                onDeleteWidget = onDeleteWidget,
+                                widgetActions = HomeWidgetActions(
+                                    onDelete = onDeleteWidget,
+                                    onLongPress = { widget, _ -> widgetMenu = widget }
+                                ),
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
                                 onDropToFolder = onDropToFolder,
@@ -464,7 +471,10 @@ fun HomeScreen(
                             dockDropRect = dockRectProvider,
                                 dockSlots = dockSlotsProvider,
                                 appWidgetHost = appWidgetHost,
-                                onDeleteWidget = onDeleteWidget,
+                                widgetActions = HomeWidgetActions(
+                                    onDelete = onDeleteWidget,
+                                    onLongPress = { widget, _ -> widgetMenu = widget }
+                                ),
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,
                             onDropToFolder = onDropToFolder,
@@ -524,6 +534,20 @@ fun HomeScreen(
                 onAddWidget()
             },
             onDismiss = { menuAnchor = null }
+        )
+    }
+    widgetMenu?.let { widget ->
+        HomeWidgetActionsDialog(
+            widget = widget,
+            onResize = { cols, rows ->
+                widgetMenu = null
+                onWidgetResize(widget, cols, rows)
+            },
+            onDelete = {
+                widgetMenu = null
+                onDeleteWidget(widget)
+            },
+            onDismiss = { widgetMenu = null }
         )
     }
     openFolder?.let { folder ->
