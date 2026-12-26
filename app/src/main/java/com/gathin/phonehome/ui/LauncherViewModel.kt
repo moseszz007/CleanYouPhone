@@ -1081,6 +1081,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setHideLabels(enabled) }
     }
 
+    fun setTwoLineLabels(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setTwoLineLabels(enabled) }
+    }
+
     fun toggleHidden(app: AppInfo) {
         viewModelScope.launch {
             settingsMutex.withLock {

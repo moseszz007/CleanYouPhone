@@ -361,6 +361,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (52 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.12` (versionCode 68).
 
+## Доработка 37 (27.12.2026) — двухстрочные подписи приложений
+- Новый CompositionLocal `LocalTwoLineLabels` (провайдится из `MainActivity` по `settings.twoLineLabels`); настройка `twoLineLabels` в `LauncherSettings`, `SettingsRepository` (`two_line_labels`), `SettingsBackup` (пишется только при `true`), `LauncherViewModel.setTwoLineLabels`, переключатель «Двухстрочные подписи» в настройках (секция «Приложения»).
+- Подписи на главном экране (`TileContent` в `HomeGrid`), в `AppTile` и в `FolderTile` (обычная и большая папка) используют `maxLines = 2` при включённой настройке; в `HomeScreen` шаг ряда при этом увеличивается с 98 dp до 110 dp, чтобы двухстрочные подписи не обрезались (число рядов пересчитывается автоматически).
+- Тест `SettingsBackupTest.twoLineLabelsBackup`; всего 53 юнит-теста.
+- **Проверено на устройстве (Realme RMX3474, debug):** настройка включается переключателем, на главном экране «КИБЕРПОРТАЛ // X» и «Файловый менеджер +» занимают две строки (bounds по высоте 87 px вместо 39), шаг рядов 114 dp, в DataStore `two_line_labels`; `FATAL` нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.13` (versionCode 69).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

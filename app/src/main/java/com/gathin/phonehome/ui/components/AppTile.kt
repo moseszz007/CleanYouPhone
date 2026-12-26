@@ -111,7 +111,7 @@ fun AppTile(
         if (showLabel) {
             Text(
                 text = app.label,
-                maxLines = 1,
+                maxLines = if (LocalTwoLineLabels.current) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = (11 * labelScale).sp),
                 color = MaterialTheme.colorScheme.onBackground,

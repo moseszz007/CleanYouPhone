@@ -61,6 +61,7 @@ class SettingsRepository(context: Context) {
         val weatherCity = stringPreferencesKey("weather_city")
         val quickNote = stringPreferencesKey("quick_note")
         val hideLabels = booleanPreferencesKey("hide_labels")
+        val twoLineLabels = booleanPreferencesKey("two_line_labels")
         val customLabels = stringPreferencesKey("custom_labels_json")
         val hiddenPackages = stringSetPreferencesKey("hidden_packages")
         val lockedPackages = stringSetPreferencesKey("locked_packages")
@@ -123,6 +124,7 @@ class SettingsRepository(context: Context) {
                 weatherCity = prefs[Keys.weatherCity] ?: "Пенза",
                 quickNote = prefs[Keys.quickNote] ?: "",
                 hideLabels = prefs[Keys.hideLabels] ?: false,
+                twoLineLabels = prefs[Keys.twoLineLabels] ?: false,
                 customLabels = parseCustomLabels(prefs[Keys.customLabels]),
                 hiddenPackages = prefs[Keys.hiddenPackages] ?: emptySet(),
                 lockedPackages = prefs[Keys.lockedPackages] ?: emptySet(),
@@ -264,6 +266,10 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { it[Keys.hideLabels] = enabled }
     }
 
+    suspend fun setTwoLineLabels(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.twoLineLabels] = enabled }
+    }
+
     suspend fun setHidden(packageName: String, hidden: Boolean) {
         appContext.launcherDataStore.edit { prefs ->
             val current = prefs[Keys.hiddenPackages] ?: emptySet()
@@ -342,6 +348,7 @@ class SettingsRepository(context: Context) {
             payload.weatherCity?.let { prefs[Keys.weatherCity] = it }
             payload.quickNote?.let { prefs[Keys.quickNote] = it }
             payload.hideLabels?.let { prefs[Keys.hideLabels] = it }
+            payload.twoLineLabels?.let { prefs[Keys.twoLineLabels] = it }
             payload.hiddenPackages?.let { prefs[Keys.hiddenPackages] = it }
             payload.lockedPackages?.let { prefs[Keys.lockedPackages] = it }
             payload.appLockPinHash?.let { prefs[Keys.appLockPinHash] = it }

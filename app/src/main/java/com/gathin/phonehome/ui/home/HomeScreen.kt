@@ -81,6 +81,7 @@ import com.gathin.phonehome.ui.components.IosClockTile
 import com.gathin.phonehome.ui.components.IosDigitalClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
+import com.gathin.phonehome.ui.components.LocalTwoLineLabels
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -340,7 +341,11 @@ fun HomeScreen(
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
-                    val rowStep = if (showLabels) 98.dp else 78.dp
+                    val rowStep = when {
+                        !showLabels -> 78.dp
+                        LocalTwoLineLabels.current -> 110.dp
+                        else -> 98.dp
+                    }
                     val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
                     val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
                     val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
@@ -432,7 +437,11 @@ fun HomeScreen(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                val rowStep = if (showLabels) 98.dp else 78.dp
+                val rowStep = when {
+                    !showLabels -> 78.dp
+                    LocalTwoLineLabels.current -> 110.dp
+                    else -> 98.dp
+                }
                 val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
                 val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
                 val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)

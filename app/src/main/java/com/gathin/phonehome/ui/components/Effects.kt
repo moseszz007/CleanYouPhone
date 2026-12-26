@@ -31,6 +31,9 @@ val LocalIconScale = compositionLocalOf { 1f }
 /** Label scale multiplier (0.8..1.2), derived from the "label size" setting. */
 val LocalLabelScale = compositionLocalOf { 1f }
 
+/** Whether home screen labels may wrap to a second line. */
+val LocalTwoLineLabels = compositionLocalOf { false }
+
 /** packageName -> active notification count. Empty when dots are disabled or no access. */
 val LocalNotificationBadges = compositionLocalOf { emptyMap<String, Int>() }
 val LocalLockedPackages = compositionLocalOf { emptySet<String>() }

@@ -41,6 +41,7 @@ data class BackupPayload(
     val weatherCity: String? = null,
     val quickNote: String? = null,
     val hideLabels: Boolean? = null,
+    val twoLineLabels: Boolean? = null,
     val hiddenPackages: Set<String>? = null,
     val lockedPackages: Set<String>? = null,
     val appLockPinHash: String? = null,
@@ -85,6 +86,7 @@ object SettingsBackup {
         root.put("weatherCity", settings.weatherCity)
         root.put("quickNote", settings.quickNote)
         root.put("hideLabels", settings.hideLabels)
+        if (settings.twoLineLabels) root.put("twoLineLabels", true)
         root.put("hidden", JSONArray(settings.hiddenPackages.toList()))
         root.put("locked", JSONArray(settings.lockedPackages.toList()))
         root.put("appLockPinHash", settings.appLockPinHash)
@@ -180,6 +182,7 @@ object SettingsBackup {
             } else null,
             quickNote = if (root.has("quickNote")) root.optString("quickNote").take(2000) else null,
             hideLabels = if (root.has("hideLabels")) root.optBoolean("hideLabels", false) else null,
+            twoLineLabels = if (root.has("twoLineLabels")) root.optBoolean("twoLineLabels", false) else null,
             hiddenPackages = if (root.has("hidden")) {
                 root.optJSONArray("hidden").toStringList().toSet()
             } else null,

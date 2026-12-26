@@ -173,6 +173,14 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun twoLineLabelsBackup() {
+        val on = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings(twoLineLabels = true))))
+        assertEquals(true, on.twoLineLabels)
+        val off = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings())))
+        assertNull(off.twoLineLabels)
+    }
+
+    @Test
     fun customLabelsRoundTrip() {
         val labels = mapOf("com.a" to "Мой браузер", "com.b" to "Chat 2")
         val json = SettingsBackup.toJson(LauncherSettings(customLabels = labels))
