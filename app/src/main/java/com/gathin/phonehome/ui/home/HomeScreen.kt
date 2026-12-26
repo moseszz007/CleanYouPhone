@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,7 +55,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.R
@@ -121,9 +126,16 @@ fun HomeScreen(
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
     var dockBounds by remember { mutableStateOf<Rect?>(null) }
     val dockRectProvider = remember { { dockBounds } }
+    var dockSlotRects by remember { mutableStateOf<List<Rect>>(emptyList()) }
+    val dockSlotsProvider = remember { { dockSlotRects } }
+    val onDockSlotsChanged: (List<Rect>) -> Unit = remember {
+        { rects -> if (rects != dockSlotRects) dockSlotRects = rects }
+    }
     var dockHighlight by remember { mutableStateOf(false) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf(0) }
+    var gridPageCount by remember { mutableIntStateOf(1) }
+    var widgetWidthPx by remember { mutableFloatStateOf(0f) }
     val widgetVisible = page == 0
     val widgetAlpha by animateFloatAsState(
         targetValue = if (widgetVisible) 1f else 0f,
@@ -150,6 +162,9 @@ fun HomeScreen(
     }
     val openDrawerNow by rememberUpdatedState(onOpenDrawer)
     val expandNotificationsNow by rememberUpdatedState(onExpandNotifications)
+    val leftProgressNow = rememberUpdatedState(onOpenLeftDragProgress)
+    val leftEndNow = rememberUpdatedState(onOpenLeftDragEnd)
+    val dirSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val swipeThresholdPx = with(LocalDensity.current) { 24.dp.toPx() }
     val swipeModifier = Modifier.pointerInput(swipeThresholdPx) {
         var drag = 0f
@@ -168,6 +183,59 @@ fun HomeScreen(
                 } else if (!fired && drag > swipeThresholdPx) {
                     fired = true
                     expandNotificationsNow()
+                }
+            }
+        )
+    }
+    val widgetPageThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+    val widgetPageModifier = Modifier.pointerInput(dirSign) {
+        var total = 0f
+        var dashboardActive = false
+        var dashboardWasActive = false
+        fun widthPx(): Float = widgetWidthPx.coerceAtLeast(1f)
+        detectHorizontalDragGestures(
+            onDragStart = {
+                total = 0f
+                dashboardActive = false
+                dashboardWasActive = false
+            },
+            onHorizontalDrag = { change, dragAmount ->
+                change.consume()
+                total += dragAmount
+                val dx = total * dirSign
+                if (page == 0 && dx > 0f) {
+                    dashboardActive = true
+                    dashboardWasActive = true
+                    leftProgressNow.value((dx / widthPx()).coerceIn(0f, 1f))
+                } else if (dashboardActive) {
+                    dashboardActive = false
+                    leftEndNow.value(false)
+                }
+            },
+            onDragEnd = {
+                val dx = total * dirSign
+                if (dashboardActive) {
+                    dashboardActive = false
+                    leftEndNow.value(dx / widthPx() >= 0.12f)
+                } else if (dashboardWasActive) {
+                    dashboardWasActive = false
+                    leftEndNow.value(false)
+                } else {
+                    val target = when {
+                        dx <= -widgetPageThresholdPx -> page + 1
+                        dx >= widgetPageThresholdPx -> page - 1
+                        else -> page
+                    }
+                    if (target != page && target in 0 until gridPageCount) {
+                        page = target
+                    }
+                }
+            },
+            onDragCancel = {
+                if (dashboardActive || dashboardWasActive) {
+                    dashboardActive = false
+                    dashboardWasActive = false
+                    leftEndNow.value(false)
                 }
             }
         )
@@ -191,13 +259,18 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .onGloballyPositioned { clockOrigin = it.boundsInRoot().topLeft }
+                            .onGloballyPositioned {
+                                val r = it.boundsInRoot()
+                                clockOrigin = r.topLeft
+                                widgetWidthPx = r.width
+                            }
                             .graphicsLayer {
                                 alpha = widgetAlpha
                                 translationY = -(1f - widgetAlpha) * 30.dp.toPx()
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(swipeModifier)
+                            .then(widgetPageModifier)
                     ) {
                         val landscapeClockWeather = if (HomeWidgets.WEATHER_TILE in homeWidgets) null else weather
                         if (HomeWidgets.CLOCK_WEATHER in homeWidgets) {
@@ -206,12 +279,17 @@ fun HomeScreen(
                                 glass = glass,
                                 accent = accent,
                                 weather = landscapeClockWeather,
-                                compact = true
+                                compact = true,
+                                active = widgetVisible
                             )
                         } else if (HomeWidgets.CLOCK_TILE in homeWidgets) {
-                            IosClockTile(Modifier.size(140.dp))
+                            IosClockTile(Modifier.size(140.dp), active = widgetVisible)
                         } else if (HomeWidgets.CLOCK_DIGITAL in homeWidgets) {
-                            IosDigitalClockTile(weather = landscapeClockWeather, modifier = Modifier.size(140.dp))
+                            IosDigitalClockTile(
+                                weather = landscapeClockWeather,
+                                modifier = Modifier.size(140.dp),
+                                active = widgetVisible
+                            )
                         } else if (HomeWidgets.WEATHER_TILE in homeWidgets) {
                             IosWeatherTile(
                                 weather = weather,
@@ -235,7 +313,8 @@ fun HomeScreen(
                         glass = glass,
                         accent = accent,
                         highlight = dockHighlight,
-                        onReorder = { app, index -> onMoveToDock(app, index) }
+                        onReorder = { app, index -> onMoveToDock(app, index) },
+                        onSlotsChanged = onDockSlotsChanged
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -257,6 +336,7 @@ fun HomeScreen(
                     val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                     val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
                     LaunchedEffect(pageCount) {
+                        gridPageCount = pageCount
                         if (page > pageCount - 1) page = pageCount - 1
                     }
                     Column(modifier = Modifier.fillMaxSize()) {
@@ -289,6 +369,7 @@ fun HomeScreen(
                                 onPageChange = { page = it },
                                 onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                                 dockDropRect = dockRectProvider,
+                                dockSlots = dockSlotsProvider,
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
                                 onDropToFolder = onDropToFolder,
@@ -307,20 +388,26 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onGloballyPositioned { clockOrigin = it.boundsInRoot().topLeft }
+                    .onGloballyPositioned {
+                        val r = it.boundsInRoot()
+                        clockOrigin = r.topLeft
+                        widgetWidthPx = r.width
+                    }
                     .graphicsLayer {
                         alpha = widgetAlpha
                         translationY = -(1f - widgetAlpha) * 30.dp.toPx()
                     }
                     .then(if (widgetVisible) clockMenuModifier else Modifier)
                     .then(swipeModifier)
+                    .then(widgetPageModifier)
             ) {
                 BuiltInWidgetsColumn(
                     widgets = homeWidgets,
                     weather = weather,
                     glass = glass,
                     accent = accent,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    active = widgetVisible
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -335,6 +422,7 @@ fun HomeScreen(
                 val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                 val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
                 LaunchedEffect(pageCount) {
+                    gridPageCount = pageCount
                     if (page > pageCount - 1) page = pageCount - 1
                 }
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -367,6 +455,7 @@ fun HomeScreen(
                             onPageChange = { page = it },
                             onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                             dockDropRect = dockRectProvider,
+                                dockSlots = dockSlotsProvider,
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,
                             onDropToFolder = onDropToFolder,
@@ -391,7 +480,8 @@ fun HomeScreen(
                     glass = glass,
                     accent = accent,
                     highlight = dockHighlight,
-                    onReorder = { app, index -> onMoveToDock(app, index) }
+                    onReorder = { app, index -> onMoveToDock(app, index) },
+                    onSlotsChanged = onDockSlotsChanged
                 )
             }
             Spacer(Modifier.height(4.dp))

@@ -45,10 +45,12 @@ fun ClockWidget(
     glass: Boolean = false,
     accent: Color? = null,
     weather: WeatherData? = null,
-    compact: Boolean = false
+    compact: Boolean = false,
+    active: Boolean = true
 ) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
         while (true) {
             val current = LocalDateTime.now()
             now = current

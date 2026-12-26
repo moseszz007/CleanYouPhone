@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
@@ -53,9 +51,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -77,7 +72,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -127,6 +121,7 @@ fun HomeGrid(
     onPageChange: (Int) -> Unit = {},
     onAddPage: (() -> Unit)? = null,
     dockDropRect: (() -> Rect?)? = null,
+    dockSlots: (() -> List<Rect>)? = null,
     onDockHover: (Boolean) -> Unit = {},
     onDropToDock: (AppInfo, Int?) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
@@ -164,7 +159,6 @@ fun HomeGrid(
     val slotBounds = remember { HashMap<Int, Rect>() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dirSign = if (rtl) -1f else 1f
-    val scrollState = rememberScrollState()
     var swipeDrag by remember { mutableFloatStateOf(0f) }
     var swipeSettleJob by remember { mutableStateOf<Job?>(null) }
     val gridScope = rememberCoroutineScope()
@@ -186,6 +180,7 @@ fun HomeGrid(
     val emptyLongPressNow = rememberUpdatedState(onEmptyLongPress)
     val addPageNow = rememberUpdatedState(onAddPage)
     val dockRect = dockDropRect
+    val dockSlotRects = dockSlots
     val hoverToDock = rememberUpdatedState(onDockHover)
     val dropToDock = rememberUpdatedState(onDropToDock)
     val dropToFolder = rememberUpdatedState(onDropToFolder)
@@ -197,10 +192,6 @@ fun HomeGrid(
     val overlaySize = with(density) { 80.dp.toPx() }
     val edgeZonePx = with(density) { 24.dp.toPx() }
     val swipeThresholdPx = with(density) { 20.dp.toPx() }
-
-    LaunchedEffect(page) {
-        scrollState.scrollTo(0)
-    }
 
     LaunchedEffect(items, reorderMode) {
         if (!reorderMode && draggingKey == null) order = items
@@ -316,13 +307,18 @@ fun HomeGrid(
         val aboveGrid = pointerRoot.y < containerOrigin.y
         val overDelete = deleteRect?.contains(pointerRoot) == true
         val slots = DockRules.MAX_APPS
-        val dockSlot = dockRect?.invoke()?.let { rect ->
-            if (rect.width > 0f) {
-                (((pointerRoot.x - rect.left) / (rect.width / slots.toFloat())).toInt()).coerceIn(0, slots - 1)
-            } else {
-                0
-            }
-        } ?: 0
+        val slotRects = dockSlotRects?.invoke().orEmpty()
+        val dockSlot = if (slotRects.isNotEmpty()) {
+            slotRects.indices.minByOrNull { i -> abs(slotRects[i].center.x - pointerRoot.x) } ?: 0
+        } else {
+            dockRect?.invoke()?.let { rect ->
+                if (rect.width > 0f) {
+                    (((pointerRoot.x - rect.left) / (rect.width / slots.toFloat())).toInt()).coerceIn(0, slots - 1)
+                } else {
+                    0
+                }
+            } ?: 0
+        }
         when {
             overDock && item is HomeItem.App -> {
                 val clean = trimmedOrder(order.filterNot { it.key == item.key })
@@ -373,38 +369,6 @@ fun HomeGrid(
 
     val swipeUp by rememberUpdatedState(onSwipeUp)
     val swipeDown by rememberUpdatedState(onSwipeDown)
-    val swipeConnection = remember(density, scrollState) {
-        var accumulated = 0f
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || draggingKey != null) return Offset.Zero
-                if (itemGestureActive || reorderMode) return Offset.Zero
-                if (available.y < 0f && scrollState.value >= scrollState.maxValue) {
-                    accumulated += available.y
-                    if (accumulated < -swipeThresholdPx) {
-                        accumulated = 0f
-                        swipeUp()
-                    }
-                    return Offset(0f, available.y)
-                }
-                if (available.y > 0f && scrollState.value <= 0) {
-                    accumulated += available.y
-                    if (accumulated > swipeThresholdPx) {
-                        accumulated = 0f
-                        swipeDown()
-                    }
-                    return Offset(0f, available.y)
-                }
-                accumulated = 0f
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                accumulated = 0f
-                return Velocity.Zero
-            }
-        }
-    }
 
     suspend fun AwaitPointerEventScope.runDrag(
         pointerId: PointerId,
@@ -520,7 +484,6 @@ fun HomeGrid(
                 containerOrigin = rect.topLeft
                 containerSize = IntSize(rect.width.toInt(), rect.height.toInt())
             }
-            .nestedScroll(swipeConnection)
             .pointerInput(reorderMode, editingLocked, dirSign) {
                 val pageThreshold = 56.dp.toPx()
                 awaitEachGesture {
@@ -598,7 +561,27 @@ fun HomeGrid(
                             }
                             return@awaitEachGesture
                         }
-                        "vertical", "consumed" -> return@awaitEachGesture
+                        "consumed" -> return@awaitEachGesture
+                        "vertical" -> {
+                            var dy = totalY
+                            var fired = false
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                if (!change.pressed) break
+                                val deltaY = change.position.y - change.previousPosition.y
+                                change.consume()
+                                dy += deltaY
+                                if (!fired && dy < -swipeThresholdPx) {
+                                    fired = true
+                                    swipeUp()
+                                } else if (!fired && dy > swipeThresholdPx) {
+                                    fired = true
+                                    swipeDown()
+                                }
+                            }
+                            return@awaitEachGesture
+                        }
                         "swipe" -> {
                             var dx = totalX * dirSign
                             var dashboardDragging = false
@@ -814,8 +797,7 @@ fun HomeGrid(
                                 { null }
                             },
                             modifier = Modifier
-                                .fillMaxSize()
-                                .then(if (isCurrent) Modifier.verticalScroll(scrollState) else Modifier)
+                                .fillMaxWidth()
                                 .graphicsLayer {
                                     val base = (layer.page - page) * containerSize.width.toFloat() * dirSign
                                     translationX = base + swipeDrag

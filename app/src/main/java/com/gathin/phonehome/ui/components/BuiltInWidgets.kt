@@ -64,7 +64,8 @@ fun BuiltInWidgetsColumn(
     weather: WeatherData?,
     glass: Boolean,
     accent: Color?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    active: Boolean = true
 ) {
     val hasCard = HomeWidgets.CLOCK_WEATHER in widgets
     val smallTokens = listOf(HomeWidgets.CLOCK_TILE, HomeWidgets.CLOCK_DIGITAL, HomeWidgets.WEATHER_TILE)
@@ -80,7 +81,8 @@ fun BuiltInWidgetsColumn(
                 modifier = Modifier.fillMaxWidth(),
                 glass = glass,
                 accent = accent,
-                weather = clockWeather
+                weather = clockWeather,
+                active = active
             )
         }
         smallTokens.chunked(2).forEach { chunk ->
@@ -95,8 +97,8 @@ fun BuiltInWidgetsColumn(
                     ) {
                         val tileModifier = Modifier.fillMaxWidth()
                         when (token) {
-                            HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier)
-                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier)
+                            HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier, active = active)
+                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier, active = active)
                             else -> IosWeatherTile(weather = weather, modifier = tileModifier)
                         }
                         Spacer(Modifier.height(4.dp))
@@ -116,8 +118,9 @@ fun BuiltInWidgetsColumn(
 
 /** XOS-style digital clock tile: tick ring along rounded border, date, big time, mini weather. */
 @Composable
-fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier) {
-    val nowMs by produceState(initialValue = System.currentTimeMillis()) {
+fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier, active: Boolean = true) {
+    val nowMs by produceState(initialValue = System.currentTimeMillis(), active) {
+        if (!active) return@produceState
         while (true) {
             val current = System.currentTimeMillis()
             value = current
@@ -229,9 +232,10 @@ fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun IosClockTile(modifier: Modifier = Modifier) {
+fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
     val effects = LocalEffectsEnabled.current
-    val nowMs by produceState(initialValue = System.currentTimeMillis()) {
+    val nowMs by produceState(initialValue = System.currentTimeMillis(), active) {
+        if (!active) return@produceState
         while (true) {
             val current = System.currentTimeMillis()
             value = current

@@ -61,7 +61,8 @@ fun DockBar(
     accent: Color? = null,
     highlight: Boolean = false,
     reorderable: Boolean = true,
-    onReorder: (AppInfo, Int) -> Unit = { _, _ -> }
+    onReorder: (AppInfo, Int) -> Unit = { _, _ -> },
+    onSlotsChanged: ((List<Rect>) -> Unit)? = null
 ) {
     val list = apps.take(DockRules.MAX_APPS)
     if (list.isEmpty()) return
@@ -83,6 +84,7 @@ fun DockBar(
     val launchNow = rememberUpdatedState(onLaunch)
     val longPressNow = rememberUpdatedState(onLongPress)
     val reorderNow = rememberUpdatedState(onReorder)
+    val slotsSink = rememberUpdatedState(onSlotsChanged)
     val haptic = LocalHapticFeedback.current
 
     val base = if (glass) {
@@ -196,7 +198,14 @@ fun DockBar(
                     Box(
                         modifier = (if (full) Modifier.weight(1f) else Modifier)
                             .zIndex(if (dragging) 2f else 0f)
-                            .onGloballyPositioned { slotBounds[app.packageName] = it.boundsInRoot() }
+                            .onGloballyPositioned { coords ->
+                                slotBounds[app.packageName] = coords.boundsInRoot()
+                                val sink = slotsSink.value
+                                if (sink != null && draggingKey == null && dragOrder == null) {
+                                    val rects = displayed.mapNotNull { item -> slotBounds[item.packageName] }
+                                    if (rects.size == displayed.size) sink(rects)
+                                }
+                            }
                             .graphicsLayer {
                                 if (dragging) {
                                     val b = slotBounds[app.packageName]
