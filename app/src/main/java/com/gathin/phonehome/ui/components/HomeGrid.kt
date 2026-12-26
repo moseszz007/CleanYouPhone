@@ -1,5 +1,7 @@
 package com.gathin.phonehome.ui.components
 
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -74,6 +78,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
@@ -81,6 +86,7 @@ import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GridPaging
 import com.gathin.phonehome.data.model.GridPlacement
+import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -126,6 +132,8 @@ fun HomeGrid(
     onDropToDock: (AppInfo, Int?) -> Unit = { _, _ -> },
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
+    appWidgetHost: AppWidgetHost? = null,
+    onDeleteWidget: (HomeAppWidget) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty() && !reorderMode && !allAppsMode && page == 0) {
@@ -185,6 +193,7 @@ fun HomeGrid(
     val dropToDock = rememberUpdatedState(onDropToDock)
     val dropToFolder = rememberUpdatedState(onDropToFolder)
     val combineToFolder = rememberUpdatedState(onCombineToFolder)
+    val deleteWidgetNow = rememberUpdatedState(onDeleteWidget)
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val rtlNow = rememberUpdatedState(rtl)
@@ -332,6 +341,7 @@ fun HomeGrid(
                 when (item) {
                     is HomeItem.App -> removeNow.value(item.app)
                     is HomeItem.Folder -> deleteFolderNow.value(item.folder)
+                    is HomeItem.AppWidget -> deleteWidgetNow.value(item.widget)
                     else -> Unit
                 }
             }
@@ -496,6 +506,7 @@ fun HomeGrid(
                     val startItem: HomeItem? = when (startEntry) {
                         is HomeItem.App -> startEntry
                         is HomeItem.Folder -> startEntry
+                        is HomeItem.AppWidget -> startEntry
                         else -> null
                     }
                     if (startItem != null) pressedKey = startItem.key
@@ -796,6 +807,7 @@ fun HomeGrid(
                             } else {
                                 { null }
                             },
+                            appWidgetHost = if (isCurrent) appWidgetHost else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .graphicsLayer {
@@ -894,6 +906,7 @@ private fun GridPageLayer(
     onLongPress: (AppInfo, Rect?) -> Unit,
     onOpenFolder: (FolderData) -> Unit,
     slotFor: (String) -> Rect?,
+    appWidgetHost: AppWidgetHost? = null,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -930,6 +943,7 @@ private fun GridPageLayer(
                         val folderDescription = if (entry is HomeItem.Folder) {
                             stringResource(R.string.home_folder_description, entry.folder.name)
                         } else ""
+                        val widgetDescription = stringResource(R.string.home_widget_description)
                         val tileModifier = Modifier
                             .fillMaxWidth()
                             .onGloballyPositioned { coords ->
@@ -937,7 +951,7 @@ private fun GridPageLayer(
                                     boundsSink.value(
                                         pageStart + p.index,
                                         coords.boundsInRoot(),
-                                        p.colSpan == 1 && p.rowSpan == 1
+                                        p.colSpan == 1 && p.rowSpan == 1 && entry !is HomeItem.AppWidget
                                     )
                                 }
                             }
@@ -952,6 +966,9 @@ private fun GridPageLayer(
                                         contentDescription = folderDescription
                                         onClick { onOpenFolder(entry.folder); true }
                                         onLongClick { onOpenFolder(entry.folder); true }
+                                    }
+                                    is HomeItem.AppWidget -> {
+                                        contentDescription = widgetDescription
                                     }
                                     else -> Unit
                                 }
@@ -981,6 +998,7 @@ private fun GridPageLayer(
                                 item = entry,
                                 allApps = allApps,
                                 showLabels = showLabels,
+                                appWidgetHost = appWidgetHost,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -1005,7 +1023,7 @@ private fun GridPageLayer(
         for (i in paired.indices) {
             val p = paired[i].first
             val entry = paired[i].second
-            if (entry is HomeItem.Gap || p.rowSpan > 1) continue
+            if (entry is HomeItem.Gap || p.rowSpan > 1 || entry is HomeItem.AppWidget) continue
             val childWidth = cellW * p.colSpan + gap * (p.colSpan - 1).coerceAtLeast(0)
             val placeable = measurables[i].measure(
                 Constraints(
@@ -1023,7 +1041,7 @@ private fun GridPageLayer(
         for (i in paired.indices) {
             val p = paired[i].first
             val entry = paired[i].second
-            if (entry is HomeItem.Gap || p.rowSpan <= 1) continue
+            if (entry is HomeItem.Gap || (p.rowSpan <= 1 && entry !is HomeItem.AppWidget)) continue
             val childWidth = cellW * p.colSpan + gap * (p.colSpan - 1).coerceAtLeast(0)
             val zoneH = p.rowSpan * rowH + (p.rowSpan - 1) * gap
             val placeable = measurables[i].measure(
@@ -1074,6 +1092,7 @@ private fun ItemContent(
     item: HomeItem,
     allApps: List<AppInfo>,
     showLabels: Boolean,
+    appWidgetHost: AppWidgetHost? = null,
     modifier: Modifier = Modifier
 ) {
     when (item) {
@@ -1089,7 +1108,51 @@ private fun ItemContent(
             showLabel = showLabels,
             interactive = false
         )
+        is HomeItem.AppWidget -> AppWidgetContent(
+            widget = item.widget,
+            host = appWidgetHost,
+            modifier = modifier
+        )
         is HomeItem.Gap -> Box(modifier = modifier)
+    }
+}
+
+@Composable
+private fun AppWidgetContent(
+    widget: HomeAppWidget,
+    host: AppWidgetHost?,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val manager = remember { AppWidgetManager.getInstance(context) }
+    val info = remember(widget.id, widget.provider) {
+        runCatching { manager.getAppWidgetInfo(widget.id) }.getOrNull()
+    }
+    if (host != null && info != null) {
+        AndroidView(
+            factory = { ctx ->
+                runCatching { host.createView(ctx, widget.id, info) }.getOrNull()
+                    ?: android.view.View(ctx)
+            },
+            modifier = modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(22.dp))
+        )
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Widgets,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp)
+            )
+        }
     }
 }
 

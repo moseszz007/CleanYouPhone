@@ -1,8 +1,14 @@
 package com.gathin.phonehome.ui
 
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -21,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,10 +62,12 @@ import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.model.AppLock
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.GestureActions
+import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
+import com.gathin.phonehome.ui.components.HomeWidgetPickerDialog
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.data.weather.WeatherData
@@ -147,6 +156,69 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
+    val appWidgetHost = remember { AppWidgetHost(context, HOME_APPWIDGET_HOST_ID) }
+    DisposableEffect(appWidgetHost) {
+        runCatching { appWidgetHost.startListening() }
+        onDispose { runCatching { appWidgetHost.stopListening() } }
+    }
+    var showWidgetPicker by remember { mutableStateOf(false) }
+    var pendingWidget by remember { mutableStateOf<HomeAppWidget?>(null) }
+    val bindWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val pending = pendingWidget
+        pendingWidget = null
+        if (pending != null) {
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                viewModel.addHomeWidget(pending)
+            } else {
+                runCatching { appWidgetHost.deleteAppWidgetId(pending.id) }
+            }
+        }
+    }
+    fun addWidgetProvider(provider: AppWidgetProviderInfo) {
+        val id = runCatching { appWidgetHost.allocateAppWidgetId() }.getOrNull() ?: return
+        val cols = columns.coerceAtLeast(1)
+        val widthDp = configuration.screenWidthDp.toFloat()
+        val cellW = ((widthDp - 40f - 8f * (cols - 1)) / cols).coerceAtLeast(40f)
+        val cellH = if (settings.hideLabels) 78f else 98f
+        val density = configuration.densityDpi / 160f
+        val minWidthDp = provider.minWidth / density
+        val minHeightDp = provider.minHeight / density
+        val needCols = if (minWidthDp > 0f) kotlin.math.ceil(minWidthDp / cellW).toInt() else 2
+        val needRows = if (minHeightDp > 0f) kotlin.math.ceil(minHeightDp / cellH).toInt() else 1
+        val meta = HomeAppWidget(
+            id = id,
+            provider = provider.provider.flattenToString(),
+            colSpan = needCols.coerceIn(1, cols),
+            rowSpan = needRows.coerceIn(1, 4)
+        )
+        val manager = AppWidgetManager.getInstance(context)
+        val allowed = runCatching { manager.bindAppWidgetIdIfAllowed(id, provider.provider) }.getOrDefault(false)
+        if (allowed) {
+            viewModel.addHomeWidget(meta)
+        } else {
+            pendingWidget = meta
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
+            }
+            runCatching { bindWidgetLauncher.launch(intent) }.onFailure {
+                runCatching { appWidgetHost.deleteAppWidgetId(id) }
+                pendingWidget = null
+                Toast.makeText(context, context.getString(R.string.dashboard_widgets_bind_failed), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    LaunchedEffect(settings.appWidgets) {
+        if (settings.appWidgets.isEmpty()) return@LaunchedEffect
+        val manager = AppWidgetManager.getInstance(context)
+        val invalid = settings.appWidgets.filter { w ->
+            runCatching { manager.getAppWidgetInfo(w.id) == null }.getOrDefault(false)
+        }
+        invalid.forEach { w ->
+            runCatching { appWidgetHost.deleteAppWidgetId(w.id) }
+            viewModel.removeHomeWidget(w.id)
+        }
+    }
     var dashboardOpen by remember { mutableStateOf(false) }
     var dashboardVisible by remember { mutableStateOf(false) }
     var dashboardPrepared by remember { mutableStateOf(false) }
@@ -530,6 +602,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onEditScreen = viewModel::startReorder,
                     editingLocked = desktopLocked,
                     homeEpoch = homeEpoch,
+                    appWidgetHost = appWidgetHost,
+                    onAddWidget = { showWidgetPicker = true },
+                    onDeleteWidget = { widget ->
+                        runCatching { appWidgetHost.deleteAppWidgetId(widget.id) }
+                        viewModel.removeHomeWidget(widget.id)
+                    },
                     onDoubleTapEmpty = doubleTapCallback
                 )
                         }
@@ -686,6 +764,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         )
     }
 
+    if (showWidgetPicker) {
+        HomeWidgetPickerDialog(
+            onPick = { provider ->
+                showWidgetPicker = false
+                addWidgetProvider(provider)
+            },
+            onDismiss = { showWidgetPicker = false }
+        )
+    }
+
     folderPickerApp?.let { app ->
         FolderPickerPopup(
             folders = folders,
@@ -760,3 +848,5 @@ private fun DashboardLayer(
         modifier = modifier
     )
 }
+
+private const val HOME_APPWIDGET_HOST_ID = 20001

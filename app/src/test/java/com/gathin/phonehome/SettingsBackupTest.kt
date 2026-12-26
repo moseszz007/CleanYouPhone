@@ -4,6 +4,7 @@ import com.gathin.phonehome.data.BackupPayload
 import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GestureActions
+import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -169,5 +170,22 @@ class SettingsBackupTest {
     fun gridColumnsOutOfRange() {
         val payload = requireNotNull(SettingsBackup.fromJson("""{"version":1,"gridColumns":99}"""))
         assertNull(payload.gridColumns)
+    }
+
+    @Test
+    fun appWidgetsRoundTrip() {
+        val widgets = listOf(
+            HomeAppWidget(7, "com.a/.Widget", 4, 1),
+            HomeAppWidget(8, "com.b/.Wide", 2, 2)
+        )
+        val json = SettingsBackup.toJson(
+            LauncherSettings(
+                appWidgets = widgets,
+                favoriteOrder = listOf("com.x", "widget:7")
+            )
+        )
+        val payload = requireNotNull(SettingsBackup.fromJson(json))
+        assertEquals(widgets, payload.appWidgets)
+        assertEquals(listOf("com.x", "widget:7"), payload.favoriteOrder)
     }
 }

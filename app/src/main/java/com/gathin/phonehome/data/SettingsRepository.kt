@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GestureActions
+import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -67,6 +68,7 @@ class SettingsRepository(context: Context) {
         val wallpaperCategory = stringPreferencesKey("wallpaper_category")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val folders = stringPreferencesKey("folders_json")
+        val appWidgets = stringPreferencesKey("app_widgets_json")
         val senior = stringPreferencesKey("senior_json")
     }
 
@@ -124,6 +126,7 @@ class SettingsRepository(context: Context) {
                 lockedPackages = prefs[Keys.lockedPackages] ?: emptySet(),
                 appLockPinHash = prefs[Keys.appLockPinHash] ?: "",
                 folders = parseFolders(prefs[Keys.folders]),
+                appWidgets = parseAppWidgets(prefs[Keys.appWidgets]),
                 wallpaperPath = prefs[Keys.wallpaperPath],
                 wallpaperCategory = prefs[Keys.wallpaperCategory] ?: "nature",
                 onboardingDone = prefs[Keys.onboardingDone] ?: false,
@@ -341,6 +344,7 @@ class SettingsRepository(context: Context) {
             payload.lockedPackages?.let { prefs[Keys.lockedPackages] = it }
             payload.appLockPinHash?.let { prefs[Keys.appLockPinHash] = it }
             payload.folders?.let { prefs[Keys.folders] = foldersToJson(it) }
+            payload.appWidgets?.let { prefs[Keys.appWidgets] = appWidgetsToJson(it) }
             if (payload.wallpaperPathPresent) {
                 val path = payload.wallpaperPath
                 if (path == null) prefs.remove(Keys.wallpaperPath) else prefs[Keys.wallpaperPath] = path
@@ -389,6 +393,45 @@ class SettingsRepository(context: Context) {
             item.put("name", folder.name)
             item.put("packages", org.json.JSONArray(folder.packages))
             item.put("large", folder.large)
+            array.put(item)
+        }
+        return array.toString()
+    }
+
+    suspend fun setAppWidgets(widgets: List<HomeAppWidget>) {
+        appContext.launcherDataStore.edit { it[Keys.appWidgets] = appWidgetsToJson(widgets) }
+    }
+
+    private fun parseAppWidgets(raw: String?): List<HomeAppWidget> {
+        if (raw.isNullOrBlank()) return emptyList()
+        val array = runCatching { org.json.JSONArray(raw) }.getOrNull() ?: return emptyList()
+        val seen = mutableSetOf<Int>()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optInt("id", -1)
+                val provider = item.optString("provider")
+                if (id < 0 || provider.isBlank() || !seen.add(id)) continue
+                add(
+                    HomeAppWidget(
+                        id = id,
+                        provider = provider,
+                        colSpan = item.optInt("colSpan", 2).coerceIn(1, 4),
+                        rowSpan = item.optInt("rowSpan", 1).coerceIn(1, 4)
+                    )
+                )
+            }
+        }
+    }
+
+    private fun appWidgetsToJson(widgets: List<HomeAppWidget>): String {
+        val array = org.json.JSONArray()
+        widgets.forEach { widget ->
+            val item = org.json.JSONObject()
+            item.put("id", widget.id)
+            item.put("provider", widget.provider)
+            item.put("colSpan", widget.colSpan.coerceIn(1, 4))
+            item.put("rowSpan", widget.rowSpan.coerceIn(1, 4))
             array.put(item)
         }
         return array.toString()

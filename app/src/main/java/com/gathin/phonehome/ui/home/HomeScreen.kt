@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.home
 
+import android.appwidget.AppWidgetHost
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -64,6 +65,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GridPaging
+import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeItem
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
@@ -120,7 +122,10 @@ fun HomeScreen(
     onCompactHome: () -> Unit,
     onEditScreen: () -> Unit = {},
     editingLocked: Boolean = false,
-    homeEpoch: Int = 0
+    homeEpoch: Int = 0,
+    appWidgetHost: AppWidgetHost? = null,
+    onAddWidget: () -> Unit = {},
+    onDeleteWidget: (HomeAppWidget) -> Unit = {}
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -370,6 +375,8 @@ fun HomeScreen(
                                 onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                                 dockDropRect = dockRectProvider,
                                 dockSlots = dockSlotsProvider,
+                                appWidgetHost = appWidgetHost,
+                                onDeleteWidget = onDeleteWidget,
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
                                 onDropToFolder = onDropToFolder,
@@ -456,6 +463,8 @@ fun HomeScreen(
                             onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
                             dockDropRect = dockRectProvider,
                                 dockSlots = dockSlotsProvider,
+                                appWidgetHost = appWidgetHost,
+                                onDeleteWidget = onDeleteWidget,
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,
                             onDropToFolder = onDropToFolder,
@@ -509,6 +518,10 @@ fun HomeScreen(
             onEdit = {
                 menuAnchor = null
                 onEditScreen()
+            },
+            onAddWidget = {
+                menuAnchor = null
+                onAddWidget()
             },
             onDismiss = { menuAnchor = null }
         )

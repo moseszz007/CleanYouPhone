@@ -37,6 +37,7 @@ data class LauncherSettings(
     val lockedPackages: Set<String> = emptySet(),
     val appLockPinHash: String = "",
     val folders: List<FolderData> = emptyList(),
+    val appWidgets: List<HomeAppWidget> = emptyList(),
     val wallpaperPath: String? = null,
     val wallpaperCategory: String = "nature",
     val onboardingDone: Boolean = false,

@@ -307,6 +307,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (39 юнит-тестов, 9 наборов; lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.5` (versionCode 61).
 
+## Доработка 30 (27.12.2026) — сторонние виджеты на домашних страницах
+- **Модель и хранение:** `HomeItem.kt` — `WIDGET_TOKEN_PREFIX = "widget:"`, `HomeAppWidget(id, provider, colSpan, rowSpan)`, `HomeItem.AppWidget`; `LauncherSettings.appWidgets`; `SettingsRepository` хранит `app_widgets_json` (parse/serialize, `setAppWidgets`, восстановление из бэкапа); `SettingsBackup` экспортирует/импортирует `appWidgets` (пустой список не пишется как значение — старые бэкапы и тесты совместимы).
+- **Раскладка и рендер:** `GridPaging` получил `colSpan/rowSpan/weight` для `AppWidget` (спаны 1..4 по колонкам/рядам); `HomeGrid`/`GridPageLayer` меряют виджет фиксированно в его зону (как большую папку), рисуют через `AndroidView` → `AppWidgetHost.createView` на текущей странице (на соседних страницах-превью — placeholder с иконкой), поддержаны drag/swap и удаление перетаскиванием в корзину; семантика «Виджет».
+- **Добавление виджета:** в меню пустого места — «Добавить виджет» → `HomeWidgetPickerDialog` со списком установленных провайдеров (кроме своего пакета); в `LauncherRoot` постоянный `AppWidgetHost` (hostId 20001, `startListening`/`stopListening`), `bindAppWidgetIdIfAllowed`, при отказе — `ACTION_APPWIDGET_BIND` через `rememberLauncherForActivityResult`; спаны считаются из `provider.minWidth/minHeight` (в пикселях → dp через `densityDpi/160`) с ограничением 1..cols / 1..4; токен `widget:<id>` дописывается в `favoriteOrder` (режим стола) или `screenOrder` (режим всех приложений). Невалидные id (после переустановки/восстановления бэкапа) автоматически вычищаются.
+- **Тесты:** `GridPagingTest` +3 (`widgetSpansConsumeCells`, `halfWidthWidgetSharesRowWithTwoIcons`, `tallWidgetMovesToNextPageWhenNoRoom`), `SettingsBackupTest.appWidgetsRoundTrip`; всего 43 юнит-теста.
+- **Проверено на устройстве (Realme RMX3474, debug):** «Дата и погода» (RealmeWeather, min 900×198 px → 300×66 dp) добавляется через системный диалог разрешения и встаёт 4×1 в свободный ряд (`[60,1408][1020,1678]`, скриншот), перетаскивание виджета на иконку меняет их местами (виджет уходит в ряд 2, «Часы» — в ряд 3), перетаскивание в корзину удаляет виджет из DataStore и из `AppWidgetService`, после `force-stop`/перезапуска виджет остаётся на месте; `FATAL` в логкате нет.
+- Версия `1.2.6` (versionCode 62).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

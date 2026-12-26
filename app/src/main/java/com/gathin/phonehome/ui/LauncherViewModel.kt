@@ -22,6 +22,8 @@ import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FOLDER_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GAP_TOKEN_PREFIX
+import com.gathin.phonehome.data.model.HomeAppWidget
+import com.gathin.phonehome.data.model.WIDGET_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.HomeItem
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
@@ -161,6 +163,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val visible = list.filter { it.packageName !in s.hiddenPackages }.distinctBy { it.packageName }
         val byPackage = visible.associateBy { it.packageName }
         val byFolder = s.folders.associateBy { it.id }
+        val byWidget = s.appWidgets.associateBy { it.id }
         val inFolders = s.folders.flatMap { it.packages }.toSet()
         val dockPackages = dockForSettings(s).toSet()
         if (s.homeMode == HomeMode.ALL_APPS) {
@@ -173,6 +176,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     byFolder[id]?.let { items += HomeItem.Folder(it) }
                 } else if (token.startsWith(GAP_TOKEN_PREFIX)) {
                     items += HomeItem.Gap(token.removePrefix(GAP_TOKEN_PREFIX))
+                } else if (token.startsWith(WIDGET_TOKEN_PREFIX)) {
+                    val id = token.removePrefix(WIDGET_TOKEN_PREFIX).toIntOrNull()
+                    byWidget[id]?.let { items += HomeItem.AppWidget(it) }
                 } else if (token in byPackage && token !in inFolders && token !in dockPackages) {
                     items += HomeItem.App(byPackage.getValue(token))
                 }
@@ -183,6 +189,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             s.folders
                 .filter { FOLDER_TOKEN_PREFIX + it.id !in seen }
                 .forEach { items += HomeItem.Folder(it) }
+            s.appWidgets
+                .filter { WIDGET_TOKEN_PREFIX + it.id !in seen }
+                .forEach { items += HomeItem.AppWidget(it) }
             items
         } else if (!s.favoritesInitialized) {
             visible.filter { it.packageName !in dockPackages }.take(12).map { HomeItem.App(it) }
@@ -196,6 +205,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     byFolder[id]?.let { items += HomeItem.Folder(it) }
                 } else if (token.startsWith(GAP_TOKEN_PREFIX)) {
                     items += HomeItem.Gap(token.removePrefix(GAP_TOKEN_PREFIX))
+                } else if (token.startsWith(WIDGET_TOKEN_PREFIX)) {
+                    val id = token.removePrefix(WIDGET_TOKEN_PREFIX).toIntOrNull()
+                    byWidget[id]?.let { items += HomeItem.AppWidget(it) }
                 } else if (token in s.favoritePackages && token !in dockPackages && token !in inFolders) {
                     byPackage[token]?.let { items += HomeItem.App(it) }
                 }
@@ -211,6 +223,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             s.folders
                 .filter { FOLDER_TOKEN_PREFIX + it.id !in seen }
                 .forEach { items += HomeItem.Folder(it) }
+            s.appWidgets
+                .filter { WIDGET_TOKEN_PREFIX + it.id !in seen }
+                .forEach { items += HomeItem.AppWidget(it) }
             items
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -883,6 +898,38 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     } else if (order.size != current.favoriteOrder.size) {
                         settingsRepository.setFavoriteOrder(order)
                     }
+                }
+            }
+        }
+    }
+
+    fun addHomeWidget(widget: HomeAppWidget) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val token = WIDGET_TOKEN_PREFIX + widget.id
+                settingsRepository.setAppWidgets(current.appWidgets.filterNot { it.id == widget.id } + widget)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    settingsRepository.setScreenOrder((current.screenOrder + token).distinct())
+                } else {
+                    settingsRepository.setFavoriteOrder((current.favoriteOrder + token).distinct())
+                    if (!current.favoritesInitialized) settingsRepository.setFavoritesInitialized(true)
+                }
+            }
+        }
+    }
+
+    fun removeHomeWidget(id: Int) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val token = WIDGET_TOKEN_PREFIX + id
+                settingsRepository.setAppWidgets(current.appWidgets.filterNot { it.id == id })
+                if (token in current.favoriteOrder) {
+                    settingsRepository.setFavoriteOrder(current.favoriteOrder - token)
+                }
+                if (token in current.screenOrder) {
+                    settingsRepository.setScreenOrder(current.screenOrder - token)
                 }
             }
         }

@@ -2,6 +2,7 @@ package com.gathin.phonehome.data
 
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GestureActions
+import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -44,6 +45,7 @@ data class BackupPayload(
     val lockedPackages: Set<String>? = null,
     val appLockPinHash: String? = null,
     val folders: List<FolderData>? = null,
+    val appWidgets: List<HomeAppWidget>? = null,
     val wallpaperPath: String? = null,
     val wallpaperPathPresent: Boolean = false,
     val wallpaperCategory: String? = null,
@@ -87,6 +89,7 @@ object SettingsBackup {
         root.put("appLockPinHash", settings.appLockPinHash)
         root.put("wallpaperCategory", settings.wallpaperCategory)
         root.put("folders", foldersToJson(settings.folders))
+        root.put("appWidgets", appWidgetsToJson(settings.appWidgets))
         root.put("wallpaperPath", settings.wallpaperPath ?: JSONObject.NULL)
         root.put("senior", seniorToJson(settings.senior))
         return root.toString(2)
@@ -183,6 +186,9 @@ object SettingsBackup {
             } else null,
             appLockPinHash = if (root.has("appLockPinHash")) root.optString("appLockPinHash") else null,
             folders = if (root.has("folders")) parseFolders(root.optJSONArray("folders")) else null,
+            appWidgets = if (root.has("appWidgets")) {
+                parseAppWidgets(root.optJSONArray("appWidgets")).takeIf { it.isNotEmpty() }
+            } else null,
             wallpaperPathPresent = wallpaperPresent,
             wallpaperPath = if (wallpaperPresent && !root.isNull("wallpaperPath")) {
                 root.optString("wallpaperPath")
@@ -234,6 +240,40 @@ object SettingsBackup {
             item.put("name", folder.name)
             item.put("packages", JSONArray(folder.packages))
             item.put("large", folder.large)
+            array.put(item)
+        }
+        return array
+    }
+
+    private fun parseAppWidgets(array: JSONArray?): List<HomeAppWidget> {
+        if (array == null) return emptyList()
+        val seen = mutableSetOf<Int>()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optInt("id", -1)
+                val provider = item.optString("provider")
+                if (id < 0 || provider.isBlank() || !seen.add(id)) continue
+                add(
+                    HomeAppWidget(
+                        id = id,
+                        provider = provider,
+                        colSpan = item.optInt("colSpan", 2).coerceIn(1, 4),
+                        rowSpan = item.optInt("rowSpan", 1).coerceIn(1, 4)
+                    )
+                )
+            }
+        }
+    }
+
+    private fun appWidgetsToJson(widgets: List<HomeAppWidget>): JSONArray {
+        val array = JSONArray()
+        widgets.forEach { widget ->
+            val item = JSONObject()
+            item.put("id", widget.id)
+            item.put("provider", widget.provider)
+            item.put("colSpan", widget.colSpan.coerceIn(1, 4))
+            item.put("rowSpan", widget.rowSpan.coerceIn(1, 4))
             array.put(item)
         }
         return array

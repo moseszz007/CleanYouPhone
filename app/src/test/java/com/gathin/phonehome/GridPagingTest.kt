@@ -3,6 +3,7 @@ package com.gathin.phonehome
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GridPaging
 import com.gathin.phonehome.data.model.GridPlacement
+import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -18,6 +19,39 @@ class GridPagingTest {
         assertEquals(4, GridPaging.weight(largeFolder()))
         assertEquals(1, GridPaging.weight(smallFolder()))
         assertEquals(1, GridPaging.weight(gap(0)))
+    }
+
+    private fun widget(id: Int, cols: Int, rows: Int) =
+        HomeItem.AppWidget(HomeAppWidget(id, "pkg/.Provider", cols, rows))
+
+    @Test
+    fun widgetSpansConsumeCells() {
+        assertEquals(4, GridPaging.weight(widget(1, 2, 2)))
+        assertEquals(4, GridPaging.weight(widget(2, 4, 1)))
+        assertEquals(8, GridPaging.weight(widget(3, 4, 2)))
+    }
+
+    @Test
+    fun halfWidthWidgetSharesRowWithTwoIcons() {
+        val items = listOf(gap(0), gap(1), widget(1, 2, 1), gap(2), gap(3))
+        val placements = GridPaging.placements(items, columns = 4, rows = 2)
+        val w = placements.first { it.index == 2 }
+        assertEquals(2, w.column)
+        assertEquals(0, w.row)
+        assertEquals(2, w.colSpan)
+        assertEquals(1, w.rowSpan)
+        val after = placements.first { it.index == 3 }
+        assertEquals(0, after.column)
+        assertEquals(1, after.row)
+    }
+
+    @Test
+    fun tallWidgetMovesToNextPageWhenNoRoom() {
+        val fullPage = (0 until 4).map { gap(it) } + (10 until 16).map { gap(it) } + widget(2, 4, 2)
+        val ranges = GridPaging.pageRanges(fullPage, columns = 4, rows = 4)
+        assertEquals(2, ranges.size)
+        assertEquals(0..9, ranges[0])
+        assertEquals(10..10, ranges[1])
     }
 
     @Test

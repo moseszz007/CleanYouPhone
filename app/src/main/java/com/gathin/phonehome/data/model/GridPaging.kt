@@ -16,7 +16,19 @@ data class PageLayout(
 )
 
 object GridPaging {
-    fun weight(item: HomeItem): Int = if (item is HomeItem.Folder && item.folder.large) 4 else 1
+    fun colSpan(item: HomeItem): Int = when (item) {
+        is HomeItem.Folder -> if (item.folder.large) 2 else 1
+        is HomeItem.AppWidget -> item.widget.colSpan.coerceIn(1, 4)
+        else -> 1
+    }
+
+    fun rowSpan(item: HomeItem): Int = when (item) {
+        is HomeItem.Folder -> if (item.folder.large) 2 else 1
+        is HomeItem.AppWidget -> item.widget.rowSpan.coerceIn(1, 4)
+        else -> 1
+    }
+
+    fun weight(item: HomeItem): Int = colSpan(item) * rowSpan(item)
 
     /**
      * Packs items into a [columns] x [rows] grid starting at [start].
@@ -32,16 +44,15 @@ object GridPaging {
         var index = start
         while (index < items.size) {
             val item = items[index]
-            val large = item is HomeItem.Folder && item.folder.large
-            val colSpan = if (large && cols >= 2) 2 else 1
-            val rowSpan = if (large && rws >= 2) 2 else 1
+            val cs = colSpan(item).coerceAtMost(cols)
+            val rs = rowSpan(item).coerceAtMost(rws)
             var foundRow = -1
             var foundCol = -1
-            pack@ for (r in 0..(rws - rowSpan)) {
-                for (c in 0..(cols - colSpan)) {
+            pack@ for (r in 0..(rws - rs)) {
+                for (c in 0..(cols - cs)) {
                     var free = true
-                    for (rr in r until r + rowSpan) {
-                        for (cc in c until c + colSpan) {
+                    for (rr in r until r + rs) {
+                        for (cc in c until c + cs) {
                             if (occupied[rr * cols + cc]) {
                                 free = false
                                 break
@@ -57,8 +68,8 @@ object GridPaging {
                 }
             }
             if (foundRow < 0) break
-            for (rr in foundRow until foundRow + rowSpan) {
-                for (cc in foundCol until foundCol + colSpan) {
+            for (rr in foundRow until foundRow + rs) {
+                for (cc in foundCol until foundCol + cs) {
                     occupied[rr * cols + cc] = true
                 }
             }
@@ -66,8 +77,8 @@ object GridPaging {
                 index = index - start,
                 column = foundCol,
                 row = foundRow,
-                colSpan = colSpan,
-                rowSpan = rowSpan
+                colSpan = cs,
+                rowSpan = rs
             )
             index++
         }
