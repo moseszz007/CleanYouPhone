@@ -33,6 +33,7 @@ data class LauncherSettings(
     val weatherCity: String = "Пенза",
     val quickNote: String = "",
     val hideLabels: Boolean = false,
+    val customLabels: Map<String, String> = emptyMap(),
     val hiddenPackages: Set<String> = emptySet(),
     val lockedPackages: Set<String> = emptySet(),
     val appLockPinHash: String = "",

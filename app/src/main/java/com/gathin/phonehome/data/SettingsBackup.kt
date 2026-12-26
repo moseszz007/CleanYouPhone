@@ -46,6 +46,7 @@ data class BackupPayload(
     val appLockPinHash: String? = null,
     val folders: List<FolderData>? = null,
     val appWidgets: List<HomeAppWidget>? = null,
+    val customLabels: Map<String, String>? = null,
     val wallpaperPath: String? = null,
     val wallpaperPathPresent: Boolean = false,
     val wallpaperCategory: String? = null,
@@ -90,6 +91,7 @@ object SettingsBackup {
         root.put("wallpaperCategory", settings.wallpaperCategory)
         root.put("folders", foldersToJson(settings.folders))
         root.put("appWidgets", appWidgetsToJson(settings.appWidgets))
+        root.put("customLabels", JSONObject(settings.customLabels))
         root.put("wallpaperPath", settings.wallpaperPath ?: JSONObject.NULL)
         root.put("senior", seniorToJson(settings.senior))
         return root.toString(2)
@@ -189,6 +191,9 @@ object SettingsBackup {
             appWidgets = if (root.has("appWidgets")) {
                 parseAppWidgets(root.optJSONArray("appWidgets")).takeIf { it.isNotEmpty() }
             } else null,
+            customLabels = if (root.has("customLabels")) {
+                parseCustomLabels(root.optJSONObject("customLabels")).takeIf { it.isNotEmpty() }
+            } else null,
             wallpaperPathPresent = wallpaperPresent,
             wallpaperPath = if (wallpaperPresent && !root.isNull("wallpaperPath")) {
                 root.optString("wallpaperPath")
@@ -277,6 +282,18 @@ object SettingsBackup {
             array.put(item)
         }
         return array
+    }
+
+    private fun parseCustomLabels(json: JSONObject?): Map<String, String> {
+        if (json == null) return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        json.keys().forEach { pkg ->
+            if (pkg.isNotBlank() && result.size < 200) {
+                val label = json.optString(pkg).trim()
+                if (label.isNotEmpty()) result[pkg] = label.take(40)
+            }
+        }
+        return result
     }
 
     private fun parseSenior(json: JSONObject): SeniorModeConfig {

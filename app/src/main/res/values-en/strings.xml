@@ -60,6 +60,11 @@
     <string name="widget_label_weather">Weather</string>
     <string name="widget_weather_hi_lo">H %1$d°  L %2$d°</string>
     <string name="widget_weather_feels_like">Feels like %1$d°</string>
+    <string name="dialog_rename">Rename</string>
+    <string name="rename_dialog_title">App name</string>
+    <string name="rename_dialog_hint">Empty name restores the original</string>
+    <string name="rename_dialog_save">Save</string>
+    <string name="rename_dialog_reset">Reset</string>
     <string name="dialog_menu_add_widget">Add widget</string>
     <string name="dialog_menu_add_page">Add page</string>
     <string name="dialog_menu_remove_empty_page">Remove empty page</string>

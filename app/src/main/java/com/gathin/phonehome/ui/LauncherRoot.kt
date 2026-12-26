@@ -71,6 +71,7 @@ import com.gathin.phonehome.ui.components.FolderPickerPopup
 import com.gathin.phonehome.ui.components.HomeWidgetPickerDialog
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.PinDialog
+import com.gathin.phonehome.ui.components.RenameAppDialog
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
 import com.gathin.phonehome.ui.home.HomeScreen
@@ -101,7 +102,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val selected by viewModel.selectedApp.collectAsStateWithLifecycle()
     val selectedAnchor by viewModel.selectedAnchor.collectAsStateWithLifecycle()
     val settingsOpen by viewModel.settingsOpen.collectAsStateWithLifecycle()
-    val allApps by viewModel.apps.collectAsStateWithLifecycle()
+    val allApps by viewModel.displayApps.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val wallpaper by viewModel.wallpaperBackground.collectAsStateWithLifecycle()
     val drawerBackground by viewModel.drawerBackground.collectAsStateWithLifecycle()
@@ -315,6 +316,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var unlockApp by remember { mutableStateOf<AppInfo?>(null) }
     var unlockShortcut by remember { mutableStateOf<AppShortcut?>(null) }
     var unlockError by remember { mutableStateOf<String?>(null) }
+    var renameApp by remember { mutableStateOf<AppInfo?>(null) }
     var pinSetupForLock by remember { mutableStateOf<AppInfo?>(null) }
     fun launchApp(app: AppInfo, shortcut: AppShortcut? = null) {
         val locked = app.packageName in settings.lockedPackages && settings.appLockPinHash.isNotEmpty()
@@ -709,6 +711,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 null
             },
             showFavoriteToggle = !allAppsMode,
+            onRename = {
+                viewModel.selectApp(null)
+                renameApp = app
+            },
             onCreateFolder = if (
                 (allAppsMode || settings.favoritePackages.contains(app.packageName)) &&
                 folders.none { app.packageName in it.packages }
@@ -800,6 +806,18 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.requestUninstall(app)
                 viewModel.selectApp(null)
             }
+        )
+    }
+
+    renameApp?.let { app ->
+        RenameAppDialog(
+            appLabel = app.label,
+            hasCustom = app.packageName in settings.customLabels,
+            onConfirm = { label ->
+                viewModel.setCustomLabel(app.packageName, label)
+                renameApp = null
+            },
+            onDismiss = { renameApp = null }
         )
     }
 

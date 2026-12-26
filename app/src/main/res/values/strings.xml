@@ -60,6 +60,11 @@
     <string name="widget_label_weather">Погода</string>
     <string name="widget_weather_hi_lo">Д %1$d°  Н %2$d°</string>
     <string name="widget_weather_feels_like">Ощущается как %1$d°</string>
+    <string name="dialog_rename">Переименовать</string>
+    <string name="rename_dialog_title">Название приложения</string>
+    <string name="rename_dialog_hint">Пустое имя вернёт исходное название</string>
+    <string name="rename_dialog_save">Сохранить</string>
+    <string name="rename_dialog_reset">Сбросить</string>
     <string name="dialog_menu_add_widget">Добавить виджет</string>
     <string name="dialog_menu_add_page">Добавить страницу</string>
     <string name="dialog_menu_remove_empty_page">Удалить пустую страницу</string>

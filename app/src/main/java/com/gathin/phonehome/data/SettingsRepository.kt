@@ -61,6 +61,7 @@ class SettingsRepository(context: Context) {
         val weatherCity = stringPreferencesKey("weather_city")
         val quickNote = stringPreferencesKey("quick_note")
         val hideLabels = booleanPreferencesKey("hide_labels")
+        val customLabels = stringPreferencesKey("custom_labels_json")
         val hiddenPackages = stringSetPreferencesKey("hidden_packages")
         val lockedPackages = stringSetPreferencesKey("locked_packages")
         val appLockPinHash = stringPreferencesKey("app_lock_pin_hash")
@@ -122,6 +123,7 @@ class SettingsRepository(context: Context) {
                 weatherCity = prefs[Keys.weatherCity] ?: "Пенза",
                 quickNote = prefs[Keys.quickNote] ?: "",
                 hideLabels = prefs[Keys.hideLabels] ?: false,
+                customLabels = parseCustomLabels(prefs[Keys.customLabels]),
                 hiddenPackages = prefs[Keys.hiddenPackages] ?: emptySet(),
                 lockedPackages = prefs[Keys.lockedPackages] ?: emptySet(),
                 appLockPinHash = prefs[Keys.appLockPinHash] ?: "",
@@ -345,6 +347,7 @@ class SettingsRepository(context: Context) {
             payload.appLockPinHash?.let { prefs[Keys.appLockPinHash] = it }
             payload.folders?.let { prefs[Keys.folders] = foldersToJson(it) }
             payload.appWidgets?.let { prefs[Keys.appWidgets] = appWidgetsToJson(it) }
+            payload.customLabels?.let { prefs[Keys.customLabels] = customLabelsToJson(it) }
             if (payload.wallpaperPathPresent) {
                 val path = payload.wallpaperPath
                 if (path == null) prefs.remove(Keys.wallpaperPath) else prefs[Keys.wallpaperPath] = path
@@ -400,6 +403,31 @@ class SettingsRepository(context: Context) {
 
     suspend fun setAppWidgets(widgets: List<HomeAppWidget>) {
         appContext.launcherDataStore.edit { it[Keys.appWidgets] = appWidgetsToJson(widgets) }
+    }
+
+    suspend fun setCustomLabels(labels: Map<String, String>) {
+        appContext.launcherDataStore.edit { it[Keys.customLabels] = customLabelsToJson(labels) }
+    }
+
+    private fun parseCustomLabels(raw: String?): Map<String, String> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        val json = runCatching { org.json.JSONObject(raw) }.getOrNull() ?: return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        json.keys().forEach { pkg ->
+            if (pkg.isNotBlank() && result.size < 200) {
+                val label = json.optString(pkg).trim()
+                if (label.isNotEmpty()) result[pkg] = label.take(40)
+            }
+        }
+        return result
+    }
+
+    private fun customLabelsToJson(labels: Map<String, String>): String {
+        val json = org.json.JSONObject()
+        labels.forEach { (pkg, label) ->
+            if (pkg.isNotBlank() && label.isNotBlank()) json.put(pkg, label.trim().take(40))
+        }
+        return json.toString()
     }
 
     private fun parseAppWidgets(raw: String?): List<HomeAppWidget> {

@@ -346,6 +346,16 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (51 юнит-тест, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.10` (versionCode 66).
 
+## Доработка 35 (27.12.2026) — переименование приложений (свои названия)
+- **Хранение:** `LauncherSettings.customLabels: Map<String, String>`; `SettingsRepository` — `custom_labels_json` (parse/serialize, лимит 200 записей × 40 символов, пустые игнорируются, `setCustomLabels`), экспорт/импорт в `SettingsBackup` (пустая карта → `null`).
+- **Отображение:** в `LauncherViewModel` добавлен `displayApps` (к `apps` применяются пользовательские имена); на него переведены `filteredApps`, `homeItems`, `seniorApps`, `dockApps`, а в `LauncherRoot` — `allApps` (папки, шторка, док, поповеры, поиск). Внутренние проверки установленных пакетов по-прежнему используют исходный `apps`.
+- **UI:** в `AppActionsDialog` добавлен пункт «Переименовать» (для любого приложения в сетке/доке/шторке/папке); новый `RenameAppDialog` (стеклянный диалог с полем ввода, подсказкой «Пустое имя вернёт исходное название», «Сохранить» / «Сбросить» (если имя уже изменено) / «Отмена»). `LauncherViewModel.setCustomLabel(pkg, label?)` пишет/сбрасывает имя.
+- Строки ru/en: `dialog_rename`, `rename_dialog_*`.
+- **Проверено на устройстве (Realme RMX3474, debug):** долгое нажатие «Диктофон» → «Переименовать» → ввод `Recorder` → «Сохранить» → на главном экране подпись `Recorder`, в DataStore `{"com.coloros.soundrecorder":"Recorder"}`; повторное открытие меню → «Сбросить» → подпись вернулась к «Диктофон», карта пуста; `FATAL` нет.
+- Тест `SettingsBackupTest.customLabelsRoundTrip`; всего 52 юнит-теста.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (52 теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.11` (versionCode 67).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

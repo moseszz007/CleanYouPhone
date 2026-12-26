@@ -71,6 +71,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val settings: StateFlow<LauncherSettings> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, LauncherSettings())
 
+    /** Apps with user-defined names applied; used everywhere the launcher shows labels. */
+    val displayApps: StateFlow<List<AppInfo>> = combine(apps, settings) { list, s ->
+        if (s.customLabels.isEmpty()) {
+            list
+        } else {
+            list.map { app ->
+                val custom = s.customLabels[app.packageName]
+                if (custom != null && custom != app.label) app.copy(label = custom) else app
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val folders: StateFlow<List<FolderData>> = settings.map { it.folders }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -154,12 +166,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun closeFolderPicker() { _folderPickerApp.value = null }
     fun clearLaunchError() { _launchError.value = null }
 
-    val filteredApps: StateFlow<List<AppInfo>> = combine(apps, _query, settings) { list, q, s ->
+    val filteredApps: StateFlow<List<AppInfo>> = combine(displayApps, _query, settings) { list, q, s ->
         val visible = list.filter { it.packageName !in s.hiddenPackages }
         if (q.isBlank()) visible else visible.filter { it.label.contains(q, ignoreCase = true) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val homeItems: StateFlow<List<HomeItem>> = combine(apps, settings) { list, s ->
+    val homeItems: StateFlow<List<HomeItem>> = combine(displayApps, settings) { list, s ->
         val visible = list.filter { it.packageName !in s.hiddenPackages }.distinctBy { it.packageName }
         val byPackage = visible.associateBy { it.packageName }
         val byFolder = s.folders.associateBy { it.id }
@@ -230,7 +242,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val seniorApps: StateFlow<List<AppInfo>> = combine(apps, settings) { list, s ->
+    val seniorApps: StateFlow<List<AppInfo>> = combine(displayApps, settings) { list, s ->
         val visible = list.filter { it.packageName !in s.hiddenPackages }
         val byPackage = visible.associateBy { it.packageName }
         val configured = s.senior.packages.mapNotNull { byPackage[it] }
@@ -248,7 +260,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val dockApps: StateFlow<List<AppInfo>> = combine(apps, settings) { list, s ->
+    val dockApps: StateFlow<List<AppInfo>> = combine(displayApps, settings) { list, s ->
         val dock = dockForSettings(s)
         dock.asSequence()
             .filter { it !in s.hiddenPackages }
@@ -915,6 +927,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     settingsRepository.setFavoriteOrder((current.favoriteOrder + token).distinct())
                     if (!current.favoritesInitialized) settingsRepository.setFavoritesInitialized(true)
                 }
+            }
+        }
+    }
+
+    fun setCustomLabel(packageName: String, label: String?) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val clean = label?.trim()?.take(40)?.takeIf { it.isNotEmpty() }
+                val updated = if (clean == null) {
+                    current.customLabels - packageName
+                } else {
+                    current.customLabels + (packageName to clean)
+                }
+                if (updated != current.customLabels) settingsRepository.setCustomLabels(updated)
             }
         }
     }

@@ -50,6 +50,7 @@ fun AppActionsDialog(
     shortcuts: List<AppShortcut> = emptyList(),
     onShortcut: (AppShortcut) -> Unit = {},
     onMove: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
     onCreateFolder: (() -> Unit)? = null,
     onAddToFolder: (() -> Unit)? = null,
     onHide: (() -> Unit)? = null,
@@ -183,6 +184,9 @@ fun AppActionsDialog(
                 }
                 if (onMove != null) {
                     DialogAction(stringResource(R.string.dialog_move), onMove)
+                }
+                if (onRename != null) {
+                    DialogAction(stringResource(R.string.dialog_rename), onRename)
                 }
                 if (onCreateFolder != null) {
                     DialogAction(stringResource(R.string.dialog_create_folder), onCreateFolder)

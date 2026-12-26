@@ -173,6 +173,16 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun customLabelsRoundTrip() {
+        val labels = mapOf("com.a" to "Мой браузер", "com.b" to "Chat 2")
+        val json = SettingsBackup.toJson(LauncherSettings(customLabels = labels))
+        val payload = requireNotNull(SettingsBackup.fromJson(json))
+        assertEquals(labels, payload.customLabels)
+        val empty = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings())))
+        assertNull(empty.customLabels)
+    }
+
+    @Test
     fun appWidgetsRoundTrip() {
         val widgets = listOf(
             HomeAppWidget(7, "com.a/.Widget", 4, 1),
