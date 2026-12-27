@@ -11,6 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +23,7 @@ import com.gathin.phonehome.ui.components.GlassBackdropState
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.LocalIconScale
+import com.gathin.phonehome.ui.components.LocalLabelColor
 import com.gathin.phonehome.ui.components.LocalLabelScale
 import com.gathin.phonehome.ui.components.LocalLockedPackages
 import com.gathin.phonehome.ui.components.LocalTwoLineLabels
@@ -45,6 +47,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by launcherViewModel.settings.collectAsStateWithLifecycle()
             val blurredWallpaper by launcherViewModel.drawerBackground.collectAsStateWithLifecycle()
+            val wallpaperLuminance by launcherViewModel.wallpaperLuminance.collectAsStateWithLifecycle()
+            val labelOverride = if (settings.autoLabelColor && settings.wallpaperPath != null && wallpaperLuminance != null) {
+                if ((wallpaperLuminance ?: 0f) > 0.5f) Color(0xFF15171C) else Color.White
+            } else {
+                null
+            }
             val backdrop = androidx.compose.runtime.remember { GlassBackdropState() }
             val effectsOn = settings.effectsEnabled && !settings.lightMode
             SideEffect {
@@ -86,6 +94,7 @@ class MainActivity : ComponentActivity() {
                     LocalIconScale provides (settings.iconSize / 100f),
                     LocalLabelScale provides (settings.labelSize / 100f),
                     LocalTwoLineLabels provides settings.twoLineLabels,
+                    LocalLabelColor provides labelOverride,
                     LocalNotificationBadges provides (if (settings.notificationDots) badges else emptyMap()),
                     LocalLockedPackages provides settings.lockedPackages
                 ) {

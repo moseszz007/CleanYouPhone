@@ -1085,6 +1085,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setTwoLineLabels(enabled) }
     }
 
+    fun setAutoLabelColor(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAutoLabelColor(enabled) }
+    }
+
     fun toggleHidden(app: AppInfo) {
         viewModelScope.launch {
             settingsMutex.withLock {

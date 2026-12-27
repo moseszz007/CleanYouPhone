@@ -62,6 +62,7 @@ class SettingsRepository(context: Context) {
         val quickNote = stringPreferencesKey("quick_note")
         val hideLabels = booleanPreferencesKey("hide_labels")
         val twoLineLabels = booleanPreferencesKey("two_line_labels")
+        val autoLabelColor = booleanPreferencesKey("auto_label_color")
         val customLabels = stringPreferencesKey("custom_labels_json")
         val hiddenPackages = stringSetPreferencesKey("hidden_packages")
         val lockedPackages = stringSetPreferencesKey("locked_packages")
@@ -125,6 +126,7 @@ class SettingsRepository(context: Context) {
                 quickNote = prefs[Keys.quickNote] ?: "",
                 hideLabels = prefs[Keys.hideLabels] ?: false,
                 twoLineLabels = prefs[Keys.twoLineLabels] ?: false,
+                autoLabelColor = prefs[Keys.autoLabelColor] ?: true,
                 customLabels = parseCustomLabels(prefs[Keys.customLabels]),
                 hiddenPackages = prefs[Keys.hiddenPackages] ?: emptySet(),
                 lockedPackages = prefs[Keys.lockedPackages] ?: emptySet(),
@@ -270,6 +272,10 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { it[Keys.twoLineLabels] = enabled }
     }
 
+    suspend fun setAutoLabelColor(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.autoLabelColor] = enabled }
+    }
+
     suspend fun setHidden(packageName: String, hidden: Boolean) {
         appContext.launcherDataStore.edit { prefs ->
             val current = prefs[Keys.hiddenPackages] ?: emptySet()
@@ -349,6 +355,7 @@ class SettingsRepository(context: Context) {
             payload.quickNote?.let { prefs[Keys.quickNote] = it }
             payload.hideLabels?.let { prefs[Keys.hideLabels] = it }
             payload.twoLineLabels?.let { prefs[Keys.twoLineLabels] = it }
+            payload.autoLabelColor?.let { prefs[Keys.autoLabelColor] = it }
             payload.hiddenPackages?.let { prefs[Keys.hiddenPackages] = it }
             payload.lockedPackages?.let { prefs[Keys.lockedPackages] = it }
             payload.appLockPinHash?.let { prefs[Keys.appLockPinHash] = it }

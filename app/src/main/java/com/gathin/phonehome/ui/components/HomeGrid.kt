@@ -1222,7 +1222,7 @@ private fun TileContent(
                     fontSize = (11 * labelScale).sp,
                     shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
                 ),
-                color = MaterialTheme.colorScheme.onBackground,
+                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 5.dp)
             )

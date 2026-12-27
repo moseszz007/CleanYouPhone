@@ -375,6 +375,13 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.14` (versionCode 70).
 
+## Доработка 39 (27.12.2026) — авто-цвет подписей по яркости обоев
+- Новый `LocalLabelColor` (провайдится из `MainActivity`): при включённой настройке `autoLabelColor` (по умолчанию `true`) и установленных обоях цвет подписей выбирается по яркости обоев из `LauncherViewModel.wallpaperLuminance` — тёмный `#15171C` на светлых обоях (> 0.5), белый на тёмных; без обоев/при выключенной настройке используется цвет темы (`onBackground`).
+- Применено к подписям на главном экране (`TileContent`), `AppTile` и `FolderTile` (обычная и большая папка).
+- Настройка `autoLabelColor` в `LauncherSettings`, `SettingsRepository` (`auto_label_color`), `SettingsBackup` (пишется только при `false`), `LauncherViewModel.setAutoLabelColor`, переключатель «Авто-цвет подписей» в настройках рядом с «Двухстрочные подписи»; строки ru/en.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.15` (versionCode 71).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

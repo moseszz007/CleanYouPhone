@@ -34,6 +34,7 @@ data class LauncherSettings(
     val quickNote: String = "",
     val hideLabels: Boolean = false,
     val twoLineLabels: Boolean = false,
+    val autoLabelColor: Boolean = true,
     val customLabels: Map<String, String> = emptyMap(),
     val hiddenPackages: Set<String> = emptySet(),
     val lockedPackages: Set<String> = emptySet(),

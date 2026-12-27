@@ -34,6 +34,9 @@ val LocalLabelScale = compositionLocalOf { 1f }
 /** Whether home screen labels may wrap to a second line. */
 val LocalTwoLineLabels = compositionLocalOf { false }
 
+/** Optional override for home screen label colour (automatic contrast over the wallpaper). */
+val LocalLabelColor = compositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
+
 /** packageName -> active notification count. Empty when dots are disabled or no access. */
 val LocalNotificationBadges = compositionLocalOf { emptyMap<String, Int>() }
 val LocalLockedPackages = compositionLocalOf { emptySet<String>() }

@@ -535,6 +535,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onWeatherCity = viewModel::setWeatherCity,
                 onHideLabels = viewModel::setHideLabels,
                 onTwoLineLabels = viewModel::setTwoLineLabels,
+                onAutoLabelColor = viewModel::setAutoLabelColor,
                 onToggleHidden = viewModel::toggleHidden,
                 onSetAppLockPin = viewModel::setAppLockPin,
                 onClearAppLock = viewModel::clearAppLock,

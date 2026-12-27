@@ -42,6 +42,7 @@ data class BackupPayload(
     val quickNote: String? = null,
     val hideLabels: Boolean? = null,
     val twoLineLabels: Boolean? = null,
+    val autoLabelColor: Boolean? = null,
     val hiddenPackages: Set<String>? = null,
     val lockedPackages: Set<String>? = null,
     val appLockPinHash: String? = null,
@@ -87,6 +88,7 @@ object SettingsBackup {
         root.put("quickNote", settings.quickNote)
         root.put("hideLabels", settings.hideLabels)
         if (settings.twoLineLabels) root.put("twoLineLabels", true)
+        if (!settings.autoLabelColor) root.put("autoLabelColor", false)
         root.put("hidden", JSONArray(settings.hiddenPackages.toList()))
         root.put("locked", JSONArray(settings.lockedPackages.toList()))
         root.put("appLockPinHash", settings.appLockPinHash)
@@ -183,6 +185,7 @@ object SettingsBackup {
             quickNote = if (root.has("quickNote")) root.optString("quickNote").take(2000) else null,
             hideLabels = if (root.has("hideLabels")) root.optBoolean("hideLabels", false) else null,
             twoLineLabels = if (root.has("twoLineLabels")) root.optBoolean("twoLineLabels", false) else null,
+            autoLabelColor = if (root.has("autoLabelColor")) root.optBoolean("autoLabelColor", true) else null,
             hiddenPackages = if (root.has("hidden")) {
                 root.optJSONArray("hidden").toStringList().toSet()
             } else null,

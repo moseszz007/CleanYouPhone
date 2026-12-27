@@ -103,6 +103,7 @@ fun LauncherSettingsScreen(
     onWeatherCity: (String) -> Unit,
     onHideLabels: (Boolean) -> Unit,
     onTwoLineLabels: (Boolean) -> Unit,
+    onAutoLabelColor: (Boolean) -> Unit,
     onToggleHidden: (AppInfo) -> Unit,
     onSetAppLockPin: (String) -> Unit,
     onClearAppLock: () -> Unit,
@@ -511,6 +512,13 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_two_line_labels),
                         checked = settings.twoLineLabels,
                         onCheckedChange = onTwoLineLabels
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_auto_label_color),
+                        checked = settings.autoLabelColor,
+                        onCheckedChange = onAutoLabelColor
                     )
                 }
                 item {

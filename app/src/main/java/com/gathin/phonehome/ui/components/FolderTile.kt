@@ -156,7 +156,7 @@ fun FolderTile(
                 maxLines = if (LocalTwoLineLabels.current) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
@@ -250,7 +250,7 @@ fun FolderTile(
                     fontSize = (11 * labelScale).sp,
                     shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
                 ),
-                color = MaterialTheme.colorScheme.onBackground,
+                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 5.dp)
             )
         }

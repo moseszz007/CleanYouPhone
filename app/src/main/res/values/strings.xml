@@ -61,6 +61,7 @@
     <string name="widget_weather_hi_lo">Д %1$d°  Н %2$d°</string>
     <string name="widget_weather_feels_like">Ощущается как %1$d°</string>
     <string name="settings_two_line_labels">Двухстрочные подписи</string>
+    <string name="settings_auto_label_color">Авто-цвет подписей</string>
     <string name="dialog_rename">Переименовать</string>
     <string name="rename_dialog_title">Название приложения</string>
     <string name="rename_dialog_hint">Пустое имя вернёт исходное название</string>
