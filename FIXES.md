@@ -454,8 +454,19 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (76 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3; release установлен на устройство, `FATAL` нет.
 - Версия `1.2.23` (versionCode 79).
 
+## Доработка 48 (27.12.2026) — полировка (RTL шторки/настроек, папка ≤4, 6 страниц, landscape-ресайз) и macrobenchmark дашборда
+- **`MacrobenchmarkTest.dashboardFrames`** в `:baselineprofile`: `FrameTimingMetric`, `StartupMode.WARM`, 3 итерации (свайп от левого края открывает дашборд, обратный свайп закрывает). Запуск (можно точечно): `.\gradlew.bat :baselineprofile:connectedBenchmarkReleaseAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.gathin.phonehome.baselineprofile.MacrobenchmarkTest#dashboardFrames"`.
+  - Цифры (Realme RMX3474, Android 14, `benchmarkRelease` с baseline profile): 3 итерации, 56 кадров; `frameDurationCpuMs` median 5.67 ms, P90 6.28 ms, P99 12.56 ms, max 12.56 ms; `frameOverrunMs` median −1.36 ms, P90 −0.54 ms, P99 3.79 ms, max 3.79 ms — один кадр на открытии дашборда слегка выходит за бюджет 120 Гц (8.33 ms), в остальном без пропусков.
+- **Проверено на устройстве (Realme RMX3474, debug):**
+  - папка ≤4 приложений: 4 приложения → превью 2×2 из четырёх мини-иконок, подпись «Папка»;
+  - стресс 6 страниц: добавление страниц через меню пустого места до 5–6, последовательный свайп 6→1 с корректным индикатором «Страница N из 6», без сбоев и `FATAL`;
+  - RTL шторки: поиск с иконкой справа, буквенные разделы справа, индекс А-Я слева, плитки справа; RTL настроек: стрелка «Назад» и заголовок справа, подписи строк справа, галочки выбора слева;
+  - landscape-ресайз: виджет «Заметки» 2×2 в ландшафтном режиме редактирования с ручкой в правом нижнем углу, перетаскивание ручки вправо → `colSpan=3,rowSpan=2` в DataStore, без `FATAL`; поворот и RTL после тестов возвращены в исходное состояние.
+- Код приложения в этой порции не менялся (только `MacrobenchmarkTest.kt`); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 76 тестов, lint 0/0; `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.24` (versionCode 80).
+
 ## Осталось / рекомендации (вне этого прохода)
-- Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
+- Проверить на устройстве: шторка уведомлений по версиям Android, fontScale 1.3–2.0 (уже проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
 - Обновление зависимостей (GradleDependency отключён в lint) и возможный переезд на более новый AGP/Gradle.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.

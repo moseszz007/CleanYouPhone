@@ -65,6 +65,31 @@ class MacrobenchmarkTest {
         }
     }
 
+    @Test
+    fun dashboardFrames() {
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.DEFAULT,
+            startupMode = StartupMode.WARM,
+            iterations = 3,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
+                Thread.sleep(800)
+            }
+        ) {
+            val w = device.displayWidth
+            val h = device.displayHeight
+            // Open the dashboard from the left edge and swipe back to the home screen.
+            device.swipe(5, h / 2, w * 3 / 4, h / 2, 20)
+            Thread.sleep(300)
+            device.swipe(w * 3 / 4, h / 2, 5, h / 2, 20)
+            Thread.sleep(300)
+        }
+    }
+
     private companion object {
         const val PACKAGE = "com.gathin.phonehome"
     }
