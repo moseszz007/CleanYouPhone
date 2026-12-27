@@ -461,9 +461,10 @@ private fun FolderAppCell(
         Text(
             text = app.label,
             color = Color.White,
-            maxLines = 1,
+            maxLines = if (LocalTwoLineLabels.current) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             fontSize = (10 * labelScale).sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp)
         )
     }

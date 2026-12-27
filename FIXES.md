@@ -382,6 +382,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.15` (versionCode 71).
 
+## Доработка 40 (27.12.2026) — двухстрочные подписи в папках и шторке
+- Подписи приложений внутри открытой папки (`FolderAppCell` в `FolderPopup`) теперь тоже учитывают `LocalTwoLineLabels` (`maxLines = 2`, выравнивание по центру). В шторке приложений подписи идут через `AppTile`, который уже поддерживает двухстрочные подписи и авто-цвет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.16` (versionCode 72).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.
