@@ -487,9 +487,24 @@
 - **Проверено:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL, 76 юнит-тестов / 0 падений, **lint 0 errors / 0 warnings**; `connectedDebugAndroidTest` — успешно на Realme RMX3474 (Android 14) и Tanix_W2 (Android 11); release 1.2.26 установлен, онбординг/главный экран/шторка — без `FATAL`.
 - Версия `1.2.26` (versionCode 82).
 
+## Доработка 51 (28.12.2026) — адаптивная вёрстка для планшетов и ландшафта
+- **Подход:** не отдельный ручной «планшетный режим», а адаптация по размеру окна (Compact <600dp / Medium 600–839dp / Expanded ≥840dp), учитывающая и класс устройства (`smallestScreenWidthDp`), и текущее окно (`LocalWindowInfo.containerSize` — split-screen/многооконный режим, складные). Эффективный класс — минимум из двух: телефон в ландшафте остаётся компактным, планшет в узком окне ведёт себя как телефон.
+- **Новый `data/model/WindowLayout.kt`** (`WindowSizeClass`, `HomeLayoutSpec`, `WindowLayout.home(...)`) + `WindowLayoutTest` (8 тестов): колонки главного экрана (телефон P 4/5, телефон L 7/8 — как раньше; планшет P 7/8, планшет L 9–12 из доступной ширины с целевой ячейкой ~100dp), ширина левой панели (260dp телефон / 320dp планшет L), колонки шторки 4–8, колонки галереи обоев 2–6, max-width контента 720dp и дашборда 820dp.
+- **Новый `ui/components/Adaptive.kt`:** `rememberWindowWidthDp()` (через `LocalWindowInfo.containerSize`), `rememberWideWindow()`, `rememberContentPadding(max, min)` — центрирующие боковые отступы для списочных экранов.
+- **`LauncherRoot`:** `layoutSpec` из `WindowLayout.home(...)`; `columns` → `HomeScreen`/виджеты, `layoutSpec.drawerColumns` → `AppDrawer`, `layoutSpec.wallpaperColumns` → `WallpaperScreen`, `sidePanelWidth` → `HomeScreen`.
+- **`HomeScreen`:** в landscape планшета панель 320dp, крупная карточка часов (не compact) и плитки 176dp вместо 140dp; в портрете планшета блок виджетов ограничен 640dp по центру, док — 560dp по центру.
+- **Центрирование контента:** `LauncherSettingsScreen` (720dp), `OnboardingScreen` (720dp), `SeniorSettingsScreen` (720dp), `SeniorHomeScreen` (720dp), `DashboardScreen` (820dp через contentPadding); в `AppDrawer` поле поиска ограничено 640dp и центрировано.
+- **Проверено на устройстве (Realme RMX3474, симуляция планшета: `wm size 1600x2560` + `wm density 320` → 800×1280dp, sw=800dp):**
+  - ландшафт (1280×800dp): онбординг и настройки — колонка 720dp по центру (x≈560…2000px из 2560); главный экран — левая панель 320dp с крупными часами/погодой и доком, сетка 9 колонок (настройка 4) с ячейкой ~93dp; шторка — 8 колонок, индекс А-Я справа; скриншоты в `_smoke` (удалены после теста);
+  - портрет (800×1280dp): сетка 7 колонок, карточка часов/погоды 640dp по центру (x=160…1440px), док 560dp по центру;
+  - `FATAL` нет; после теста `wm size reset`, `wm density reset`, `user_rotation=0`, авто-поворот включён, на телефоне портрет снова 4 колонки (регрессии нет).
+- **Baseline profile** перегенерирован на новом тулчейне (AGP 9 / R8) и вшит в release APK.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (84 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.27` (versionCode 83).
+
 ## Осталось / рекомендации (вне этого прохода)
-- Планшетная адаптация (landscape/portrait, sw600dp+, адаптивные колонки/панели/ширина настроек) — следующая доработка 51; после неё перегенерировать baseline profile на новом тулчейне.
-- Проверить на устройстве: шторка уведомлений по версиям Android (проверено на Android 11/14 косвенно инструментальными тестами), fontScale 1.3–2.0 (проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
+- Проверить на устройстве: шторка уведомлений по версиям Android (косвенно проверено инструментальными тестами на Android 11/14), fontScale 1.3–2.0 (проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
+- Опционально: `SeniorAllApps` ограничить по ширине на планшете; перегенерировать/перемерить macrobenchmark после обновлений; добавить macrobenchmark-тест открытия настроек.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().

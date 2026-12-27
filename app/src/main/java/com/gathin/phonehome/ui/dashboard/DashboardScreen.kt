@@ -94,6 +94,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.gathin.phonehome.ui.components.rememberContentPadding
 
 @Composable
 fun DashboardScreen(
@@ -133,12 +134,13 @@ fun DashboardScreen(
                 )
             }
     ) {
+        val horizontalPadding = rememberContentPadding(820, 18)
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 14.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "header") {

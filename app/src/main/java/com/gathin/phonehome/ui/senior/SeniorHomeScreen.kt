@@ -98,6 +98,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gathin.phonehome.ui.components.rememberContentPadding
 
 data class SeniorPalette(
     val background: Color,
@@ -194,6 +195,7 @@ fun SeniorHomeScreen(
 
     BackHandler(enabled = showAllApps) { showAllApps = false }
 
+    val contentPadding = rememberContentPadding(720, 16)
     Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
         if (showAllApps) {
             SeniorAllApps(
@@ -212,7 +214,7 @@ fun SeniorHomeScreen(
                     .background(palette.background)
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = contentPadding),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {

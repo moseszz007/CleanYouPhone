@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui.senior
+﻿package com.gathin.phonehome.ui.senior
 
 import android.Manifest
 import android.content.ContentUris
@@ -70,6 +70,7 @@ import com.gathin.phonehome.data.model.SeniorSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.gathin.phonehome.ui.components.rememberContentPadding
 
 @Composable
 fun SeniorSettingsScreen(
@@ -148,10 +149,12 @@ fun SeniorSettingsScreen(
         onPackages(moved + invisible)
     }
 
+    val contentPadding = rememberContentPadding(720, 0)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
+            .padding(horizontal = contentPadding)
     ) {
         Row(
             modifier = Modifier

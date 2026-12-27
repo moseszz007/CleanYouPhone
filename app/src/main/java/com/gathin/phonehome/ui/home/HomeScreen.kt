@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui.home
+﻿package com.gathin.phonehome.ui.home
 
 import android.appwidget.AppWidgetHost
 import androidx.compose.animation.core.animateDpAsState
@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +59,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -83,6 +85,7 @@ import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.LocalTwoLineLabels
+import com.gathin.phonehome.ui.components.rememberWideWindow
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -91,6 +94,7 @@ fun HomeScreen(
     dockApps: List<AppInfo>,
     columns: Int,
     landscape: Boolean,
+    sidePanelWidth: Dp = 260.dp,
     glass: Boolean,
     accent: Color?,
     weather: WeatherData?,
@@ -269,11 +273,14 @@ fun HomeScreen(
         .navigationBarsPadding()
         .padding(horizontal = 20.dp)
 
+    val wideWindow = rememberWideWindow()
     if (landscape) {
+        val widePanel = sidePanelWidth >= 300.dp
+        val panelTileSize = if (widePanel) 176.dp else 140.dp
         Row(modifier = base) {
             Column(
                 modifier = Modifier
-                    .width(260.dp)
+                    .width(sidePanelWidth)
                     .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -302,21 +309,21 @@ fun HomeScreen(
                                 glass = glass,
                                 accent = accent,
                                 weather = landscapeClockWeather,
-                                compact = true,
+                                compact = !widePanel,
                                 active = widgetVisible
                             )
                         } else if (HomeWidgets.CLOCK_TILE in homeWidgets) {
-                            IosClockTile(Modifier.size(140.dp), active = widgetVisible)
+                            IosClockTile(Modifier.size(panelTileSize), active = widgetVisible)
                         } else if (HomeWidgets.CLOCK_DIGITAL in homeWidgets) {
                             IosDigitalClockTile(
                                 weather = landscapeClockWeather,
-                                modifier = Modifier.size(140.dp),
+                                modifier = Modifier.size(panelTileSize),
                                 active = widgetVisible
                             )
                         } else if (HomeWidgets.WEATHER_TILE in homeWidgets) {
                             IosWeatherTile(
                                 weather = weather,
-                                modifier = Modifier.size(140.dp)
+                                modifier = Modifier.size(panelTileSize)
                             )
                         }
                     }
@@ -421,6 +428,7 @@ fun HomeScreen(
             Spacer(Modifier.height(20.dp))
             Box(
                 modifier = Modifier
+                    .then(if (wideWindow) Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally) else Modifier)
                     .fillMaxWidth()
                     .onGloballyPositioned {
                         val r = it.boundsInRoot()
@@ -513,6 +521,7 @@ fun HomeScreen(
             }
             Box(
                 modifier = Modifier
+                    .then(if (wideWindow) Modifier.widthIn(max = 560.dp).align(Alignment.CenterHorizontally) else Modifier)
                     .fillMaxWidth()
                     .onGloballyPositioned { dockBounds = it.boundsInRoot() }
                     .then(swipeModifier)

@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui.settings
+﻿package com.gathin.phonehome.ui.settings
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
@@ -74,6 +74,7 @@ import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.season.Season
+import com.gathin.phonehome.ui.components.rememberContentPadding
 
 @Composable
 fun LauncherSettingsScreen(
@@ -161,12 +162,13 @@ fun LauncherSettingsScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
+        val contentPadding = rememberContentPadding(720, 20)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = contentPadding)
         ) {
             Row(
                 modifier = Modifier

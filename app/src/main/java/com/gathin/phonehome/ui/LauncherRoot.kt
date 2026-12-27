@@ -69,6 +69,7 @@ import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeParallax
+import com.gathin.phonehome.data.model.WindowLayout
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
@@ -78,6 +79,7 @@ import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.components.RenameAppDialog
+import com.gathin.phonehome.ui.components.rememberWindowWidthDp
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
 import com.gathin.phonehome.ui.home.HomeScreen
@@ -141,11 +143,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dashSign = if (rtl) -1f else 1f
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val columns = if (landscape) {
-        if (settings.gridColumns == 5) 8 else 7
-    } else {
-        if (settings.gridColumns in 4..5) settings.gridColumns else 4
+    val windowWidthDp = rememberWindowWidthDp().takeIf { it > 0f } ?: 360f
+    val layoutSpec = remember(configuration.smallestScreenWidthDp, windowWidthDp, landscape, settings.gridColumns) {
+        WindowLayout.home(
+            smallestWidthDp = configuration.smallestScreenWidthDp,
+            windowWidthDp = windowWidthDp,
+            landscape = landscape,
+            gridSetting = settings.gridColumns
+        )
     }
+    val columns = layoutSpec.columns
     val allAppsMode = settings.homeMode == HomeMode.ALL_APPS
     val desktopLocked = settings.senior.lockEditing || settings.lockDesktop
     val doubleTapCallback: (() -> Unit)? = if (settings.doubleTapLock) {
@@ -505,7 +512,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 wallpapers = wallpapers,
                 category = wallpaperCategory,
                 source = wallpaperSource,
-                columns = if (landscape) 4 else 2,
+                columns = layoutSpec.wallpaperColumns,
                 loading = wallpaperLoading,
                 error = wallpaperError,
                 applying = applyingWallpaper,
@@ -639,6 +646,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     homeItems = homeItems,
                     dockApps = dockApps,
                     columns = columns,
+                    sidePanelWidth = layoutSpec.sidePanelWidthDp.dp,
                     landscape = landscape,
                     glass = settings.glassEffect,
                     accent = accent,
@@ -696,7 +704,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     AppDrawer(
                         query = query,
                         apps = filteredApps,
-                        columns = columns,
+                        columns = layoutSpec.drawerColumns,
                         background = if (effectsOn) drawerBackground else null,
                         showLabels = !settings.hideLabels,
                         onQueryChange = viewModel::setQuery,

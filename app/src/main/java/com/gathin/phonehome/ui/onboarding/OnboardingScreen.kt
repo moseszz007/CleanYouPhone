@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui.onboarding
+﻿package com.gathin.phonehome.ui.onboarding
 
 import android.app.role.RoleManager
 import android.content.Context
@@ -49,6 +49,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.ui.components.iosGlassSurface
+import com.gathin.phonehome.ui.components.rememberContentPadding
 
 @Composable
 fun OnboardingScreen(
@@ -69,13 +70,14 @@ fun OnboardingScreen(
         isDefault = isDefaultHome(context)
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        val contentPadding = rememberContentPadding(720, 20)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = contentPadding, vertical = 16.dp)
         ) {
             Text(
                 text = stringResource(R.string.onboarding_title),
