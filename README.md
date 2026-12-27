@@ -3,8 +3,8 @@
 Лёгкий лаунчер для Android на **Kotlin + Jetpack Compose** (Material 3): свой главный экран, шторка приложений, виджеты, дашборд, погода, обои и расширенные настройки.
 
 - Package: `com.gathin.phonehome`
-- Минимальная версия: Android 8.0 (API 26), targetSdk 35
-- Текущая версия: `1.2.19` (versionCode 75)
+- Минимальная версия: Android 8.0 (API 26), targetSdk 36
+- Текущая версия: `1.2.20` (versionCode 76)
 
 ## Возможности
 
@@ -20,7 +20,7 @@
 
 ## Сборка
 
-Нужны JDK 17 и Android SDK (platform 35).
+Нужны JDK 17 и Android SDK (platform 36).
 
 ```powershell
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"

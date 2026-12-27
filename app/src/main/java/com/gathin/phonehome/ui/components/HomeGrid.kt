@@ -110,6 +110,7 @@ fun HomeGrid(
     items: List<HomeItem>,
     allApps: List<AppInfo>,
     columns: Int,
+    modifier: Modifier = Modifier,
     rows: Int = 2,
     page: Int = 0,
     pageCount: Int = 1,
@@ -140,8 +141,7 @@ fun HomeGrid(
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     appWidgetHost: AppWidgetHost? = null,
-    widgetActions: HomeWidgetActions = HomeWidgetActions(),
-    modifier: Modifier = Modifier
+    widgetActions: HomeWidgetActions = HomeWidgetActions()
 ) {
     if (items.isEmpty() && !reorderMode && !allAppsMode && page == 0) {
         Text(
@@ -164,9 +164,9 @@ fun HomeGrid(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var dragLocal by remember { mutableStateOf(Offset.Zero) }
     var deleteTargetRect by remember { mutableStateOf<Rect?>(null) }
-    var cellHeightPx by remember { mutableStateOf(0f) }
+    var cellHeightPx by remember { mutableFloatStateOf(0f) }
     var itemGestureActive by remember { mutableStateOf(false) }
-    var dragEdgeDir by remember { mutableStateOf(0) }
+    var dragEdgeDir by remember { mutableIntStateOf(0) }
     var reorderDirty by remember { mutableStateOf(false) }
     var pressedKey by remember { mutableStateOf<String?>(null) }
     var lastEmptyTapAt by remember { mutableLongStateOf(0L) }
@@ -1083,10 +1083,10 @@ private fun GridPageLayer(
     onLongPress: (AppInfo, Rect?) -> Unit,
     onOpenFolder: (FolderData) -> Unit,
     slotFor: (String) -> Rect?,
+    modifier: Modifier = Modifier,
     reorderMode: Boolean = false,
     widgetResizable: (HomeAppWidget) -> Boolean = { false },
-    appWidgetHost: AppWidgetHost? = null,
-    modifier: Modifier = Modifier
+    appWidgetHost: AppWidgetHost? = null
 ) {
     val density = LocalDensity.current
     val boundsSink = rememberUpdatedState(onBounds)
@@ -1304,8 +1304,8 @@ private fun ItemContent(
     item: HomeItem,
     allApps: List<AppInfo>,
     showLabels: Boolean,
-    appWidgetHost: AppWidgetHost? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    appWidgetHost: AppWidgetHost? = null
 ) {
     when (item) {
         is HomeItem.App -> TileContent(
@@ -1371,8 +1371,8 @@ private fun AppWidgetContent(
 @Composable
 private fun TileContent(
     app: AppInfo,
-    showLabel: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showLabel: Boolean = true
 ) {
     val iconScale = LocalIconScale.current
     val labelScale = LocalLabelScale.current

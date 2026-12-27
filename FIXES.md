@@ -410,9 +410,23 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (72 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.19` (versionCode 75).
 
+## Доработка 44 (27.12.2026) — инфра: targetSdk 36 и чистая линт-сборка
+- **targetSdk/compileSdk 36** (`app/build.gradle.kts`), в `gradle.properties` добавлен `android.suppressUnsupportedCompileSdk=36` (AGP 8.5.2); `tools:targetApi` в манифесте совместим. Edge-to-edge и `enableOnBackInvokedCallback` были включены ранее — поведение на Android 14/16 сохранено.
+- **Чистка lint (28 warning'ов → 0):**
+  - `AutoboxingStateCreation` (4): `mutableFloatStateOf`/`mutableIntStateOf` в `HomeGrid` (`cellHeightPx`, `dragEdgeDir`), `HomeScreen` (`page`), `DashboardScreen` (`boxWidth`).
+  - `ModifierParameter` (5): `modifier: Modifier = Modifier` перенесён первым опциональным параметром в `HomeGrid`, `GridPageLayer`, `ItemContent`, `TileContent`, `DashboardScreen` (все вызовы именованные; число параметров `HomeGrid` по-прежнему 35).
+  - `DataExtractionRules`: `android:dataExtractionRules="@xml/data_extraction_rules"` (бэкап и D2D-перенос отключены, как `allowBackup=false`), `android:fullBackupContent="false"`; новый `res/xml/data_extraction_rules.xml`.
+  - `MonochromeLauncherIcon`: в `ic_launcher.xml`/`ic_launcher_round.xml` добавлен `<monochrome android:drawable="@drawable/ic_launcher_foreground" />`.
+  - `ObsoleteSdkInt` (mipmap-anydpi-v26): подавлен точечно в `app/lint.xml` — AAPT2 требует adaptive-icon в `-v26`-папке (перенос в `mipmap-anydpi` ломает линковку ресурсов).
+  - `PluralsCandidate`: `settings_columns_count` переформулирован в «Колонки: %1$d» / «Columns: %1$d».
+  - `UnusedResources` (8): удалены неиспользуемые строки `home_notifications_expand_failed`, `dashboard_calendar_title`, `dashboard_weather_loading`, `dashboard_weather_minmax`, `wallpapers_source_title`, `wallpapers_auto_scrim`, `settings_dock_slots_4`, `settings_dock_slots_5` (ru/en).
+  - `GradleDependency` (9): проверка отключена в `android.lint { disable += "GradleDependency" }` — версии зависимостей пришпилены к тулчейну AGP 8.5.2 / Kotlin 2.0.21, обновление отдельным проходом.
+- **Проверено:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL, 72 юнит-теста 0 failures, **lint 0 errors / 0 warnings**; release установлен на Realme `65b23150` (Android 14), онбординг, главный экран, шторка, свайпы страниц, дашборд — без `FATAL`; `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.20` (versionCode 76).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
-- targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.
+- Baseline profiles / macrobenchmark (холодный старт, свайпы) — следующий проход инфраструктуры.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().

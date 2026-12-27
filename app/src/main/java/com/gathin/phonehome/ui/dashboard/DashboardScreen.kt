@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -96,13 +97,13 @@ import java.util.Locale
 @Composable
 fun DashboardScreen(
     weather: WeatherData?,
+    modifier: Modifier = Modifier,
     note: String = "",
     onNoteChange: (String) -> Unit = {},
     onDragProgress: (Float) -> Unit = {},
-    onDragEnd: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onDragEnd: () -> Unit = {}
 ) {
-    var boxWidth by remember { mutableStateOf(0f) }
+    var boxWidth by remember { mutableFloatStateOf(0f) }
     val widthState = rememberUpdatedState(boxWidth)
     val dragProgressNow = rememberUpdatedState(onDragProgress)
     val dragEndNow = rememberUpdatedState(onDragEnd)

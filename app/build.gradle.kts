@@ -14,15 +14,15 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.gathin.phonehome"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.gathin.phonehome"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 75
-        versionName = "1.2.19-compose"
+        versionCode = 76
+        versionName = "1.2.20-compose"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -68,6 +68,11 @@ android {
 
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    }
+
+    lint {
+        // Dependency versions are pinned to the current AGP 8.5 / Kotlin 2.0 toolchain; upgrade separately.
+        disable += "GradleDependency"
     }
 }
 

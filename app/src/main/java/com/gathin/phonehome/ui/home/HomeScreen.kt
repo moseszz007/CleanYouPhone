@@ -144,7 +144,7 @@ fun HomeScreen(
     var dockHighlight by remember { mutableStateOf(false) }
     var widgetMenu by remember { mutableStateOf<HomeAppWidget?>(null) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
-    var page by remember { mutableStateOf(0) }
+    var page by remember { mutableIntStateOf(0) }
     val pageParallax = LocalHomePageParallax.current
     var gridPageCount by remember { mutableIntStateOf(1) }
     var neededPagesCount by remember { mutableIntStateOf(1) }

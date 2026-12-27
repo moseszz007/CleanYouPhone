@@ -49,8 +49,6 @@
     <string name="drawer_contacts_permission">Искать в контактах — разрешить доступ</string>
     <string name="drawer_settings_result">Настройки лаунчера</string>
     <string name="drawer_wallpapers_result">Обои и фон</string>
-    <string name="settings_dock_slots_4">Док: 4 иконки</string>
-    <string name="settings_dock_slots_5">Док: 5 иконок</string>
     <string name="settings_section_widgets">ВИДЖЕТЫ НА ГЛАВНОМ</string>
     <string name="widget_clock_weather">Часы и погода (карточка)</string>
     <string name="widget_clock_tile">Часы (плитка как в iOS)</string>
@@ -101,7 +99,7 @@
     <string name="settings_search_nfc">NFC</string>
     <string name="widget_weather_feels_short">Ощущ. %1$s</string>
     <string name="settings_section_grid">СЕТКА</string>
-    <string name="settings_columns_count">%1$d колонки</string>
+    <string name="settings_columns_count">Колонки: %1$d</string>
     <string name="settings_section_senior">РЕЖИМ ДЛЯ ПОЖИЛЫХ</string>
     <string name="settings_senior_summary">Крупный интерфейс и защита</string>
     <string name="settings_senior_enabled">Включён</string>
@@ -284,7 +282,6 @@
     <string name="home_folder_description">Папка %1$s</string>
     <string name="home_folder_description_count">Папка %1$s, приложений: %2$d</string>
     <string name="home_actions">Действия</string>
-    <string name="home_notifications_expand_failed">Не удалось открыть шторку уведомлений</string>
     <string name="home_notifications_expand_failed_hint">Шторка не открылась. Включите службу специальных возможностей CleanYouPhone в настройках, чтобы свайп вниз открывал уведомления.</string>
 
     <!-- App drawer -->
@@ -334,13 +331,10 @@
     <string name="dashboard_title">Виджеты</string>
     <string name="dashboard_notes_title">Заметки</string>
     <string name="dashboard_notes_hint">Быстрая заметка…</string>
-    <string name="dashboard_calendar_title">Календарь</string>
     <string name="dashboard_weather_title">Погода на неделю</string>
     <string name="dashboard_calculator_title">Калькулятор</string>
     <string name="dashboard_widgets_title">Виджеты приложений</string>
-    <string name="dashboard_weather_loading">Загрузка погоды…</string>
     <string name="dashboard_weather_unavailable">Погода недоступна</string>
-    <string name="dashboard_weather_minmax">%1$d° / %2$d°</string>
     <string name="dashboard_calc_error">Ошибка</string>
     <string name="dashboard_widgets_add">Добавить виджет</string>
     <string name="dashboard_widgets_empty">Виджетов пока нет. Нажмите «Добавить виджет», чтобы разместить виджет приложения.</string>
@@ -353,8 +347,6 @@
     <string name="wallpaper_source_wallhaven">Wallhaven</string>
     <string name="wallpaper_source_unsplash">Unsplash</string>
     <string name="wallpaper_source_reddit">Reddit</string>
-    <string name="wallpapers_source_title">Источник</string>
-    <string name="wallpapers_auto_scrim">Фон автоматически затемняется под яркость обоев</string>
     <string name="undo_action">Отменить</string>
     <string name="undo_removed_from_home">Приложение убрано с экрана</string>
     <string name="undo_removed_from_folder">Приложение убрано из папки</string>
