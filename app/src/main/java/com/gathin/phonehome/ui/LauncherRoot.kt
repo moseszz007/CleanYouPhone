@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,11 +66,14 @@ import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
+import com.gathin.phonehome.data.model.HomeParallax
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
+import com.gathin.phonehome.ui.components.HomePageParallaxState
 import com.gathin.phonehome.ui.components.HomeWidgetPickerDialog
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
+import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.components.RenameAppDialog
 import com.gathin.phonehome.data.weather.WeatherData
@@ -158,6 +162,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val effectsOn = settings.effectsEnabled && !settings.lightMode
     val currentWallpaper = wallpaper
+    val pageParallax = remember { HomePageParallaxState() }
+    var rootWidthPx by remember { mutableFloatStateOf(0f) }
     val appWidgetHost = remember { AppWidgetHost(context, HOME_APPWIDGET_HOST_ID) }
     DisposableEffect(appWidgetHost) {
         runCatching { appWidgetHost.startListening() }
@@ -408,6 +414,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         viewModel.dismissUndo()
     }
 
+    LaunchedEffect(settingsOpen, wallpapersOpen, seniorSettingsOpen, settings.senior.enabled, settings.onboardingDone) {
+        if (settingsOpen || wallpapersOpen || seniorSettingsOpen || settings.senior.enabled || !settings.onboardingDone) {
+            pageParallax.position = 0f
+        }
+    }
+
     val glassBackdrop = LocalGlassBackdrop.current
     Box(
         modifier = Modifier
@@ -416,6 +428,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             .onGloballyPositioned { coords ->
                 val size = coords.size
                 if (glassBackdrop.rootSize != size) glassBackdrop.rootSize = size
+                if (rootWidthPx != size.width.toFloat()) rootWidthPx = size.width.toFloat()
             }
     ) {
         when {
@@ -423,7 +436,18 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 Image(
                     bitmap = currentWallpaper,
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val zoom = HomeParallax.scale()
+                            scaleX = zoom
+                            scaleY = zoom
+                            translationX = HomeParallax.translationX(
+                                position = pageParallax.position,
+                                widthPx = rootWidthPx,
+                                rtl = rtl
+                            )
+                        },
                     contentScale = ContentScale.Crop
                 )
                 Box(
@@ -531,6 +555,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onSeasonal = viewModel::setSeasonalBackdrop,
                 onSeason = viewModel::setSeasonChoice,
                 onGlass = viewModel::setGlassEffect,
+                onDrawerBlur = viewModel::setDrawerBlur,
                 onWeather = viewModel::setWeatherEnabled,
                 onWeatherCity = viewModel::setWeatherCity,
                 onHideLabels = viewModel::setHideLabels,
@@ -558,7 +583,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onLaunch = { launchApp(it) },
                 onOpenSettings = viewModel::openSeniorSettings
             )
-            else -> {
+            else -> CompositionLocalProvider(LocalHomePageParallax provides pageParallax) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -663,7 +688,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         query = query,
                         apps = filteredApps,
                         columns = columns,
-                        background = drawerBackground,
+                        background = if (effectsOn) drawerBackground else null,
                         showLabels = !settings.hideLabels,
                         onQueryChange = viewModel::setQuery,
                         onLaunch = { launchApp(it) },

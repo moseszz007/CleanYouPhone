@@ -65,6 +65,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
+import com.gathin.phonehome.data.model.DrawerBlur
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
@@ -99,6 +100,7 @@ fun LauncherSettingsScreen(
     onSeasonal: (Boolean) -> Unit,
     onSeason: (String) -> Unit,
     onGlass: (Boolean) -> Unit,
+    onDrawerBlur: (Int) -> Unit,
     onWeather: (Boolean) -> Unit,
     onWeatherCity: (String) -> Unit,
     onHideLabels: (Boolean) -> Unit,
@@ -452,6 +454,27 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_glass_effect),
                         checked = settings.glassEffect,
                         onCheckedChange = onGlass
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.settings_drawer_blur),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                    )
+                }
+                items(listOf(DrawerBlur.MIN, DrawerBlur.DEFAULT, DrawerBlur.MAX)) { value ->
+                    SettingsRow(
+                        title = stringResource(
+                            when (value) {
+                                DrawerBlur.MIN -> R.string.settings_drawer_blur_weak
+                                DrawerBlur.MAX -> R.string.settings_drawer_blur_strong
+                                else -> R.string.settings_drawer_blur_medium
+                            }
+                        ),
+                        selected = settings.drawerBlur == value,
+                        onClick = { onDrawerBlur(value) }
                     )
                 }
                 item {

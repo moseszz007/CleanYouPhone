@@ -19,6 +19,7 @@ import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.ShortcutRepository
 import com.gathin.phonehome.data.model.AppLock
 import com.gathin.phonehome.data.model.DockRules
+import com.gathin.phonehome.data.model.DrawerBlur
 import com.gathin.phonehome.data.model.FOLDER_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GAP_TOKEN_PREFIX
@@ -289,13 +290,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             settingsRepository.settings
-                .map { it.wallpaperPath to it.lightMode }
+                .map { Triple(it.wallpaperPath, it.lightMode, it.drawerBlur) }
                 .distinctUntilChanged()
-                .collect { (path, light) ->
+                .collect { (path, light, drawerBlur) ->
                     val background = path?.let { wallpaperStore.loadBackground(it) }
                     _wallpaperBackground.value = background
                     _wallpaperLuminance.value = background?.let { wallpaperStore.luminance(it) }
-                    _drawerBackground.value = if (light) null else path?.let { wallpaperStore.loadBlurredBackground(it) }
+                    _drawerBackground.value = if (light) {
+                        null
+                    } else {
+                        path?.let { wallpaperStore.loadBlurredBackground(it, DrawerBlur.radius(drawerBlur)) }
+                    }
                 }
         }
         viewModelScope.launch {
@@ -1012,6 +1017,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setGlassEffect(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setGlassEffect(enabled) }
+    }
+
+    fun setDrawerBlur(value: Int) {
+        viewModelScope.launch { settingsRepository.setDrawerBlur(value) }
     }
 
     fun setWeatherEnabled(enabled: Boolean) {

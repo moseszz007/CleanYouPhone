@@ -58,6 +58,7 @@ class SettingsBackupTest {
             seasonalBackdrop = true,
             seasonChoice = "winter",
             glassEffect = false,
+            drawerBlur = 30,
             weatherEnabled = false,
             weatherCity = "Пенза",
             quickNote = "Заметка",
@@ -101,6 +102,7 @@ class SettingsBackupTest {
             seasonalBackdrop = true,
             seasonChoice = "winter",
             glassEffect = false,
+            drawerBlur = 30,
             weatherEnabled = false,
             weatherCity = "Пенза",
             quickNote = "Заметка",
@@ -188,6 +190,16 @@ class SettingsBackupTest {
         assertEquals(labels, payload.customLabels)
         val empty = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings())))
         assertNull(empty.customLabels)
+    }
+
+    @Test
+    fun drawerBlurBackup() {
+        val strong = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings(drawerBlur = 100))))
+        assertEquals(100, strong.drawerBlur)
+        val default = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings())))
+        assertNull(default.drawerBlur)
+        val outOfRange = requireNotNull(SettingsBackup.fromJson("""{"version":1,"drawerBlur":999}"""))
+        assertNull(outOfRange.drawerBlur)
     }
 
     @Test

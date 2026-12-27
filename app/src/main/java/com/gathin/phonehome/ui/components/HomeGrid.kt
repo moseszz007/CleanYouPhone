@@ -89,6 +89,7 @@ import com.gathin.phonehome.data.model.GridPaging
 import com.gathin.phonehome.data.model.GridPlacement
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeItem
+import com.gathin.phonehome.data.model.HomeParallax
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -165,6 +166,7 @@ fun HomeGrid(
     var pressedKey by remember { mutableStateOf<String?>(null) }
     var lastEmptyTapAt by remember { mutableLongStateOf(0L) }
     val effects = LocalEffectsEnabled.current
+    val parallax = LocalHomePageParallax.current
     val slotBounds = remember { HashMap<Int, Rect>() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dirSign = if (rtl) -1f else 1f
@@ -202,6 +204,19 @@ fun HomeGrid(
     val overlaySize = with(density) { 80.dp.toPx() }
     val edgeZonePx = with(density) { 24.dp.toPx() }
     val swipeThresholdPx = with(density) { 20.dp.toPx() }
+
+    fun reportParallax(dragPx: Float, pageIndex: Int = currentPage.value) {
+        parallax.position = HomeParallax.fraction(
+            page = pageIndex,
+            dragPx = dragPx,
+            widthPx = containerSize.width.toFloat(),
+            rtl = rtlNow.value
+        )
+    }
+
+    LaunchedEffect(page) {
+        if (swipeDrag == 0f) parallax.position = page.toFloat()
+    }
 
     LaunchedEffect(items, reorderMode) {
         if (!reorderMode && draggingKey == null) order = items
@@ -608,6 +623,7 @@ fun HomeGrid(
                                     dashboardDragging = true
                                     dashboardWasActive = true
                                     swipeDrag = 0f
+                                    reportParallax(0f)
                                     leftDragProgressNow.value((value / widthPx).coerceIn(0f, 1f))
                                     return
                                 }
@@ -620,6 +636,7 @@ fun HomeGrid(
                                 }
                                 val clamped = value.coerceIn(-maxDrag, maxDrag)
                                 swipeDrag = if (canFollow) clamped * dirSign else clamped * 0.18f * dirSign
+                                reportParallax(swipeDrag)
                             }
                             fun settleBack() {
                                 val start = swipeDrag
@@ -633,9 +650,11 @@ fun HomeGrid(
                                         }
                                         anim.animateTo(0f, tween(durationMillis = duration, easing = FastOutSlowInEasing)) {
                                             swipeDrag = value
+                                            reportParallax(value)
                                         }
                                     }
                                     swipeDrag = 0f
+                                    reportParallax(0f)
                                     swipeSettleJob = null
                                 }
                             }
@@ -680,8 +699,10 @@ fun HomeGrid(
                                                 animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
                                             ) {
                                                 swipeDrag = value
+                                                reportParallax(value)
                                             }
                                             swipeDrag = 0f
+                                            reportParallax(0f, targetPage)
                                             pageChangeNow.value(targetPage)
                                             swipeSettleJob = null
                                         }

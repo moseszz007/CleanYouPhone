@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.gathin.phonehome.data.model.DrawerBlur
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
@@ -57,6 +58,7 @@ class SettingsRepository(context: Context) {
         val seasonal = booleanPreferencesKey("seasonal_backdrop")
         val season = stringPreferencesKey("season_choice")
         val glass = booleanPreferencesKey("glass_effect")
+        val drawerBlur = intPreferencesKey("drawer_blur")
         val weatherEnabled = booleanPreferencesKey("weather_enabled")
         val weatherCity = stringPreferencesKey("weather_city")
         val quickNote = stringPreferencesKey("quick_note")
@@ -121,6 +123,7 @@ class SettingsRepository(context: Context) {
                 seasonalBackdrop = prefs[Keys.seasonal] ?: false,
                 seasonChoice = prefs[Keys.season] ?: "auto",
                 glassEffect = prefs[Keys.glass] ?: true,
+                drawerBlur = DrawerBlur.normalize(prefs[Keys.drawerBlur] ?: DrawerBlur.DEFAULT),
                 weatherEnabled = prefs[Keys.weatherEnabled] ?: true,
                 weatherCity = prefs[Keys.weatherCity] ?: "Пенза",
                 quickNote = prefs[Keys.quickNote] ?: "",
@@ -250,6 +253,10 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { it[Keys.glass] = enabled }
     }
 
+    suspend fun setDrawerBlur(value: Int) {
+        appContext.launcherDataStore.edit { it[Keys.drawerBlur] = DrawerBlur.normalize(value) }
+    }
+
     suspend fun setWeatherEnabled(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.weatherEnabled] = enabled }
     }
@@ -350,6 +357,7 @@ class SettingsRepository(context: Context) {
             payload.seasonalBackdrop?.let { prefs[Keys.seasonal] = it }
             payload.seasonChoice?.let { prefs[Keys.season] = it }
             payload.glassEffect?.let { prefs[Keys.glass] = it }
+            payload.drawerBlur?.let { prefs[Keys.drawerBlur] = DrawerBlur.normalize(it) }
             payload.weatherEnabled?.let { prefs[Keys.weatherEnabled] = it }
             payload.weatherCity?.let { prefs[Keys.weatherCity] = it }
             payload.quickNote?.let { prefs[Keys.quickNote] = it }

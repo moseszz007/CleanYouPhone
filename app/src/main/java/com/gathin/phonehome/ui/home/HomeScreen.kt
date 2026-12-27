@@ -81,6 +81,7 @@ import com.gathin.phonehome.ui.components.IosClockTile
 import com.gathin.phonehome.ui.components.IosDigitalClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
+import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.LocalTwoLineLabels
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -144,6 +145,7 @@ fun HomeScreen(
     var widgetMenu by remember { mutableStateOf<HomeAppWidget?>(null) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf(0) }
+    val pageParallax = LocalHomePageParallax.current
     var gridPageCount by remember { mutableIntStateOf(1) }
     var neededPagesCount by remember { mutableIntStateOf(1) }
     var widgetWidthPx by remember { mutableFloatStateOf(0f) }
@@ -217,20 +219,26 @@ fun HomeScreen(
                 if (page == 0 && dx > 0f) {
                     dashboardActive = true
                     dashboardWasActive = true
+                    pageParallax.position = 0f
                     leftProgressNow.value((dx / widthPx()).coerceIn(0f, 1f))
                 } else if (dashboardActive) {
                     dashboardActive = false
                     leftEndNow.value(false)
+                    pageParallax.position = page.toFloat()
+                } else if (page == 0 && dx < 0f && gridPageCount > 1) {
+                    pageParallax.position = (-dx / widthPx()).coerceIn(0f, 1f)
                 }
             },
             onDragEnd = {
                 val dx = total * dirSign
                 if (dashboardActive) {
                     dashboardActive = false
+                    pageParallax.position = page.toFloat()
                     leftEndNow.value(dx / widthPx() >= 0.12f)
                 } else if (dashboardWasActive) {
                     dashboardWasActive = false
                     leftEndNow.value(false)
+                    pageParallax.position = page.toFloat()
                 } else {
                     val target = when {
                         dx <= -widgetPageThresholdPx -> page + 1
@@ -239,6 +247,9 @@ fun HomeScreen(
                     }
                     if (target != page && target in 0 until gridPageCount) {
                         page = target
+                        pageParallax.position = target.toFloat()
+                    } else {
+                        pageParallax.position = page.toFloat()
                     }
                 }
             },
@@ -248,6 +259,7 @@ fun HomeScreen(
                     dashboardWasActive = false
                     leftEndNow.value(false)
                 }
+                pageParallax.position = page.toFloat()
             }
         )
     }

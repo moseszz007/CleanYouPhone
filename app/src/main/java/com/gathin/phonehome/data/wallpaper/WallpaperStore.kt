@@ -23,7 +23,7 @@ class WallpaperStore(context: Context) {
     private val thumbCache = object : LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
     }
-    private data class Cached(val path: String, val bitmap: ImageBitmap)
+    private data class Cached(val path: String, val bitmap: ImageBitmap, val blurRadius: Int = 0)
     @Volatile private var background: Cached? = null
     @Volatile private var blurred: Cached? = null
 
@@ -112,8 +112,9 @@ class WallpaperStore(context: Context) {
         return bitmap
     }
 
-    suspend fun loadBlurredBackground(path: String): ImageBitmap? {
-        blurred?.takeIf { it.path == path }?.let { return it.bitmap }
+    suspend fun loadBlurredBackground(path: String, radius: Int = 10): ImageBitmap? {
+        val blurRadius = radius.coerceIn(1, 32)
+        blurred?.takeIf { it.path == path && it.blurRadius == blurRadius }?.let { return it.bitmap }
         val bitmap = withContext(Dispatchers.IO) {
             val decodeBlurred: () -> ImageBitmap? = block@{
                 val file = File(path)
@@ -137,9 +138,9 @@ class WallpaperStore(context: Context) {
                     .coerceIn(1, 1200)
                 val scaled = Bitmap.createScaledBitmap(decoded, targetWidth, targetHeight, true)
                 if (scaled !== decoded) decoded.recycle()
-                val blurred = blur(scaled, 10)
+                val blurredBitmap = blur(scaled, blurRadius)
                 scaled.recycle()
-                blurred.asImageBitmap()
+                blurredBitmap.asImageBitmap()
             }
             try {
                 decodeBlurred()
@@ -150,7 +151,7 @@ class WallpaperStore(context: Context) {
                 null
             }
         }
-        if (bitmap != null) blurred = Cached(path, bitmap)
+        if (bitmap != null) blurred = Cached(path, bitmap, blurRadius)
         return bitmap
     }
 

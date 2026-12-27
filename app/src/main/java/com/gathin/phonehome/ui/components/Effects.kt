@@ -2,6 +2,7 @@ package com.gathin.phonehome.ui.components
 
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
@@ -24,6 +25,16 @@ class GlassBackdropState {
 }
 
 val LocalGlassBackdrop = compositionLocalOf { GlassBackdropState() }
+
+/**
+ * Fractional home page position for the wallpaper parallax (page index + drag progress, RTL-agnostic).
+ * Written during gestures; read only inside graphicsLayer lambdas so swipes do not recompose the root.
+ */
+class HomePageParallaxState {
+    var position by mutableFloatStateOf(0f)
+}
+
+val LocalHomePageParallax = compositionLocalOf { HomePageParallaxState() }
 
 /** Icon scale multiplier (0.8..1.2), derived from the "icon size" setting. */
 val LocalIconScale = compositionLocalOf { 1f }

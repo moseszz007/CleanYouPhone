@@ -1,5 +1,6 @@
 package com.gathin.phonehome.data
 
+import com.gathin.phonehome.data.model.DrawerBlur
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
@@ -37,6 +38,7 @@ data class BackupPayload(
     val seasonalBackdrop: Boolean? = null,
     val seasonChoice: String? = null,
     val glassEffect: Boolean? = null,
+    val drawerBlur: Int? = null,
     val weatherEnabled: Boolean? = null,
     val weatherCity: String? = null,
     val quickNote: String? = null,
@@ -83,6 +85,7 @@ object SettingsBackup {
         root.put("seasonalBackdrop", settings.seasonalBackdrop)
         root.put("seasonChoice", settings.seasonChoice)
         root.put("glassEffect", settings.glassEffect)
+        if (settings.drawerBlur != DrawerBlur.DEFAULT) root.put("drawerBlur", settings.drawerBlur)
         root.put("weatherEnabled", settings.weatherEnabled)
         root.put("weatherCity", settings.weatherCity)
         root.put("quickNote", settings.quickNote)
@@ -175,6 +178,10 @@ object SettingsBackup {
             seasonChoice = if (root.has("seasonChoice")) root.optString("seasonChoice") else null,
             glassEffect = if (root.has("glassEffect")) {
                 root.optBoolean("glassEffect", true)
+            } else null,
+            drawerBlur = if (root.has("drawerBlur")) {
+                root.optInt("drawerBlur", DrawerBlur.DEFAULT)
+                    .takeIf { it in DrawerBlur.MIN..DrawerBlur.MAX }
             } else null,
             weatherEnabled = if (root.has("weatherEnabled")) {
                 root.optBoolean("weatherEnabled", true)
