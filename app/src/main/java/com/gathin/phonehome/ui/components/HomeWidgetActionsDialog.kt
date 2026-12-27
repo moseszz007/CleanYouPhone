@@ -28,18 +28,36 @@ fun HomeWidgetActionsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val configure = remember(widget.id, widget.provider) {
+    val info = remember(widget.id, widget.provider) {
         runCatching {
-            AppWidgetManager.getInstance(context).getAppWidgetInfo(widget.id)?.configure
+            AppWidgetManager.getInstance(context).getAppWidgetInfo(widget.id)
         }.getOrNull()
     }
-    val options = listOf(
+    val configure = info?.configure
+    val metrics = context.resources.displayMetrics
+    val config = context.resources.configuration
+    val cellW = ((config.screenWidthDp - 40f - 8f * 3f) / 4f).coerceAtLeast(40f)
+    val cellH = 98f
+    val maxCols = if (android.os.Build.VERSION.SDK_INT >= 31 && info != null && info.maxResizeWidth > 0) {
+        kotlin.math.ceil((info.maxResizeWidth / metrics.density) / cellW).toInt().coerceIn(1, 4)
+    } else {
+        4
+    }
+    val maxRows = if (android.os.Build.VERSION.SDK_INT >= 31 && info != null && info.maxResizeHeight > 0) {
+        kotlin.math.ceil((info.maxResizeHeight / metrics.density) / cellH).toInt().coerceIn(1, 4)
+    } else {
+        4
+    }
+    val allOptions = listOf(
         Triple(R.string.widget_size_wide, 4, 1),
         Triple(R.string.widget_size_wide_tall, 4, 2),
         Triple(R.string.widget_size_square, 2, 2),
         Triple(R.string.widget_size_half, 2, 1),
         Triple(R.string.widget_size_tiny, 1, 1)
     )
+    val options = allOptions.filter { (_, cols, rows) ->
+        (cols <= maxCols && rows <= maxRows) || (widget.colSpan == cols && widget.rowSpan == rows)
+    }
     GlassDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.widget_menu_title),

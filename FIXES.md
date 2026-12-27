@@ -369,6 +369,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.13` (versionCode 69).
 
+## Доработка 38 (27.12.2026) — учёт максимальных размеров виджета в меню размеров
+- `HomeWidgetActionsDialog` читает `AppWidgetManager.getAppWidgetInfo(id)`: при `maxResizeWidth/maxResizeHeight > 0` (API 31+) из них вычисляются допустимые `maxCols/maxRows` (px → dp, ячейка ~74×98 dp, ограничение 1..4), и в списке остаются только размеры в пределах лимита; текущий размер виджета показывается всегда. Если провайдер лимитов не задаёт (0), доступны все пресеты, как раньше.
+- **Проверено на устройстве (Realme RMX3474, debug):** «Дата и погода» (4×1) добавляется с превью в пикере, долгое нажатие открывает меню размеров (у RealmeWeather `maxResize*` не заданы → доступны все 5 пресетов), `FATAL` нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.14` (versionCode 70).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.
