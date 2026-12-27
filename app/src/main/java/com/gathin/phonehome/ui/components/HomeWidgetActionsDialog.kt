@@ -1,7 +1,9 @@
 package com.gathin.phonehome.ui.components
 
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.model.HomeAppWidget
+import com.gathin.phonehome.data.model.WidgetResize
 
 /** Long-press actions for a home page widget: change its grid size or remove it. */
 @Composable
@@ -38,16 +41,27 @@ fun HomeWidgetActionsDialog(
     val config = context.resources.configuration
     val cellW = ((config.screenWidthDp - 40f - 8f * 3f) / 4f).coerceAtLeast(40f)
     val cellH = 98f
-    val maxCols = if (android.os.Build.VERSION.SDK_INT >= 31 && info != null && info.maxResizeWidth > 0) {
-        kotlin.math.ceil((info.maxResizeWidth / metrics.density) / cellW).toInt().coerceIn(1, 4)
-    } else {
-        4
-    }
-    val maxRows = if (android.os.Build.VERSION.SDK_INT >= 31 && info != null && info.maxResizeHeight > 0) {
-        kotlin.math.ceil((info.maxResizeHeight / metrics.density) / cellH).toInt().coerceIn(1, 4)
-    } else {
-        4
-    }
+    val density = metrics.density.coerceAtLeast(0.1f)
+    val providerLimits = WidgetResize.limits(
+        cellWidthDp = cellW,
+        cellHeightDp = cellH,
+        columns = 4,
+        rows = 4,
+        minWidthDp = (info?.minWidth ?: 0) / density,
+        minHeightDp = (info?.minHeight ?: 0) / density,
+        minResizeWidthDp = (info?.minResizeWidth ?: 0) / density,
+        minResizeHeightDp = (info?.minResizeHeight ?: 0) / density,
+        maxResizeWidthDp = if (Build.VERSION.SDK_INT >= 31) (info?.maxResizeWidth ?: 0) / density else 0f,
+        maxResizeHeightDp = if (Build.VERSION.SDK_INT >= 31) (info?.maxResizeHeight ?: 0) / density else 0f
+    )
+    val resizeMode = info?.resizeMode
+        ?: (AppWidgetProviderInfo.RESIZE_HORIZONTAL or AppWidgetProviderInfo.RESIZE_VERTICAL)
+    val allowHorizontal = resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0
+    val allowVertical = resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0
+    val minCols = if (allowHorizontal) providerLimits.minCols else widget.colSpan
+    val maxCols = if (allowHorizontal) providerLimits.maxCols else widget.colSpan
+    val minRows = if (allowVertical) providerLimits.minRows else widget.rowSpan
+    val maxRows = if (allowVertical) providerLimits.maxRows else widget.rowSpan
     val allOptions = listOf(
         Triple(R.string.widget_size_wide, 4, 1),
         Triple(R.string.widget_size_wide_tall, 4, 2),
@@ -56,7 +70,8 @@ fun HomeWidgetActionsDialog(
         Triple(R.string.widget_size_tiny, 1, 1)
     )
     val options = allOptions.filter { (_, cols, rows) ->
-        (cols <= maxCols && rows <= maxRows) || (widget.colSpan == cols && widget.rowSpan == rows)
+        (cols in minCols..maxCols && rows in minRows..maxRows) ||
+            (widget.colSpan == cols && widget.rowSpan == rows)
     }
     GlassDialog(
         onDismissRequest = onDismiss,

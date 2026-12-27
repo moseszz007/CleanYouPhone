@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
+import com.gathin.phonehome.data.model.FolderPreview
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -56,10 +57,12 @@ fun FolderTile(
     onLongClick: () -> Unit = {}
 ) {
     val preview = remember(folder.packages, apps) {
-        folder.packages.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }.take(9)
+        folder.packages.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
+            .take(FolderPreview.MAX_VISIBLE)
     }
+    val previewSpec = FolderPreview.spec(folder.packages.size)
     val wide = folder.large
-    val large = folder.packages.size > 4
+    val large = previewSpec.columns > 2
     val iconScale = LocalIconScale.current
     val labelScale = LocalLabelScale.current
     val badges = LocalNotificationBadges.current
@@ -104,9 +107,9 @@ fun FolderTile(
                             .size(40.dp)
                     )
                 } else {
-                    val count = preview.size
-                    val cols = if (count <= 4) 2 else 3
-                    val rows = ((count + cols - 1) / cols).coerceIn(1, 3)
+                    val layout = FolderPreview.spec(preview.size)
+                    val cols = layout.columns
+                    val rows = layout.rows.coerceAtLeast(1)
                     val gap = if (cols == 2) 8.dp else 6.dp
                     val cellW = (maxWidth - gap * (cols - 1)) / cols
                     val cellH = (maxHeight - gap * (rows - 1)) / rows
@@ -142,9 +145,9 @@ fun FolderTile(
                         .align(Alignment.TopEnd)
                         .offset(x = 2.dp, y = (-2).dp)
                 )
-                if (folder.packages.size > 9) {
+                if (previewSpec.overflow > 0) {
                     Text(
-                        text = "+" + (folder.packages.size - 9),
+                        text = "+" + previewSpec.overflow,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.BottomEnd)
@@ -189,8 +192,9 @@ fun FolderTile(
             } else if (large) {
                 val mini = (13 * iconScale).dp
                 val gap = (1.5 * iconScale).dp
+                val columns = FolderPreview.spec(preview.size).columns
                 Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                    preview.chunked(3).forEach { row ->
+                    preview.chunked(columns).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                             row.forEach { app ->
                                 Image(
@@ -202,7 +206,7 @@ fun FolderTile(
                                         .clip(RoundedCornerShape(4.dp))
                                 )
                             }
-                            repeat(3 - row.size) { Spacer(Modifier.size(mini)) }
+                            repeat(columns - row.size) { Spacer(Modifier.size(mini)) }
                         }
                     }
                 }
@@ -225,10 +229,10 @@ fun FolderTile(
                     }
                 }
             }
-            if (folder.packages.size > 9) {
+            if (previewSpec.overflow > 0) {
                 Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                     Text(
-                        text = "+" + (folder.packages.size - 9),
+                        text = "+" + previewSpec.overflow,
                         fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

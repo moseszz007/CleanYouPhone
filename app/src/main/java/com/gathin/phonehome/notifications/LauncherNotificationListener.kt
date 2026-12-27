@@ -30,6 +30,7 @@ object NotificationBadges {
             val notification = sbn.notification ?: continue
             if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) continue
             if ((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) continue
+            if ((notification.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0) continue
             map[pkg] = (map[pkg] ?: 0) + 1
         }
         _badges.value = map

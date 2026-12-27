@@ -555,6 +555,7 @@ fun HomeGrid(
         )
         val previewLeft = slotRect.left - containerOrigin.x
         val previewTop = slotRect.top - containerOrigin.y
+        val mirrored = rtlNow.value
         var dragX = 0f
         var dragY = 0f
         var span = WidgetSpan(startCols, startRows)
@@ -578,7 +579,7 @@ fun HomeGrid(
                     startRows = startRows,
                     startWidthPx = slotRect.width,
                     startHeightPx = slotRect.height,
-                    dragX = dragX,
+                    dragX = if (mirrored) -dragX else dragX,
                     dragY = dragY,
                     cellWidthPx = cellWpx,
                     cellHeightPx = rowHpx,
@@ -588,12 +589,14 @@ fun HomeGrid(
                 if (next != span) {
                     span = next
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newWidth = span.cols * cellWpx + (span.cols - 1) * spacingPx
+                    val newHeight = span.rows * rowHpx + (span.rows - 1) * spacingPx
                     resizePreview = WidgetResizePreview(
                         key = item.key,
-                        leftPx = previewLeft,
+                        leftPx = if (mirrored) previewLeft + slotRect.width - newWidth else previewLeft,
                         topPx = previewTop,
-                        widthPx = span.cols * cellWpx + (span.cols - 1) * spacingPx,
-                        heightPx = span.rows * rowHpx + (span.rows - 1) * spacingPx
+                        widthPx = newWidth,
+                        heightPx = newHeight
                     )
                 }
             }
@@ -639,12 +642,16 @@ fun HomeGrid(
                         if (startItem == null) return@awaitEachGesture
                         if (startEntry is HomeItem.AppWidget) {
                             val slotRect = startGlobal?.let { slotBounds[it] }
-                            val handleHit = slotRect != null && Rect(
-                                slotRect.right - resizeHandleHitPx,
-                                slotRect.bottom - resizeHandleHitPx,
-                                slotRect.right,
-                                slotRect.bottom
-                            ).contains(downRoot)
+                            val handleHit = slotRect != null && run {
+                                val handleLeft = if (rtlNow.value) slotRect.left else slotRect.right - resizeHandleHitPx
+                                val handleRight = if (rtlNow.value) slotRect.left + resizeHandleHitPx else slotRect.right
+                                Rect(
+                                    handleLeft,
+                                    slotRect.bottom - resizeHandleHitPx,
+                                    handleRight,
+                                    slotRect.bottom
+                                ).contains(downRoot)
+                            }
                             if (handleHit && widgetResizable(startEntry.widget)) {
                                 runResize(pointerId, startEntry, slotRect!!)
                                 return@awaitEachGesture

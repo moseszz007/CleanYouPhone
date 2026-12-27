@@ -430,6 +430,21 @@
 - **Проверено:** `assembleRelease` — BUILD SUCCESSFUL, в APK есть `assets/dexopt/baseline.prof`/`baseline.profm`; `assembleDebug testDebugUnitTest lintDebug` — 72 теста, lint 0 errors / 0 warnings; `connectedDebugAndroidTest` 3/3; release 1.2.21 установлен на устройство, онбординг/главный экран/шторка без `FATAL`.
 - Версия `1.2.21` (versionCode 77).
 
+## Доработка 46 (27.12.2026) — полировка: папки ≤4 и 9+, бейджи, меню виджета, RTL/шрифты/ландшафт
+- **Папки ≤4 и 9+:** новый `data/model/FolderPreview.kt` (`FolderPreviewSpec`, `FolderPreview.spec(appCount)`: ≤4 приложений → 2 колонки, 5+ → 3 колонки, видимых максимум 9, `overflow` = лишние) + `FolderPreviewTest` (4 теста: 1–4, 5–9, 10/12/30, пустая папка). `FolderTile` переведён на `FolderPreview` для обычной и большой 2×2 папки: сетка превью и «+N» считаются одной функцией (раскладка — по реально найденным иконкам `preview.size`, счётчик — по `folder.packages.size`).
+- **Бейджи уведомлений:** `NotificationBadges.updateFrom` дополнительно пропускает `FLAG_FOREGROUND_SERVICE` (кроме `FLAG_GROUP_SUMMARY` и `FLAG_ONGOING_EVENT`).
+- **Меню виджета:** `HomeWidgetActionsDialog` переведён на `WidgetResize.limits` и учитывает `resizeMode`: минимум из `minResizeWidth/Height` (иначе `minWidth/Height`), максимум из `maxResize*` (API 31+), заблокированная ось (`RESIZE_HORIZONTAL`/`RESIZE_VERTICAL`) фиксирует соответствующий спан. В меню остаются только допустимые провайдером размеры + текущий; у нересайзабельных виджетов (например, RealmeWeather `resizeMode=0`) остаётся только текущий размер (плюс «Настроить»/«Удалить»).
+- **RTL для ручек ресайза (`HomeGrid.runResize`):** хит-зона ручки зеркалится (в RTL ручка в физическом левом нижнем углу), `dragX` инвертируется, превью-рамка при росте расширяется влево от зафиксированного правого края (`previewLeft + slotRect.width - newWidth`).
+- **Проверено на устройстве (Realme RMX3474, debug):**
+  - бейджи: выдан доступ `NotificationListener`, в шторке приложений (поиск `shiz`) у Shizuku бейдж `1` по реальному активному уведомлению;
+  - папки: «Папка» 1→10 приложений; при 5 — сетка 3 колонки (3+2), при 10 — 3×3 мини-иконки + «+1» (скриншоты);
+  - RTL (`debug.force_rtl=1` + перезагрузка): зеркальные часы/сетка/док, виджет 2×2 справа, ручка в левом нижнем углу `[570,1444][648,1522]`; драг ручки влево → превью расширяется влево, после отпускания `colSpan=3,rowSpan=2` в DataStore; `FATAL` нет; после теста RTL выключен;
+  - fontScale 1.5 и 2.0: главный экран без обрезки критичного (подписи эллипсизуются, виджет 3×2 и часы читаемы), `FATAL` нет; шрифт возвращён в 1.0;
+  - landscape: поворот 90° — часы/док слева, сетка справа, папка 3×3 + «+1» и виджет 3×2 отрисованы, `FATAL` нет; поворот возвращён;
+  - стресс: папка с 10 приложениями + виджет 3×2 на одной странице, перезапуски/`force-stop` — стабильно.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (76 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.22` (versionCode 78).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - Macrobenchmark-замеры (StartupTimingMetric/FrameTimingMetric) — модуль готов, отдельные benchmark-тесты не добавлялись.
