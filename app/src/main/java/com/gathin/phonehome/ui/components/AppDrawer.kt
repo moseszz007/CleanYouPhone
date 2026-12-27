@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui.components
+﻿package com.gathin.phonehome.ui.components
 
 import android.Manifest
 import android.content.Intent
@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.gathin.phonehome.data.model.SettingsSearch
 import com.gathin.phonehome.data.model.UnitConverter
 import com.gathin.phonehome.ui.dashboard.CalculatorEngine
@@ -507,7 +508,7 @@ fun AppDrawer(
                                         .clickable {
                                             runCatching {
                                                 context.startActivity(
-                                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
+                                                    Intent(Intent.ACTION_DIAL, ("tel:" + Uri.encode(number)).toUri())
                                                 )
                                             }
                                         }

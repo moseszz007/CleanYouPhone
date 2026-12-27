@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui.senior
+﻿package com.gathin.phonehome.ui.senior
 
 import android.Manifest
 import android.content.BroadcastReceiver
@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -160,6 +161,7 @@ fun SeniorHomeScreen(
     val palette = seniorPalette(config.scheme, isSystemInDarkTheme())
     val tileMetrics = metrics(config.size)
     val context = LocalContext.current
+    val noCallPermissionText = stringResource(R.string.senior_no_call_permission)
     var showAllApps by rememberSaveable { mutableStateOf(false) }
     var pendingNumber by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmCallNumber by rememberSaveable { mutableStateOf<String?>(null) }
@@ -171,7 +173,7 @@ fun SeniorHomeScreen(
         pendingNumber = null
         if (number != null) {
             if (granted) startCall(context, number) else {
-                Toast.makeText(context, context.getString(R.string.senior_no_call_permission), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, noCallPermissionText, Toast.LENGTH_LONG).show()
                 startDial(context, number)
             }
         }
@@ -679,6 +681,8 @@ private fun SeniorSettingsButton(
 @Composable
 private fun FlashlightButton(palette: SeniorPalette, metrics: SeniorMetrics, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val flashlightUnavailableText = stringResource(R.string.senior_flashlight_unavailable)
+    val flashlightErrorText = stringResource(R.string.senior_flashlight_error)
     val manager = remember {
         context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
     }
@@ -716,13 +720,13 @@ private fun FlashlightButton(palette: SeniorPalette, metrics: SeniorMetrics, mod
         modifier = modifier,
         onClick = {
             if (!hasFlash || torchId() == null) {
-                Toast.makeText(context, context.getString(R.string.senior_flashlight_unavailable), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, flashlightUnavailableText, Toast.LENGTH_LONG).show()
                 return@SeniorActionCard
             }
             val id = torchId() ?: return@SeniorActionCard
             val target = !enabled
             if (runCatching { manager?.setTorchMode(id, target) }.isFailure) {
-                Toast.makeText(context, context.getString(R.string.senior_flashlight_error), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, flashlightErrorText, Toast.LENGTH_LONG).show()
             } else {
                 enabled = target
             }
@@ -733,6 +737,7 @@ private fun FlashlightButton(palette: SeniorPalette, metrics: SeniorMetrics, mod
 @Composable
 private fun RingerButton(palette: SeniorPalette, metrics: SeniorMetrics, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val volumeErrorText = stringResource(R.string.senior_volume_error)
     val audio = remember {
         context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     }
@@ -780,7 +785,7 @@ private fun RingerButton(palette: SeniorPalette, metrics: SeniorMetrics, modifie
                     loud = true
                 }
             } catch (e: SecurityException) {
-                Toast.makeText(context, context.getString(R.string.senior_volume_error), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, volumeErrorText, Toast.LENGTH_LONG).show()
             }
         }
     )
@@ -852,7 +857,7 @@ private fun SeniorAllApps(
 }
 
 private fun startCall(context: Context, number: String) {
-    val uri = Uri.parse("tel:" + Uri.encode(number))
+    val uri = ("tel:" + Uri.encode(number)).toUri()
     val intent = Intent(Intent.ACTION_CALL, uri)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (runCatching { context.startActivity(intent) }.isFailure) {
@@ -861,7 +866,7 @@ private fun startCall(context: Context, number: String) {
 }
 
 private fun startDial(context: Context, number: String) {
-    val uri = Uri.parse("tel:" + Uri.encode(number))
+    val uri = ("tel:" + Uri.encode(number)).toUri()
     runCatching {
         context.startActivity(
             Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -884,7 +889,7 @@ private fun openMessages(context: Context) {
     if (runCatching { context.startActivity(messaging) }.isFailure) {
         runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("sms:"))
+                Intent(Intent.ACTION_VIEW, "sms:".toUri())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }

@@ -1,7 +1,8 @@
-package com.gathin.phonehome.data.weather
+﻿package com.gathin.phonehome.data.weather
 
 import android.content.Context
 import org.json.JSONArray
+import androidx.core.content.edit
 import org.json.JSONObject
 
 /** Persists the last successful weather response so it survives process restarts and network failures. */
@@ -33,9 +34,7 @@ object WeatherCache {
             root.put("forecast", days)
             root.put("savedAt", System.currentTimeMillis())
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit()
-                .putString(KEY_PAYLOAD, root.toString())
-                .apply()
+                .edit { putString(KEY_PAYLOAD, root.toString()) }
         }
     }
 

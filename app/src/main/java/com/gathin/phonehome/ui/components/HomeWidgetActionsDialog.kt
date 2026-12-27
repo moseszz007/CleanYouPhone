@@ -2,6 +2,7 @@ package com.gathin.phonehome.ui.components
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.layout.Column
@@ -37,11 +38,8 @@ fun HomeWidgetActionsDialog(
         }.getOrNull()
     }
     val configure = info?.configure
-    val metrics = context.resources.displayMetrics
-    val config = context.resources.configuration
-    val cellW = ((config.screenWidthDp - 40f - 8f * 3f) / 4f).coerceAtLeast(40f)
+    val (cellW, density) = remember(context) { widgetDialogMetrics(context) }
     val cellH = 98f
-    val density = metrics.density.coerceAtLeast(0.1f)
     val providerLimits = WidgetResize.limits(
         cellWidthDp = cellW,
         cellHeightDp = cellH,
@@ -139,4 +137,12 @@ fun HomeWidgetActionsDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
         }
     )
+}
+
+/** Approximate cell width (dp, 4-column grid) and screen density for provider size limits. */
+private fun widgetDialogMetrics(context: Context): Pair<Float, Float> {
+    val metrics = context.resources.displayMetrics
+    val screenWidthDp = context.resources.configuration.screenWidthDp.toFloat()
+    val cellW = ((screenWidthDp - 40f - 8f * 3f) / 4f).coerceAtLeast(40f)
+    return cellW to metrics.density.coerceAtLeast(0.1f)
 }

@@ -1,4 +1,4 @@
-package com.gathin.phonehome.data
+﻿package com.gathin.phonehome.data
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.gathin.phonehome.data.model.AppAliasPolicy
 import kotlinx.coroutines.CancellationException
@@ -163,7 +164,7 @@ class AppRepository(context: Context) {
             drawable.toBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap()
         } catch (e: Exception) {
             Log.e("AppRepository", "icon failed for $key", e)
-            val bmp = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            val bmp = createBitmap(96, 96)
             val canvas = Canvas(bmp)
             val color = (0xFF000000.toInt() or (key.hashCode() and 0x00FFFFFF))
             canvas.drawColor(color)

@@ -1,7 +1,8 @@
-package com.gathin.phonehome.ui.components
+﻿package com.gathin.phonehome.ui.components
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -94,14 +95,7 @@ fun HomeWidgetPickerDialog(
                             key = { index, _ -> "home-widget-provider-$index" }
                         ) { _, (provider, label) ->
                             val preview = remember(provider) {
-                                runCatching {
-                                    val drawable = if (provider.previewImage != 0) {
-                                        context.getDrawable(provider.previewImage)
-                                    } else {
-                                        context.packageManager.getApplicationIcon(provider.provider.packageName)
-                                    }
-                                    drawable?.toBitmap(96, 96)?.asImageBitmap()
-                                }.getOrNull()
+                                widgetPreviewBitmap(context, provider)
                             }
                             Row(
                                 modifier = Modifier
@@ -147,3 +141,14 @@ fun HomeWidgetPickerDialog(
         }
     )
 }
+
+/** Loads a 96 px preview bitmap for a widget provider (uses its preview image or app icon). */
+private fun widgetPreviewBitmap(context: Context, provider: AppWidgetProviderInfo): androidx.compose.ui.graphics.ImageBitmap? =
+    runCatching {
+        val drawable = if (provider.previewImage != 0) {
+            context.getDrawable(provider.previewImage)
+        } else {
+            context.packageManager.getApplicationIcon(provider.provider.packageName)
+        }
+        drawable?.toBitmap(96, 96)?.asImageBitmap()
+    }.getOrNull()

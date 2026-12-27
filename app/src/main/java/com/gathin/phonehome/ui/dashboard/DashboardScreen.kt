@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui.dashboard
+﻿package com.gathin.phonehome.ui.dashboard
 
 import android.app.Activity
 import android.appwidget.AppWidgetHost
@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import androidx.compose.ui.viewinterop.AndroidView
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.weather.WeatherData
@@ -648,7 +649,7 @@ private fun AppWidgetsCard() {
         val existing = prefs.getInt("host_id", 0)
         if (existing > 0) existing else {
             val created = 10000 + (System.currentTimeMillis() % 50000).toInt()
-            prefs.edit().putInt("host_id", created).apply()
+            prefs.edit { putInt("host_id", created) }
             created
         }
     }
@@ -673,7 +674,7 @@ private fun AppWidgetsCard() {
         if (id != null) {
             if (result.resultCode == Activity.RESULT_OK) {
                 widgetIds = (widgetIds + id).distinct()
-                prefs.edit().putString("ids", widgetIds.joinToString(",")).apply()
+                prefs.edit { putString("ids", widgetIds.joinToString(",")) }
             } else {
                 runCatching { host.deleteAppWidgetId(id) }
             }
@@ -684,7 +685,7 @@ private fun AppWidgetsCard() {
         onDispose { runCatching { host.stopListening() } }
     }
     fun persistIds(ids: List<Int>) {
-        prefs.edit().putString("ids", ids.joinToString(",")).apply()
+        prefs.edit { putString("ids", ids.joinToString(",")) }
     }
     fun addProvider(provider: AppWidgetProviderInfo) {
         bindFailed = false

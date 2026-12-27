@@ -1,10 +1,11 @@
-package com.gathin.phonehome.util
+﻿package com.gathin.phonehome.util
 
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.net.toUri
 
 object PackageUtils {
     fun launchIntent(packageName: String, activityName: String): Intent =
@@ -33,7 +34,7 @@ object PackageUtils {
 
     fun openWebSearch(context: Context, query: String): Boolean {
         val url = "https://www.google.com/search?q=" + Uri.encode(query)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { context.startActivity(intent); true }.getOrDefault(false)
     }

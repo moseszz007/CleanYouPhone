@@ -1,4 +1,4 @@
-package com.gathin.phonehome.ui
+﻿package com.gathin.phonehome.ui
 
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -51,7 +51,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -129,6 +131,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    val composeDensity = LocalDensity.current
+    val windowInfo = LocalWindowInfo.current
+    val lockNeedAccessibilityText = stringResource(R.string.lock_need_accessibility)
+    val widgetBindFailedText = stringResource(R.string.dashboard_widgets_bind_failed)
+    val notificationsExpandFailedText = stringResource(R.string.home_notifications_expand_failed_hint)
+    val undoActionText = stringResource(R.string.undo_action)
+    val pinErrorWrongText = stringResource(R.string.pin_error_wrong)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dashSign = if (rtl) -1f else 1f
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -143,7 +152,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         {
             val locked = Build.VERSION.SDK_INT >= 28 && LockAccessibilityService.lockScreen()
             if (!locked) {
-                Toast.makeText(context, context.getString(R.string.lock_need_accessibility), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, lockNeedAccessibilityText, Toast.LENGTH_SHORT).show()
             }
         }
     } else {
@@ -199,7 +208,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             runCatching { appWidgetHost.deleteAppWidgetId(meta.id) }
             pendingWidget = null
             pendingWidgetConfigure = null
-            Toast.makeText(context, context.getString(R.string.dashboard_widgets_bind_failed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, widgetBindFailedText, Toast.LENGTH_SHORT).show()
         }
     }
     val bindWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -218,7 +227,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     fun addWidgetProvider(provider: AppWidgetProviderInfo) {
         val id = runCatching { appWidgetHost.allocateAppWidgetId() }.getOrNull() ?: return
         val cols = columns.coerceAtLeast(1)
-        val widthDp = configuration.screenWidthDp.toFloat()
+        val widthDp = with(composeDensity) { windowInfo.containerSize.width.toDp().value }
         val cellW = ((widthDp - 40f - 8f * (cols - 1)) / cols).coerceAtLeast(40f)
         val cellH = if (settings.hideLabels) 78f else 98f
         val density = configuration.densityDpi / 160f
@@ -247,7 +256,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 runCatching { appWidgetHost.deleteAppWidgetId(id) }
                 pendingWidget = null
                 pendingWidgetConfigure = null
-                Toast.makeText(context, context.getString(R.string.dashboard_widgets_bind_failed), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, widgetBindFailedText, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -343,7 +352,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             GestureActions.SEARCH -> viewModel.openSearch()
             GestureActions.NOTIFICATIONS -> {
                 if (!StatusBarUtils.expandNotifications(context)) {
-                    Toast.makeText(context, context.getString(R.string.home_notifications_expand_failed_hint), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, notificationsExpandFailedText, Toast.LENGTH_LONG).show()
                 }
             }
             else -> Unit
@@ -400,7 +409,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         snackbarHostState.currentSnackbarData?.dismiss()
         val result = snackbarHostState.showSnackbar(
             message = action.label,
-            actionLabel = context.getString(R.string.undo_action),
+            actionLabel = undoActionText,
             duration = SnackbarDuration.Short
         )
         if (result == SnackbarResult.ActionPerformed) {
@@ -888,7 +897,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     unlockError = null
                     if (shortcut != null) viewModel.launchShortcut(app, shortcut) else viewModel.launch(app)
                 } else {
-                    unlockError = context.getString(R.string.pin_error_wrong)
+                    unlockError = pinErrorWrongText
                 }
             }
         )

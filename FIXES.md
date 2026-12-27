@@ -465,9 +465,22 @@
 - Код приложения в этой порции не менялся (только `MacrobenchmarkTest.kt`); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 76 тестов, lint 0/0; `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.24` (versionCode 80).
 
+## Доработка 49 (27.12.2026) — обновление тулчейна и зависимостей
+- **Тулчейн:** Gradle 8.7 → **8.14.9**, AGP 8.5.2 → **8.13.2**, Kotlin 2.0.21 → **2.2.21** (плагин Compose 2.2.21); `kotlinOptions { jvmTarget }` заменён на `kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }` в `app` и `:baselineprofile`; убран `android.suppressUnsupportedCompileSdk=36` (AGP 8.13 официально поддерживает compileSdk 36).
+- **Зависимости:** Compose BOM 2024.12.01 → **2025.12.01** (Compose 1.10.x/1.12? — последний BOM, совместимый с compileSdk 36 / AGP 8.13), `core-ktx` 1.13.1 → **1.17.0**, `activity-compose` 1.9.2 → **1.11.0**, `lifecycle-*` 2.8.4 → **2.9.4**, `kotlinx-coroutines-android` 1.9.0 → **1.11.0**, `datastore-preferences` 1.1.1 → **1.2.1**, тестовые `androidx.test.ext:junit` 1.2.1 → **1.3.0**, `androidx.test:runner` 1.6.2 → **1.7.0**. Более новые версии (core-ktx 1.18–1.20, Compose BOM 2026.x, lifecycle 2.10/2.11) уже требуют compileSdk 37 и AGP 9.1+, поэтому не берутся; `GradleDependency` в lint остаётся отключённым.
+- **Чистка новых правил lint (0 errors / 0 warnings на AGP 8.13 / Compose lint):**
+  - `LocalContextGetResourceValueCall` / `LocalContextConfigurationRead` (ошибки): строки для Toast/снэкбара подняты в `stringResource` (`LauncherRoot`, `SeniorHomeScreen`); расчёт `cellW`/density диалога размера виджета вынесен в `widgetDialogMetrics(context)` + `remember`; превью виджета — в `widgetPreviewBitmap(context, provider)`; ширина экрана в `LauncherRoot` — через `LocalWindowInfo.current.containerSize` и `LocalDensity` (заодно снято `ConfigurationScreenWidthHeight`).
+  - `UseKtx` (10 предупреждений): `String.toUri()` (`AppDrawer`, `PackageUtils`, `SeniorHomeScreen`), `prefs.edit { ... }` (`DashboardScreen`, `WeatherCache`), `createBitmap`/`Bitmap.scale` (`AppRepository`, `WallpaperStore`).
+  - `OldTargetApi`: точечный игнор в `app/lint.xml` — compileSdk 36 максимум для AGP 8.13.2, API 37 требует AGP 9.1+.
+  - `local.properties` (локальный, не в git) приведён к экранированному виду `sdk.dir=C\:/Users/user/AppData/Local/Android/Sdk`.
+- **Совместимость `:baselineprofile`:** плагин `androidx.baselineprofile` фактически **1.3.0** (в ранних записях ошибочно указывался 1.3.4; библиотека `benchmark-macro-junit4` — 1.3.4), правило выбора вариантов `nonMinified*`/`benchmark*` сохранено; `:app:generateReleaseBaselineProfile --dry-run` строится, `:baselineprofile:assembleBenchmarkRelease`/`assembleNonMinifiedRelease` собираются, release APK по-прежнему содержит `assets/dexopt/baseline.prof` + `.profm`.
+- **Проверено:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL, 76 юнит-тестов / 0 падений, lint 0 errors / 0 warnings; `connectedDebugAndroidTest` — 3/3; release 1.2.25 установлен на Realme `65b23150`: онбординг, главный экран, шторка, свайпы — без `FATAL`.
+- Примечание по окружению: на C: закончилось место (0 ГБ) из-за старых кэшей Gradle — удалены `~/.gradle/caches/{8.7,8.9,9.3.1,9.7.0}` и старые дистрибутивы (`gradle-8.7/8.9/9.7.0-bin`), освобождено ~7,4 ГБ.
+- Версия `1.2.25` (versionCode 81).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, fontScale 1.3–2.0 (уже проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
-- Обновление зависимостей (GradleDependency отключён в lint) и возможный переезд на более новый AGP/Gradle.
+- Переезд на AGP 9.x / compileSdk 37 / targetSdk 37 и новейшие зависимости (core-ktx 1.20, Compose BOM 2026.x, lifecycle 2.11) — отдельным крупным проходом (AGP 9 меняет DSL/встроенный Kotlin), либо возврат к обновлению, когда понадобится требование Play.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().

@@ -1,4 +1,4 @@
-package com.gathin.phonehome.data.wallpaper
+﻿package com.gathin.phonehome.data.wallpaper
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -9,6 +9,8 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -136,7 +138,7 @@ class WallpaperStore(context: Context) {
                 val targetHeight = (decoded.height * targetWidth.toFloat() / decoded.width)
                     .toInt()
                     .coerceIn(1, 1200)
-                val scaled = Bitmap.createScaledBitmap(decoded, targetWidth, targetHeight, true)
+                val scaled = decoded.scale(targetWidth, targetHeight)
                 if (scaled !== decoded) decoded.recycle()
                 val blurredBitmap = blur(scaled, blurRadius)
                 scaled.recycle()
@@ -165,7 +167,7 @@ class WallpaperStore(context: Context) {
         return try {
             val source = bitmap.asAndroidBitmap()
             val size = 32
-            val scaled = Bitmap.createScaledBitmap(source, size, size, true)
+            val scaled = source.scale(size, size)
             val pixels = IntArray(size * size)
             scaled.getPixels(pixels, 0, size, 0, 0, size, size)
             if (scaled !== source) scaled.recycle()
@@ -206,7 +208,7 @@ class WallpaperStore(context: Context) {
             current = boxBlurHorizontal(current, width, height, radius)
             current = boxBlurVertical(current, width, height, radius)
         }
-        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val result = createBitmap(width, height)
         result.setPixels(current, 0, width, 0, 0, width, height)
         return result
     }
