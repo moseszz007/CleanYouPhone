@@ -401,6 +401,15 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (62 юнит-теста, 0 failures, lint 0 errors, 28 warnings), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.18` (versionCode 74).
 
+## Доработка 43 (27.12.2026) — ручки ресайза виджетов на сетке (drag-уголок, лимиты провайдера)
+- **Ручка на сетке:** в режиме редактирования (`Редактировать экран`) у виджетов, которые провайдер разрешает менять по размеру (`AppWidgetProviderInfo.resizeMode != 0`), рисуются рамка и круглая ручка ⤢ в правом нижнем углу. Перетаскивание ручки меняет `colSpan`/`rowSpan` с привязкой к ячейкам (порог — половина шага), хаптик на каждом изменении шага, поверх сетки — превью-рамка целевой зоны; на отпускании размер сохраняется через `LauncherViewModel.updateHomeWidgetSize`, локальный `order` обновляется сразу — размер применяется в том же сеансе редактирования. Перетаскивание за тело виджета по-прежнему перемещает его; новых параметров у `HomeGrid` нет (осталось 35, колбэк в `HomeWidgetActions.onResize`, в `GridPageLayer` — `reorderMode`/`widgetResizable`).
+- **Лимиты провайдера:** новый `data/model/WidgetResize.kt` (`WidgetSpan`, `WidgetResizeLimits`, `WidgetResize.limits(...)`, `WidgetResize.snap(...)`): минимум из `minResizeWidth/Height` (если 0 — из `minWidth/Height`), максимум из `maxResizeWidth/Height` (API 31+, 0 = до края сетки), учёт `resizeMode` (RESIZE_HORIZONTAL/VERTICAL: заблокированная ось фиксируется на текущем спане), кламп к числу колонок/рядов; нажатие без движения сохраняет исходный спан (no-op).
+- Строка `widget_resize_handle` (ru/en). Меню долгого нажатия (`HomeWidgetActionsDialog`) не менялось — фильтрует варианты по `maxResize`, как и раньше.
+- Тесты: `WidgetResizeTest` (10 проверок: limits без ограничений, minResize/maxResize, fallback на minWidth, min>max, нулевой драг, рост/уменьшение по шагу, округление, клампы к лимитам, заблокированная ось, прыжок к min); всего 72 юнит-теста.
+- **Проверено на устройстве (Realme RMX3474, debug):** «Заметки» (NoteWidgetProvider, `resizeMode=3`, minResize 110×110 dp) 2×2 → в режиме редактирования видна рамка и ручка ⤢ поверх AppWidget; драг ручки вниз-вправо → превью 4×3, после отпускания `colSpan=4,rowSpan=3` в DataStore; драг вверх-влево с запасом → 2×2 (ниже минимума провайдера не уменьшается); драг на одну ячейку → 3×2 (скриншот превью в процессе); перетаскивание за тело виджета двигает его, размер не меняется; после «Готово», `force-stop` и перезапуска виджет 3×2 отрисован `[60,526][774,1090]`; у «Дата и погода» (RealmeWeather, `resizeMode=0`) ручки нет; `FATAL` в логкате нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (72 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.19` (versionCode 75).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

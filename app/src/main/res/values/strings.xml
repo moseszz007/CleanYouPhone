@@ -82,6 +82,7 @@
     <string name="widget_menu_delete">Удалить виджет</string>
     <string name="widget_menu_configure">Настроить виджет</string>
     <string name="widget_picker_search">Поиск виджетов</string>
+    <string name="widget_resize_handle">Изменить размер виджета</string>
     <string name="settings_search_wifi">Wi-Fi</string>
     <string name="settings_search_bluetooth">Bluetooth</string>
     <string name="settings_search_battery">Батарея</string>

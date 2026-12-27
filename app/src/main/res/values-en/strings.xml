@@ -82,6 +82,7 @@
     <string name="widget_menu_delete">Remove widget</string>
     <string name="widget_menu_configure">Configure widget</string>
     <string name="widget_picker_search">Search widgets</string>
+    <string name="widget_resize_handle">Resize widget</string>
     <string name="settings_search_wifi">Wi-Fi</string>
     <string name="settings_search_bluetooth">Bluetooth</string>
     <string name="settings_search_battery">Battery</string>

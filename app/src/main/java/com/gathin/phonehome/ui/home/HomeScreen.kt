@@ -401,7 +401,8 @@ fun HomeScreen(
                                 appWidgetHost = appWidgetHost,
                                 widgetActions = HomeWidgetActions(
                                     onDelete = onDeleteWidget,
-                                    onLongPress = { widget, _ -> widgetMenu = widget }
+                                    onLongPress = { widget, _ -> widgetMenu = widget },
+                                    onResize = { widget, cols, rows -> onWidgetResize(widget, cols, rows) }
                                 ),
                                 onDockHover = { over -> dockHighlight = over },
                                 onDropToDock = onMoveToDock,
@@ -497,7 +498,8 @@ fun HomeScreen(
                                 appWidgetHost = appWidgetHost,
                                 widgetActions = HomeWidgetActions(
                                     onDelete = onDeleteWidget,
-                                    onLongPress = { widget, _ -> widgetMenu = widget }
+                                    onLongPress = { widget, _ -> widgetMenu = widget },
+                                    onResize = { widget, cols, rows -> onWidgetResize(widget, cols, rows) }
                                 ),
                             onDockHover = { over -> dockHighlight = over },
                             onDropToDock = onMoveToDock,

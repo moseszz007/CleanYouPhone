@@ -2,6 +2,8 @@ package com.gathin.phonehome.ui.components
 
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.os.Build
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -28,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -90,6 +93,8 @@ import com.gathin.phonehome.data.model.GridPlacement
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeItem
 import com.gathin.phonehome.data.model.HomeParallax
+import com.gathin.phonehome.data.model.WidgetResize
+import com.gathin.phonehome.data.model.WidgetSpan
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -200,10 +205,21 @@ fun HomeGrid(
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val rtlNow = rememberUpdatedState(rtl)
+    val currentColumns = rememberUpdatedState(columns)
+    val currentRows = rememberUpdatedState(rows)
+    val gridContext = LocalContext.current
+    val widgetManager = remember { AppWidgetManager.getInstance(gridContext) }
+    var resizePreview by remember { mutableStateOf<WidgetResizePreview?>(null) }
     val spacingPx = with(density) { 8.dp.toPx() }
     val overlaySize = with(density) { 80.dp.toPx() }
     val edgeZonePx = with(density) { 24.dp.toPx() }
     val swipeThresholdPx = with(density) { 20.dp.toPx() }
+    val resizeHandleHitPx = with(density) { 44.dp.toPx() }
+
+    fun widgetResizable(widget: HomeAppWidget): Boolean {
+        val info = runCatching { widgetManager.getAppWidgetInfo(widget.id) }.getOrNull() ?: return false
+        return info.resizeMode != 0
+    }
 
     fun reportParallax(dragPx: Float, pageIndex: Int = currentPage.value) {
         parallax.position = HomeParallax.fraction(
@@ -504,6 +520,97 @@ fun HomeGrid(
         }
     }
 
+    suspend fun AwaitPointerEventScope.runResize(
+        pointerId: PointerId,
+        item: HomeItem.AppWidget,
+        slotRect: Rect
+    ) {
+        val widget = item.widget
+        val densityScale = density.density.coerceAtLeast(0.1f)
+        val startCols = widget.colSpan.coerceIn(1, 4)
+        val startRows = widget.rowSpan.coerceIn(1, 4)
+        val cellWpx = ((slotRect.width - spacingPx * (startCols - 1)) / startCols).coerceAtLeast(1f)
+        val rowHpx = ((slotRect.height - spacingPx * (startRows - 1)) / startRows).coerceAtLeast(1f)
+        val info = runCatching { widgetManager.getAppWidgetInfo(widget.id) }.getOrNull()
+        val maxResizeW = if (Build.VERSION.SDK_INT >= 31) info?.maxResizeWidth ?: 0 else 0
+        val maxResizeH = if (Build.VERSION.SDK_INT >= 31) info?.maxResizeHeight ?: 0 else 0
+        val baseLimits = WidgetResize.limits(
+            cellWidthDp = cellWpx / densityScale,
+            cellHeightDp = rowHpx / densityScale,
+            columns = currentColumns.value,
+            rows = currentRows.value,
+            minWidthDp = (info?.minWidth ?: 0) / densityScale,
+            minHeightDp = (info?.minHeight ?: 0) / densityScale,
+            minResizeWidthDp = (info?.minResizeWidth ?: 0) / densityScale,
+            minResizeHeightDp = (info?.minResizeHeight ?: 0) / densityScale,
+            maxResizeWidthDp = maxResizeW / densityScale,
+            maxResizeHeightDp = maxResizeH / densityScale
+        )
+        val resizeMode = info?.resizeMode ?: (AppWidgetProviderInfo.RESIZE_HORIZONTAL or AppWidgetProviderInfo.RESIZE_VERTICAL)
+        val limits = baseLimits.copy(
+            minCols = if (resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0) baseLimits.minCols else startCols,
+            maxCols = if (resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0) baseLimits.maxCols else startCols,
+            minRows = if (resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0) baseLimits.minRows else startRows,
+            maxRows = if (resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0) baseLimits.maxRows else startRows
+        )
+        val previewLeft = slotRect.left - containerOrigin.x
+        val previewTop = slotRect.top - containerOrigin.y
+        var dragX = 0f
+        var dragY = 0f
+        var span = WidgetSpan(startCols, startRows)
+        itemGestureActive = true
+        pressedKey = null
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        resizePreview = WidgetResizePreview(item.key, previewLeft, previewTop, slotRect.width, slotRect.height)
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                if (!change.pressed) {
+                    change.consume()
+                    break
+                }
+                dragX += change.position.x - change.previousPosition.x
+                dragY += change.position.y - change.previousPosition.y
+                change.consume()
+                val next = WidgetResize.snap(
+                    startCols = startCols,
+                    startRows = startRows,
+                    startWidthPx = slotRect.width,
+                    startHeightPx = slotRect.height,
+                    dragX = dragX,
+                    dragY = dragY,
+                    cellWidthPx = cellWpx,
+                    cellHeightPx = rowHpx,
+                    gapPx = spacingPx,
+                    limits = limits
+                )
+                if (next != span) {
+                    span = next
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    resizePreview = WidgetResizePreview(
+                        key = item.key,
+                        leftPx = previewLeft,
+                        topPx = previewTop,
+                        widthPx = span.cols * cellWpx + (span.cols - 1) * spacingPx,
+                        heightPx = span.rows * rowHpx + (span.rows - 1) * spacingPx
+                    )
+                }
+            }
+        } finally {
+            resizePreview = null
+            itemGestureActive = false
+            pressedKey = null
+        }
+        if (span.cols != startCols || span.rows != startRows) {
+            val resized = HomeItem.AppWidget(widget.copy(colSpan = span.cols, rowSpan = span.rows))
+            order = order.map { entry ->
+                if (entry is HomeItem.AppWidget && entry.widget.id == widget.id) resized else entry
+            }
+            widgetActionsNow.value.onResize(widget, span.cols, span.rows)
+        }
+    }
+
     Box(
         modifier = modifier
             .onGloballyPositioned {
@@ -530,6 +637,19 @@ fun HomeGrid(
                     val slop = viewConfiguration.touchSlop
                     if (reorderMode) {
                         if (startItem == null) return@awaitEachGesture
+                        if (startEntry is HomeItem.AppWidget) {
+                            val slotRect = startGlobal?.let { slotBounds[it] }
+                            val handleHit = slotRect != null && Rect(
+                                slotRect.right - resizeHandleHitPx,
+                                slotRect.bottom - resizeHandleHitPx,
+                                slotRect.right,
+                                slotRect.bottom
+                            ).contains(downRoot)
+                            if (handleHit && widgetResizable(startEntry.widget)) {
+                                runResize(pointerId, startEntry, slotRect!!)
+                                return@awaitEachGesture
+                            }
+                        }
                         val startLocal = down.position
                         var total = Offset.Zero
                         while (true) {
@@ -831,6 +951,8 @@ fun HomeGrid(
                                 { null }
                             },
                             appWidgetHost = if (isCurrent) appWidgetHost else null,
+                            reorderMode = reorderMode && isCurrent,
+                            widgetResizable = { w -> widgetResizable(w) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .graphicsLayer {
@@ -895,13 +1017,39 @@ fun HomeGrid(
                 )
             }
         }
+        resizePreview?.let { preview ->
+            val previewShape = RoundedCornerShape(22.dp)
+            val outline = MaterialTheme.colorScheme.primary
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(preview.leftPx.roundToInt(), preview.topPx.roundToInt())
+                    }
+                    .size(
+                        with(density) { preview.widthPx.toDp() },
+                        with(density) { preview.heightPx.toDp() }
+                    )
+                    .zIndex(1f)
+                    .background(outline.copy(alpha = 0.14f), previewShape)
+                    .border(2.dp, outline, previewShape)
+            )
+        }
     }
 }
 
 @Immutable
 class HomeWidgetActions(
     val onDelete: (HomeAppWidget) -> Unit = {},
-    val onLongPress: (HomeAppWidget, Rect?) -> Unit = { _, _ -> }
+    val onLongPress: (HomeAppWidget, Rect?) -> Unit = { _, _ -> },
+    val onResize: (HomeAppWidget, Int, Int) -> Unit = { _, _, _ -> }
+)
+
+private data class WidgetResizePreview(
+    val key: String,
+    val leftPx: Float,
+    val topPx: Float,
+    val widthPx: Float,
+    val heightPx: Float
 )
 
 private data class PageLayerData(
@@ -935,6 +1083,8 @@ private fun GridPageLayer(
     onLongPress: (AppInfo, Rect?) -> Unit,
     onOpenFolder: (FolderData) -> Unit,
     slotFor: (String) -> Rect?,
+    reorderMode: Boolean = false,
+    widgetResizable: (HomeAppWidget) -> Boolean = { false },
     appWidgetHost: AppWidgetHost? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1030,6 +1180,39 @@ private fun GridPageLayer(
                                 appWidgetHost = appWidgetHost,
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            if (
+                                entry is HomeItem.AppWidget &&
+                                reorderMode &&
+                                widgetResizable(entry.widget)
+                            ) {
+                                val resizeHandleDescription = stringResource(R.string.widget_resize_handle)
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .border(
+                                            width = 1.5.dp,
+                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                            shape = RoundedCornerShape(22.dp)
+                                        )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(6.dp)
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .semantics { contentDescription = resizeHandleDescription },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.OpenInFull,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
