@@ -478,9 +478,18 @@
 - Примечание по окружению: на C: закончилось место (0 ГБ) из-за старых кэшей Gradle — удалены `~/.gradle/caches/{8.7,8.9,9.3.1,9.7.0}` и старые дистрибутивы (`gradle-8.7/8.9/9.7.0-bin`), освобождено ~7,4 ГБ.
 - Версия `1.2.25` (versionCode 81).
 
+## Доработка 50 (27.12.2026) — переезд на AGP 9, compileSdk 37.2 и новейшие зависимости
+- **Тулчейн:** Gradle 8.14.9 → **9.9.4**, AGP 8.13.2 → **9.5.3**, встроенный Kotlin (built-in Kotlin, плагин `org.jetbrains.kotlin.android` удалён из `:app` и `:baselineprofile`; версия KGP 2.5.0 подтягивается через `org.jetbrains.kotlin.plugin.compose` 2.5.0). Новый DSL AGP 9 (`android.newDsl=true`) и встроенный Kotlin приняты без opt-out-флагов.
+- **SDK:** установлены `platforms;android-37.0`, `platforms;android-37.2`, `build-tools;37.0.0` (sdkmanager). `compileSdk = 37` + `compileSdkMinor = 2` (Compose 1.13.1 требует компиляции против API 37.1+, выбран 37.2), `targetSdk = 37`.
+- **Зависимости:** Compose BOM 2025.12.01 → **2026.12.00** (Compose UI 1.13.1), `core-ktx` 1.17.0 → **1.20.0**, `activity-compose` 1.11.0 → **1.13.1**, `lifecycle-*` 2.9.4 → **2.11.1**, `datastore-preferences` 1.2.1 → **1.3.0**, `coroutines` 1.11.0 (без изменений), тестовые `test.ext:junit` 1.3.0 / `test:runner` 1.7.0. В `:baselineprofile`: плагин `androidx.baselineprofile` 1.3.0 → **1.5.0**, `benchmark-macro-junit4` 1.3.4 → **1.5.0**, `espresso-core` 3.7.0, `uiautomator` 2.4.1, `test.ext:junit` 1.3.0. `GradleDependency` в lint по-прежнему отключён.
+- **Правки под новые правила lint/языка:** `ClockWidget` — `Locale.getDefault()` заменён на `LocalLocale.current.platformLocale` (новое правило Compose `NonObservableLocale`); `LauncherViewModel.onCleared()` — убран лишний `super.onCleared()` (`EmptySuperCall`); из `app/lint.xml` убран игнор `OldTargetApi` (targetSdk 37 теперь актуальный, предупреждения нет). Остались только предупреждения компилятора Kotlin 2.5 (deprecated `Locale(String)`, `runCatching` без использования результата и т.п.) — не влияют на сборку/lint.
+- **Совместимость `:baselineprofile`:** правила вариантов `nonMinified*`/`benchmark*` сохранены; `:baselineprofile:assembleBenchmarkRelease`/`assembleNonMinifiedRelease` собираются, `app:generateReleaseBaselineProfile` в графе задач, release APK содержит `assets/dexopt/baseline.prof` + `.profm` (профиль перегенерируем после планшетной доработки на новом R8).
+- **Проверено:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL, 76 юнит-тестов / 0 падений, **lint 0 errors / 0 warnings**; `connectedDebugAndroidTest` — успешно на Realme RMX3474 (Android 14) и Tanix_W2 (Android 11); release 1.2.26 установлен, онбординг/главный экран/шторка — без `FATAL`.
+- Версия `1.2.26` (versionCode 82).
+
 ## Осталось / рекомендации (вне этого прохода)
-- Проверить на устройстве: шторка уведомлений по версиям Android, fontScale 1.3–2.0 (уже проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
-- Переезд на AGP 9.x / compileSdk 37 / targetSdk 37 и новейшие зависимости (core-ktx 1.20, Compose BOM 2026.x, lifecycle 2.11) — отдельным крупным проходом (AGP 9 меняет DSL/встроенный Kotlin), либо возврат к обновлению, когда понадобится требование Play.
+- Планшетная адаптация (landscape/portrait, sw600dp+, адаптивные колонки/панели/ширина настроек) — следующая доработка 51; после неё перегенерировать baseline profile на новом тулчейне.
+- Проверить на устройстве: шторка уведомлений по версиям Android (проверено на Android 11/14 косвенно инструментальными тестами), fontScale 1.3–2.0 (проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().

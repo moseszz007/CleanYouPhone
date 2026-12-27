@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,7 +61,7 @@ fun ClockWidget(
     }
     val context = LocalContext.current
     val is24 = android.text.format.DateFormat.is24HourFormat(context)
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val timeFormatter = remember(is24, locale) {
         DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm a", locale)
     }

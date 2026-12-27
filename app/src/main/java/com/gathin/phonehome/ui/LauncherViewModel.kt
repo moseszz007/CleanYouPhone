@@ -1224,7 +1224,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         appRepository.close()
-        super.onCleared()
     }
 
     private fun dockForSettings(s: LauncherSettings): List<String> =

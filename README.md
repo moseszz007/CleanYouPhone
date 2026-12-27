@@ -1,10 +1,10 @@
-# CleanYouPhone
+﻿# CleanYouPhone
 
 Лёгкий лаунчер для Android на **Kotlin + Jetpack Compose** (Material 3): свой главный экран, шторка приложений, виджеты, дашборд, погода, обои и расширенные настройки.
 
 - Package: `com.gathin.phonehome`
-- Минимальная версия: Android 8.0 (API 26), targetSdk 36
-- Текущая версия: `1.2.25` (versionCode 81)
+- Минимальная версия: Android 8.0 (API 26), targetSdk 37 (compileSdk 37.2)
+- Текущая версия: `1.2.26` (versionCode 82)
 
 ## Возможности
 
@@ -20,7 +20,7 @@
 
 ## Сборка
 
-Нужны JDK 17 и Android SDK (platform 36). Тулчейн: Gradle 8.14.9, AGP 8.13.2, Kotlin 2.2.21, Compose BOM 2025.12.01.
+Нужны JDK 17 и Android SDK (platform 37.2). Тулчейн: Gradle 9.9.4, AGP 9.5.3 (встроенный Kotlin 2.5.0), Compose BOM 2026.12.00.
 
 ```powershell
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
@@ -30,7 +30,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 
 Release-сборка подписывается ключом из конфигурации проекта (`assembleRelease`); APK публикуются в [Releases](https://github.com/moseszz007/CleanYouPhone/releases).
 
-Baseline profile (ускорение холодного старта и основных сценариев) лежит в `app/src/release/generated/baselineProfiles/` и кладётся в release APK через `androidx.profileinstaller`. Перегенерировать на подключённом устройстве: `.\gradlew.bat :app:generateReleaseBaselineProfile` (модуль `:baselineprofile`, `BaselineProfileGenerator`, плагин `androidx.baselineprofile` 1.3.0, библиотека `benchmark-macro-junit4` 1.3.4).
+Baseline profile (ускорение холодного старта и основных сценариев) лежит в `app/src/release/generated/baselineProfiles/` и кладётся в release APK через `androidx.profileinstaller`. Перегенерировать на подключённом устройстве: `.\gradlew.bat :app:generateReleaseBaselineProfile` (модуль `:baselineprofile`, `BaselineProfileGenerator`, плагин `androidx.baselineprofile` 1.5.0, библиотека `benchmark-macro-junit4` 1.5.0).
 
 ## Тесты
 
