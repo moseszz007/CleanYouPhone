@@ -387,6 +387,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.16` (versionCode 72).
 
+## Доработка 41 (27.12.2026) — исправление авто-цвета в шторке приложений
+- `AppTile` используется только в шторке приложений (поверх затемнённого фона/блюра), поэтому авто-цвет подписей по яркости обоев к нему не применяется — возвращён цвет темы `onBackground` (иначе на светлых обоях подписи в тёмной шторке становились тёмными). Авто-цвет остаётся на главном экране (`TileContent`) и в `FolderTile`; двухстрочные подписи в шторке сохранены.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (53 юнит-теста, 0 failures, lint 0 errors), `connectedDebugAndroidTest` — 3/3.
+- Версия `1.2.17` (versionCode 73).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
 - targetSdk/compileSdk 35+ (требование Play с 08.2025) — отдельным проходом с проверкой edge-to-edge.

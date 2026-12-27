@@ -114,7 +114,7 @@ fun AppTile(
                 maxLines = if (LocalTwoLineLabels.current) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = (11 * labelScale).sp),
-                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 5.dp)
             )
         }
