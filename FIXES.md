@@ -445,9 +445,18 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (76 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.22` (versionCode 78).
 
+## Доработка 47 (27.12.2026) — macrobenchmark-замеры старта и UI
+- **Тесты `MacrobenchmarkTest`** в `:baselineprofile` (`MacrobenchmarkRule`): `startupCold` — `StartupTimingMetric`, `StartupMode.COLD`, 5 итераций; `homeUiFrames` — `FrameTimingMetric`, `StartupMode.WARM`, 3 итерации (свайп на следующую страницу и назад, открытие/закрытие шторки приложений). В `baselineprofile/build.gradle.kts` включаются оба семейства вариантов плагина: `nonMinified*` (сбор профиля) и `benchmark*` (замеры). В манифест добавлен `<profileable android:shell="true" />` (`tools:targetApi="29"`), чтобы release/benchmark-сборки были доступны для замеров.
+- Команда запуска: `.\gradlew.bat :baselineprofile:connectedBenchmarkReleaseAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.gathin.phonehome.baselineprofile.MacrobenchmarkTest"` (на устройстве анимации на время прогона выставлены в 0, затем возвращены в 1; `stayon` включался и выключен). Результаты: `baselineprofile/build/outputs/connected_android_test_additional_output/benchmarkRelease/connected/<device>/*-benchmarkData.json`.
+- **Базовые цифры (Realme RMX3474, Android 14, release-like `benchmarkRelease`, с baseline profile):**
+  - `startupCold` `timeToInitialDisplayMs`: 544.4 / 478.8 / 483.3 / 472.6 / 475.3 → **median 478.8 ms** (min 472.6, max 544.4), 5 итераций;
+  - `homeUiFrames` (3 итерации, 340 кадров): `frameDurationCpuMs` median **4.24 ms**, P90 5.93 ms, P99 7.04 ms, max 7.44 ms (бюджет 120 Гц — 8.33 ms); `frameOverrunMs` median −1.9 ms, P90 0.56 ms, P99 1.18 ms, max 1.37 ms — пропущенных кадров на свайпах страниц и шторки нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (76 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3; release установлен на устройство, `FATAL` нет.
+- Версия `1.2.23` (versionCode 79).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
-- Macrobenchmark-замеры (StartupTimingMetric/FrameTimingMetric) — модуль готов, отдельные benchmark-тесты не добавлялись.
+- Обновление зависимостей (GradleDependency отключён в lint) и возможный переезд на более новый AGP/Gradle.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().

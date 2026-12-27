@@ -36,7 +36,8 @@ dependencies {
 
 androidComponents {
     beforeVariants(selector().all()) {
-        it.enable = it.buildType?.startsWith("nonMinified") == true
+        val type = it.buildType
+        it.enable = type?.startsWith("nonMinified") == true || type?.startsWith("benchmark") == true
     }
 }
 

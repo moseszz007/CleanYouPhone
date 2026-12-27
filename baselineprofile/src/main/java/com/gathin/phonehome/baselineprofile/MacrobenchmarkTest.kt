@@ -1,0 +1,71 @@
+package com.gathin.phonehome.baselineprofile
+
+import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.StartupMode
+import androidx.benchmark.macro.StartupTimingMetric
+import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Macrobenchmarks for CleanYouPhone: cold startup time and home/drawer frame timing.
+ * Run on a connected device with animations disabled:
+ *   .\gradlew.bat :baselineprofile:connectedBenchmarkReleaseAndroidTest `
+ *     "-Pandroid.testInstrumentationRunnerArguments.class=com.gathin.phonehome.baselineprofile.MacrobenchmarkTest"
+ */
+@RunWith(AndroidJUnit4::class)
+class MacrobenchmarkTest {
+    @get:Rule
+    val rule = MacrobenchmarkRule()
+
+    @Test
+    fun startupCold() {
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(StartupTimingMetric()),
+            compilationMode = CompilationMode.DEFAULT,
+            startupMode = StartupMode.COLD,
+            iterations = 5,
+            setupBlock = { pressHome() }
+        ) {
+            startActivityAndWait()
+        }
+    }
+
+    @Test
+    fun homeUiFrames() {
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.DEFAULT,
+            startupMode = StartupMode.WARM,
+            iterations = 3,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
+                Thread.sleep(800)
+            }
+        ) {
+            val w = device.displayWidth
+            val h = device.displayHeight
+            // Swipe to the next page and back.
+            device.swipe(w * 3 / 4, h / 2, w / 4, h / 2, 20)
+            device.swipe(w / 4, h / 2, w * 3 / 4, h / 2, 20)
+            // Open the app drawer, then close it.
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20)
+            Thread.sleep(400)
+            device.pressBack()
+            Thread.sleep(300)
+        }
+    }
+
+    private companion object {
+        const val PACKAGE = "com.gathin.phonehome"
+    }
+}
