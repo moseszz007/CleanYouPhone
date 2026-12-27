@@ -4,7 +4,7 @@
 
 - Package: `com.gathin.phonehome`
 - Минимальная версия: Android 8.0 (API 26), targetSdk 36
-- Текущая версия: `1.2.20` (versionCode 76)
+- Текущая версия: `1.2.21` (versionCode 77)
 
 ## Возможности
 
@@ -29,6 +29,8 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 ```
 
 Release-сборка подписывается ключом из конфигурации проекта (`assembleRelease`); APK публикуются в [Releases](https://github.com/moseszz007/CleanYouPhone/releases).
+
+Baseline profile (ускорение холодного старта и основных сценариев) лежит в `app/src/release/generated/baselineProfiles/` и кладётся в release APK через `androidx.profileinstaller`. Перегенерировать на подключённом устройстве: `.\gradlew.bat :app:generateReleaseBaselineProfile` (модуль `:baselineprofile`, `BaselineProfileGenerator`).
 
 ## Тесты
 

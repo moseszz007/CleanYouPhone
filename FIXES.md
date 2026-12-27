@@ -424,9 +424,15 @@
 - **Проверено:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL, 72 юнит-теста 0 failures, **lint 0 errors / 0 warnings**; release установлен на Realme `65b23150` (Android 14), онбординг, главный экран, шторка, свайпы страниц, дашборд — без `FATAL`; `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.20` (versionCode 76).
 
+## Доработка 45 (27.12.2026) — инфра: baseline profile и macrobenchmark-модуль
+- **Модуль `:baselineprofile`** (`com.android.test`, `targetProjectPath = ":app"`, self-instrumenting, `benchmark-macro-junit4:1.3.4`, `uiautomator:2.3.0`, `espresso-core:3.6.1`): `BaselineProfileGenerator` на `BaselineProfileRule` — cold start (startup profile) → свайп на следующую страницу и назад → открытие/закрытие дашборда свайпом от левого края → открытие/закрытие шторки → открытие/закрытие настроек из шторки. Селектор включает только `nonMinified*`-варианты (их создаёт плагин `androidx.baselineprofile:1.3.4`; `benchmark*` предназначен для macrobenchmark-замеров).
+- **Генерация:** `.\gradlew.bat :app:generateReleaseBaselineProfile` (подключено устройство Realme `65b23150`, анимации на время прогона выставлены в 0, затем возвращены в 1). Сгенерированы `app/src/release/generated/baselineProfiles/baseline-prof.txt` и `startup-prof.txt` (19339 правил, 1615 строк `com/gathin/phonehome`), оба кладутся в release APK как `assets/dexopt/baseline.prof` + `baseline.profm`. В `app`: плагин `androidx.baselineprofile`, `androidx.profileinstaller:profileinstaller:1.4.1`, зависимость `baselineProfile(project(":baselineprofile"))`.
+- **Проверено:** `assembleRelease` — BUILD SUCCESSFUL, в APK есть `assets/dexopt/baseline.prof`/`baseline.profm`; `assembleDebug testDebugUnitTest lintDebug` — 72 теста, lint 0 errors / 0 warnings; `connectedDebugAndroidTest` 3/3; release 1.2.21 установлен на устройство, онбординг/главный экран/шторка без `FATAL`.
+- Версия `1.2.21` (versionCode 77).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android, RTL-раскладка, fontScale 1.3–2.0, поведение WhileSubscribed после выключения экрана.
-- Baseline profiles / macrobenchmark (холодный старт, свайпы) — следующий проход инфраструктуры.
+- Macrobenchmark-замеры (StartupTimingMetric/FrameTimingMetric) — модуль готов, отдельные benchmark-тесты не добавлялись.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().
