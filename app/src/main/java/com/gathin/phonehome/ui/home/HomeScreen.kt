@@ -28,10 +28,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +58,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -159,6 +162,13 @@ fun HomeScreen(
         animationSpec = tween(180),
         label = "homeWidgetAlpha"
     )
+    // Portrait: the widget block collapses on other pages so their grid uses the whole height.
+    val widgetCollapse by animateFloatAsState(
+        targetValue = if (widgetVisible) 1f else 0f,
+        animationSpec = tween(180),
+        label = "homeWidgetCollapse"
+    )
+    var widgetNaturalHeightPx by remember { mutableFloatStateOf(0f) }
     val allAppsModeNow by rememberUpdatedState(allAppsMode)
     val openFolder = openFolderId?.let { id ->
         homeItems.filterIsInstance<HomeItem.Folder>().firstOrNull { it.folder.id == id }?.folder
@@ -426,33 +436,49 @@ fun HomeScreen(
     } else {
         Column(modifier = base) {
             Spacer(Modifier.height(20.dp))
+            val portraitDensity = LocalDensity.current
+            val widgetBlockPx = widgetNaturalHeightPx + with(portraitDensity) { 12.dp.toPx() }
             Box(
                 modifier = Modifier
                     .then(if (wideWindow) Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally) else Modifier)
                     .fillMaxWidth()
-                    .onGloballyPositioned {
-                        val r = it.boundsInRoot()
-                        clockOrigin = r.topLeft
-                        widgetWidthPx = r.width
-                    }
-                    .graphicsLayer {
-                        alpha = widgetAlpha
-                        translationY = -(1f - widgetAlpha) * 30.dp.toPx()
-                    }
-                    .then(if (widgetVisible) clockMenuModifier else Modifier)
-                    .then(swipeModifier)
-                    .then(widgetPageModifier)
+                    .height(with(portraitDensity) { (widgetBlockPx * widgetCollapse).toDp() })
+                    .clipToBounds()
             ) {
-                BuiltInWidgetsColumn(
-                    widgets = homeWidgets,
-                    weather = weather,
-                    glass = glass,
-                    accent = accent,
-                    modifier = Modifier.fillMaxWidth(),
-                    active = widgetVisible
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight(Alignment.Top, unbounded = true)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { widgetNaturalHeightPx = it.height.toFloat() }
+                            .onGloballyPositioned {
+                                val r = it.boundsInRoot()
+                                clockOrigin = r.topLeft
+                                widgetWidthPx = r.width
+                            }
+                            .graphicsLayer {
+                                alpha = widgetAlpha
+                                translationY = -(1f - widgetAlpha) * 30.dp.toPx()
+                            }
+                            .then(if (widgetVisible) clockMenuModifier else Modifier)
+                            .then(swipeModifier)
+                            .then(widgetPageModifier)
+                    ) {
+                        BuiltInWidgetsColumn(
+                            widgets = homeWidgets,
+                            weather = weather,
+                            glass = glass,
+                            accent = accent,
+                            modifier = Modifier.fillMaxWidth(),
+                            active = widgetVisible
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
             }
-            Spacer(Modifier.height(12.dp))
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
@@ -463,9 +489,16 @@ fun HomeScreen(
                     LocalTwoLineLabels.current -> 110.dp
                     else -> 98.dp
                 }
-                val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
-                val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
-                val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
+                // The grid area grows when the widget block collapses on other pages, so derive
+                // both row counts from the stable full height (grid + widget block):
+                // the first page keeps the widget above the grid, later pages use the whole height.
+                val widgetBlockDp = with(portraitDensity) { widgetBlockPx.toDp() }
+                val fullContentHeight = (maxHeight + widgetBlockDp * widgetCollapse).coerceAtLeast(1.dp)
+                val fullRows = ((fullContentHeight - 18.dp).coerceAtLeast(1.dp) / rowStep).toInt().coerceAtLeast(1)
+                val firstPageHeight = (fullContentHeight - widgetBlockDp - 18.dp).coerceAtLeast(1.dp)
+                val fitRows = (firstPageHeight / rowStep).toInt().coerceAtLeast(1)
+                val safeFullRows = fullRows.coerceAtLeast(fitRows)
+                val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows, safeFullRows).size.coerceAtLeast(1)
                 val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
                 LaunchedEffect(pageCount, neededPages) {
                     gridPageCount = pageCount
@@ -479,6 +512,7 @@ fun HomeScreen(
                             allApps = allApps,
                             columns = columns,
                             rows = fitRows,
+                            fullRows = safeFullRows,
                             page = page,
                             pageCount = pageCount,
                             showLabels = showLabels,

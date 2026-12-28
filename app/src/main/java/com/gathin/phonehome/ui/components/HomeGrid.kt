@@ -112,6 +112,7 @@ fun HomeGrid(
     columns: Int,
     modifier: Modifier = Modifier,
     rows: Int = 2,
+    fullRows: Int = rows,
     page: Int = 0,
     pageCount: Int = 1,
     showLabels: Boolean = true,
@@ -153,7 +154,9 @@ fun HomeGrid(
         return
     }
     var order by remember { mutableStateOf(items) }
-    val pageRanges = remember(order, columns, rows) { GridPaging.pageRanges(order, columns, rows) }
+    val pageRanges = remember(order, columns, rows, fullRows) {
+        GridPaging.pageRanges(order, columns, rows, fullRows)
+    }
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragActive by remember { mutableStateOf(false) }
     var draggingItem by remember { mutableStateOf<HomeItem?>(null) }
@@ -206,7 +209,7 @@ fun HomeGrid(
     val haptic = LocalHapticFeedback.current
     val rtlNow = rememberUpdatedState(rtl)
     val currentColumns = rememberUpdatedState(columns)
-    val currentRows = rememberUpdatedState(rows)
+    val currentRows = rememberUpdatedState(if (page == 0) rows else fullRows)
     val gridContext = LocalContext.current
     val widgetManager = remember { AppWidgetManager.getInstance(gridContext) }
     var resizePreview by remember { mutableStateOf<WidgetResizePreview?>(null) }
@@ -238,7 +241,7 @@ fun HomeGrid(
         if (!reorderMode && draggingKey == null) order = items
     }
 
-    LaunchedEffect(columns, rows, showLabels) {
+    LaunchedEffect(columns, rows, fullRows, showLabels) {
         cellHeightPx = 0f
     }
 
@@ -867,7 +870,7 @@ fun HomeGrid(
                 }
             }
     ) {
-        val pageLayers = remember(order, pageRanges, page, pageCount, columns, rows) {
+        val pageLayers = remember(order, pageRanges, page, pageCount, columns, rows, fullRows) {
             val result = ArrayList<PageLayerData>(3)
             for (pg in (page - 1)..(page + 1)) {
                 if (pg < 0 || pg >= pageCount) continue
@@ -878,7 +881,7 @@ fun HomeGrid(
                     page = pg,
                     start = range.first,
                     items = pageItems,
-                    placements = GridPaging.placements(pageItems, columns, rows)
+                    placements = GridPaging.placements(pageItems, columns, if (pg == 0) rows else fullRows)
                 )
             }
             result

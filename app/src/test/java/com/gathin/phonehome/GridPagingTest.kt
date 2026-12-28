@@ -116,4 +116,34 @@ class GridPagingTest {
         val placements = GridPaging.placements(listOf(largeFolder()), columns = 1, rows = 1)
         assertEquals(listOf(GridPlacement(0, 0, 0, 1, 1)), placements)
     }
+
+    @Test
+    fun laterPagesUseFullRowsWhenFirstPageHasWidget() {
+        // First page: 4 columns x 2 rows = 8 cells; later pages: 4 x 4 = 16 cells.
+        val items = (0 until 26).map { gap(it) }
+        val ranges = GridPaging.pageRanges(items, columns = 4, firstRows = 2, otherRows = 4)
+        assertEquals(3, ranges.size)
+        assertEquals(0..7, ranges[0])
+        assertEquals(8..23, ranges[1])
+        assertEquals(24..25, ranges[2])
+    }
+
+    @Test
+    fun sameRowsKeepsOldPagingBehaviour() {
+        val items = (0 until 20).map { gap(it) }
+        assertEquals(
+            GridPaging.pageRanges(items, columns = 4, rows = 3),
+            GridPaging.pageRanges(items, columns = 4, firstRows = 3, otherRows = 3)
+        )
+    }
+
+    @Test
+    fun largeFolderOnLaterPageUsesFullRows() {
+        // First page (2 rows x 4 cols) takes 6 icons, next page starts with a 2x2 folder that
+        // only fits because later pages have 4 rows.
+        val items = (0 until 6).map { gap(it) } + largeFolder() + (10 until 20).map { gap(it) }
+        val ranges = GridPaging.pageRanges(items, columns = 4, firstRows = 2, otherRows = 4)
+        assertEquals(0..5, ranges[0])
+        assertEquals(6, ranges[1].first)
+    }
 }

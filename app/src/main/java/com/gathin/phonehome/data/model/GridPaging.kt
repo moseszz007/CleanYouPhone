@@ -90,15 +90,29 @@ object GridPaging {
         layout(items, 0, columns, rows).placements
 
     /** Splits items into pages by occupied grid cells; a large folder takes a 2x2 block (4 cells). */
-    fun pageRanges(items: List<HomeItem>, columns: Int, rows: Int): List<IntRange> {
+    fun pageRanges(items: List<HomeItem>, columns: Int, rows: Int): List<IntRange> =
+        pageRanges(items, columns, rows, rows)
+
+    /**
+     * Like [pageRanges], but the first page has [firstRows] rows (the built-in clock/weather
+     * widget sits above it) while every later page uses the full [otherRows] rows.
+     */
+    fun pageRanges(
+        items: List<HomeItem>,
+        columns: Int,
+        firstRows: Int,
+        otherRows: Int
+    ): List<IntRange> {
         if (items.isEmpty()) return emptyList()
         val ranges = mutableListOf<IntRange>()
         var start = 0
+        var pageIndex = 0
         while (start < items.size) {
-            val page = layout(items, start, columns, rows)
+            val page = layout(items, start, columns, if (pageIndex == 0) firstRows else otherRows)
             val consumed = page.consumed.coerceAtLeast(1)
             ranges += start until (start + consumed)
             start += consumed
+            pageIndex++
         }
         return ranges
     }

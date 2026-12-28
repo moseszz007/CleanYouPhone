@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,9 +118,15 @@ fun LauncherSettingsScreen(
     onOpenWallpapers: () -> Unit,
     onClearWallpaper: () -> Unit,
     onOpenSeniorSettings: () -> Unit,
-    onOpenOnboarding: () -> Unit = {}
+    onOpenOnboarding: () -> Unit = {},
+    active: Boolean = true
 ) {
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = active, onBack = onBack)
+    val listState = rememberLazyListState()
+    LaunchedEffect(active) {
+        // The screen stays composed offscreen between openings; start at the top every time.
+        if (active) listState.scrollToItem(0)
+    }
     var showCityDialog by remember { mutableStateOf(false) }
     var showHiddenDialog by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -185,7 +193,7 @@ fun LauncherSettingsScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
-            LazyColumn(modifier = Modifier.weight(1f)) {
+            LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
                 item { SectionTitle(stringResource(R.string.settings_section_theme)) }
                 items(ThemeMode.entries.toList()) { mode ->
                     SettingsRow(

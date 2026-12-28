@@ -66,6 +66,7 @@ import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeParallax
+import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.WindowLayout
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
@@ -291,7 +292,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     LaunchedEffect(Unit) {
         // Compose the app drawer offscreen once home is idle, so opening it only moves an
         // existing layer instead of composing the whole grid mid-gesture.
-        delay(1200L)
+        delay(350L)
         drawerPrepared = true
     }
     LaunchedEffect(drawerOpen, allAppsMode, drawerPrepared, effectsOn) {
@@ -302,6 +303,26 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         } else if (drawerMounted) {
             drawerAnim.animateTo(0f, tween(durationMillis = if (effectsOn) 180 else 0))
             drawerMounted = false
+        }
+    }
+    var settingsMounted by remember { mutableStateOf(false) }
+    var settingsPrepared by remember { mutableStateOf(false) }
+    val settingsAnim = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        // Pre-compose the settings screen offscreen (after the drawer) so opening it is smooth.
+        delay(550L)
+        settingsPrepared = true
+    }
+    // Modal screens (wallpapers / onboarding / senior settings) are drawn above the settings
+    // layer, so settings stay mounted when one of them opens on top of it.
+    val settingsVisible = settingsOpen && settings.onboardingDone
+    LaunchedEffect(settingsVisible, settingsPrepared, effectsOn) {
+        if (settingsVisible) {
+            settingsMounted = true
+            settingsAnim.animateTo(1f, tween(durationMillis = if (effectsOn) 180 else 0))
+        } else if (settingsMounted) {
+            settingsAnim.animateTo(0f, tween(durationMillis = if (effectsOn) 150 else 0))
+            settingsMounted = false
         }
     }
     fun openDashboard() {
@@ -413,7 +434,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     LaunchedEffect(Unit) {
         // Compose the dashboard offscreen once home is idle, so the first swipe
         // only moves an existing layer instead of composing it mid-gesture.
-        delay(800L)
+        delay(650L)
         dashboardPrepared = true
     }
 
@@ -524,104 +545,23 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             }
         }
 
-        when {
-            wallpapersOpen -> WallpaperScreen(
-                wallpapers = wallpapers,
-                category = wallpaperCategory,
-                source = wallpaperSource,
-                columns = layoutSpec.wallpaperColumns,
-                loading = wallpaperLoading,
-                error = wallpaperError,
-                applying = applyingWallpaper,
-                hasWallpaper = settings.wallpaperPath != null,
-                hasMore = wallpaperHasMore,
-                onBack = viewModel::closeWallpapers,
-                onCategory = viewModel::selectWallpaperCategory,
-                onSource = viewModel::selectWallpaperSource,
-                onLoadMore = { viewModel.loadWallpapers(reset = false) },
-                onRetry = { viewModel.loadWallpapers(reset = true) },
-                onApply = viewModel::applyWallpaper,
-                onPickLocal = viewModel::applyLocalWallpaper,
-                onClear = viewModel::clearWallpaper,
-                loadThumb = { wallpaperItem -> viewModel.wallpaperThumb(wallpaperItem) }
-            )
-            !settings.onboardingDone -> OnboardingScreen(
-                settings = settings,
-                onMode = viewModel::setHomeMode,
-                onOpenWallpapers = viewModel::openWallpapers,
-                onFinish = { viewModel.setOnboardingDone(true) }
-            )
-            seniorSettingsOpen -> SeniorSettingsScreen(
-                config = settings.senior,
-                apps = allApps,
-                onBack = viewModel::closeSeniorSettings,
-                onEnabled = viewModel::setSeniorEnabled,
-                onSize = viewModel::setSeniorSize,
-                onScheme = viewModel::setSeniorScheme,
-                onPackages = viewModel::setSeniorPackages,
-                onContact = viewModel::setSeniorContact,
-                onClearContact = viewModel::clearSeniorContact,
-                onLockEditing = viewModel::setSeniorLockEditing,
-                onHideOtherApps = viewModel::setSeniorHideOtherApps
-            )
-            settingsOpen -> LauncherSettingsScreen(
-                settings = settingsForScreen,
-                apps = allApps,
-                onBack = viewModel::closeSettings,
-                onTheme = viewModel::setThemeMode,
-                onColumns = viewModel::setGridColumns,
-                onRows = viewModel::setFavoriteRows,
-                onHomeMode = viewModel::setHomeMode,
-                onHomePages = viewModel::setHomePages,
-                onEffects = viewModel::setEffectsEnabled,
-                onLightMode = viewModel::setLightMode,
-                onIconSize = viewModel::setIconSize,
-                onLabelSize = viewModel::setLabelSize,
-                onNotificationDots = viewModel::setNotificationDots,
-                onSwipeUp = viewModel::setSwipeUpAction,
-                onSwipeDown = viewModel::setSwipeDownAction,
-                onDoubleTapLock = viewModel::setDoubleTapLock,
-                onLockDesktop = viewModel::setLockDesktop,
-                onHomeWidgets = viewModel::setHomeWidgets,
-                onDock = viewModel::setDock,
-                onClearFavorites = viewModel::clearFavorites,
-                onSeasonal = viewModel::setSeasonalBackdrop,
-                onSeason = viewModel::setSeasonChoice,
-                onGlass = viewModel::setGlassEffect,
-                onDrawerBlur = viewModel::setDrawerBlur,
-                onWeather = viewModel::setWeatherEnabled,
-                onWeatherCity = viewModel::setWeatherCity,
-                onHideLabels = viewModel::setHideLabels,
-                onTwoLineLabels = viewModel::setTwoLineLabels,
-                onAutoLabelColor = viewModel::setAutoLabelColor,
-                onToggleHidden = viewModel::toggleHidden,
-                onSetAppLockPin = viewModel::setAppLockPin,
-                onClearAppLock = viewModel::clearAppLock,
-                onToggleLocked = { app -> viewModel.setAppLocked(app, app.packageName !in settings.lockedPackages) },
-                onExport = viewModel::exportSettings,
-                onRestore = viewModel::restoreSettings,
-                onOpenWallpapers = viewModel::openWallpapers,
-                onClearWallpaper = viewModel::clearWallpaper,
-                onOpenSeniorSettings = viewModel::openSeniorSettings,
-                onOpenOnboarding = {
-                    viewModel.closeSettings()
-                    viewModel.setOnboardingDone(false)
-                }
-            )
-            settings.senior.enabled -> SeniorHomeScreen(
-                config = settings.senior,
-                apps = seniorApps,
-                allApps = allApps,
-                weather = weather,
-                onLaunch = { launchApp(it) },
-                onOpenSettings = viewModel::openSeniorSettings
-            )
-            else -> CompositionLocalProvider(LocalHomePageParallax provides pageParallax) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .onGloballyPositioned { dashRootWidth = it.size.width.toFloat() }
-                ) {
+        if (!wallpapersOpen && !seniorSettingsOpen && settings.onboardingDone) {
+            if (settings.senior.enabled) {
+                SeniorHomeScreen(
+                    config = settings.senior,
+                    apps = seniorApps,
+                    allApps = allApps,
+                    weather = weather,
+                    onLaunch = { launchApp(it) },
+                    onOpenSettings = viewModel::openSeniorSettings
+                )
+            } else {
+                CompositionLocalProvider(LocalHomePageParallax provides pageParallax) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onGloballyPositioned { dashRootWidth = it.size.width.toFloat() }
+                    ) {
                     if (dashboardPrepared || dashboardVisible) {
                         Box(
                             modifier = Modifier
@@ -747,8 +687,68 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     }
                 }
                     }
+                    }
                 }
             }
+        }
+        if (settingsPrepared || settingsMounted) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val p = if (settingsMounted) settingsAnim.value else 0f
+                        translationX = (1f - p) * size.width * dashSign
+                        alpha = if (p > 0f || settingsMounted) 1f else 0f
+                    }
+            ) {
+                LauncherSettingsLayer(
+                    viewModel = viewModel,
+                    settings = settingsForScreen,
+                    apps = allApps,
+                    active = settingsVisible && !wallpapersOpen && !seniorSettingsOpen
+                )
+            }
+        }
+        when {
+            wallpapersOpen -> WallpaperScreen(
+                wallpapers = wallpapers,
+                category = wallpaperCategory,
+                source = wallpaperSource,
+                columns = layoutSpec.wallpaperColumns,
+                loading = wallpaperLoading,
+                error = wallpaperError,
+                applying = applyingWallpaper,
+                hasWallpaper = settings.wallpaperPath != null,
+                hasMore = wallpaperHasMore,
+                onBack = viewModel::closeWallpapers,
+                onCategory = viewModel::selectWallpaperCategory,
+                onSource = viewModel::selectWallpaperSource,
+                onLoadMore = { viewModel.loadWallpapers(reset = false) },
+                onRetry = { viewModel.loadWallpapers(reset = true) },
+                onApply = viewModel::applyWallpaper,
+                onPickLocal = viewModel::applyLocalWallpaper,
+                onClear = viewModel::clearWallpaper,
+                loadThumb = { wallpaperItem -> viewModel.wallpaperThumb(wallpaperItem) }
+            )
+            !settings.onboardingDone -> OnboardingScreen(
+                settings = settings,
+                onMode = viewModel::setHomeMode,
+                onOpenWallpapers = viewModel::openWallpapers,
+                onFinish = { viewModel.setOnboardingDone(true) }
+            )
+            seniorSettingsOpen -> SeniorSettingsScreen(
+                config = settings.senior,
+                apps = allApps,
+                onBack = viewModel::closeSeniorSettings,
+                onEnabled = viewModel::setSeniorEnabled,
+                onSize = viewModel::setSeniorSize,
+                onScheme = viewModel::setSeniorScheme,
+                onPackages = viewModel::setSeniorPackages,
+                onContact = viewModel::setSeniorContact,
+                onClearContact = viewModel::clearSeniorContact,
+                onLockEditing = viewModel::setSeniorLockEditing,
+                onHideOtherApps = viewModel::setSeniorHideOtherApps
+            )
         }
         SnackbarHost(
             hostState = snackbarHostState,
@@ -946,6 +946,60 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             }
         )
     }
+}
+
+@Composable
+private fun LauncherSettingsLayer(
+    viewModel: LauncherViewModel,
+    settings: LauncherSettings,
+    apps: List<AppInfo>,
+    active: Boolean
+) {
+    LauncherSettingsScreen(
+        settings = settings,
+        apps = apps,
+        onBack = viewModel::closeSettings,
+        onTheme = viewModel::setThemeMode,
+        onColumns = viewModel::setGridColumns,
+        onRows = viewModel::setFavoriteRows,
+        onHomeMode = viewModel::setHomeMode,
+        onHomePages = viewModel::setHomePages,
+        onEffects = viewModel::setEffectsEnabled,
+        onLightMode = viewModel::setLightMode,
+        onIconSize = viewModel::setIconSize,
+        onLabelSize = viewModel::setLabelSize,
+        onNotificationDots = viewModel::setNotificationDots,
+        onSwipeUp = viewModel::setSwipeUpAction,
+        onSwipeDown = viewModel::setSwipeDownAction,
+        onDoubleTapLock = viewModel::setDoubleTapLock,
+        onLockDesktop = viewModel::setLockDesktop,
+        onHomeWidgets = viewModel::setHomeWidgets,
+        onDock = viewModel::setDock,
+        onClearFavorites = viewModel::clearFavorites,
+        onSeasonal = viewModel::setSeasonalBackdrop,
+        onSeason = viewModel::setSeasonChoice,
+        onGlass = viewModel::setGlassEffect,
+        onDrawerBlur = viewModel::setDrawerBlur,
+        onWeather = viewModel::setWeatherEnabled,
+        onWeatherCity = viewModel::setWeatherCity,
+        onHideLabels = viewModel::setHideLabels,
+        onTwoLineLabels = viewModel::setTwoLineLabels,
+        onAutoLabelColor = viewModel::setAutoLabelColor,
+        onToggleHidden = viewModel::toggleHidden,
+        onSetAppLockPin = viewModel::setAppLockPin,
+        onClearAppLock = viewModel::clearAppLock,
+        onToggleLocked = { app -> viewModel.setAppLocked(app, app.packageName !in settings.lockedPackages) },
+        onExport = viewModel::exportSettings,
+        onRestore = viewModel::restoreSettings,
+        onOpenWallpapers = viewModel::openWallpapers,
+        onClearWallpaper = viewModel::clearWallpaper,
+        onOpenSeniorSettings = viewModel::openSeniorSettings,
+        onOpenOnboarding = {
+            viewModel.closeSettings()
+            viewModel.setOnboardingDone(false)
+        },
+        active = active
+    )
 }
 
 @Composable
