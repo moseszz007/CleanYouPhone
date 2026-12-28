@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 
 /**
  * Generates the baseline profile for CleanYouPhone: cold start, home page swipe,
- * dashboard swipe and the app drawer.
+ * dashboard swipe, the app drawer (including search) and the launcher settings screen.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -43,8 +43,21 @@ class BaselineProfileGenerator {
             // Open the app drawer.
             device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20)
             Thread.sleep(1_000)
+
+            // Search in the drawer and open the launcher settings screen, scroll it and go back.
+            val search = device.findObject(By.clazz("android.widget.EditText"))
+            runCatching { search?.setText("settings") }
+            Thread.sleep(500)
+            val settingsRow = device.findObject(By.text("Настройки лаунчера"))
+                ?: device.findObject(By.text("Launcher settings"))
+            settingsRow?.click()
+            Thread.sleep(900)
+            repeat(2) {
+                device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 15)
+                Thread.sleep(300)
+            }
             device.pressBack()
-            Thread.sleep(700)
+            Thread.sleep(600)
 
             // Open and close settings from the drawer.
             device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20)

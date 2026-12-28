@@ -543,8 +543,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (89 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.31 на устройстве без `FATAL`.
 - Версия `1.2.31` (versionCode 87).
 
+## Доработка 56 (28.12.2026) — обновление генератора baseline profile (поиск в шторке и настройки)
+- **`BaselineProfileGenerator`** дополнен сценарием: в открытой шторке вводится запрос `settings` (через `UiObject2.setText`, без клавиатуры), открывается экран «Настройки лаунчера», список прокручивается дважды, затем Back; далее прежние сценарии (system-настройки из шторки и т.д.). Профиль теперь покрывает `AppDrawer` поиск/фильтрацию, `LauncherSettingsScreen` и связанные Compose-пути.
+- **Профиль перегенерирован** (`:app:generateReleaseBaselineProfile`, Realme RMX3474, только это устройство подключено, анимации 0→1): **22 208 правил** (+2089 / −464 к прошлым 20 583, 88,74% без изменений), файлы `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` обновлены, release APK пересобран с `assets/dexopt/baseline.prof` + `.profm`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (89 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.32 на устройстве без `FATAL`.
+- Версия `1.2.32` (versionCode 88).
+
 ## Осталось / рекомендации (вне этого прохода)
-- Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила теперь покрыты JVM-тестами, на Android 14 проверено вживую).
+- Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров, если появятся жалобы на плавность; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
