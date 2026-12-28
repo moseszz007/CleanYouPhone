@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.gathin.phonehome.data.model.NotificationBadgeRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,17 +24,13 @@ object NotificationBadges {
             _badges.value = emptyMap()
             return
         }
-        val map = HashMap<String, Int>()
+        val entries = ArrayList<Pair<String, Int>>(active.size)
         for (sbn in active) {
             val pkg = sbn.packageName ?: continue
-            if (pkg == service.packageName) continue
             val notification = sbn.notification ?: continue
-            if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) continue
-            if ((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) continue
-            if ((notification.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0) continue
-            map[pkg] = (map[pkg] ?: 0) + 1
+            entries += pkg to notification.flags
         }
-        _badges.value = map
+        _badges.value = NotificationBadgeRules.badges(entries, service.packageName)
     }
 
     fun clear() {

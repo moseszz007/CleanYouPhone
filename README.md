@@ -4,7 +4,7 @@
 
 - Package: `com.gathin.phonehome`
 - Минимальная версия: Android 8.0 (API 26), targetSdk 37 (compileSdk 37.2)
-- Текущая версия: `1.2.30` (versionCode 86)
+- Текущая версия: `1.2.31` (versionCode 87)
 
 ## Возможности
 
@@ -34,7 +34,7 @@ Baseline profile (ускорение холодного старта и осно
 
 ## Тесты
 
-- Юнит-тесты: `testDebugUnitTest` (76 тестов: пагинация сетки и виджеты, ресайз виджетов и лимиты провайдера, превью папок ≤4 и 9+, параллакс обоев и радиусы блюра, бэкап, погода, конвертер единиц, поиск настроек, док, блокировка приложений, калькулятор).
+- Юнит-тесты: `testDebugUnitTest` (89 тестов: пагинация сетки и виджеты, ресайз виджетов и лимиты провайдера, превью папок ≤4 и 9+, адаптивная раскладка `WindowLayout`, правила бейджей уведомлений, параллакс обоев и радиусы блюра, бэкап, погода, конвертер единиц, поиск настроек, док, блокировка приложений, калькулятор).
 - Инструментальные: `connectedDebugAndroidTest` (PIN-диалог, онбординг, RTL).
 - Macrobenchmark (`:baselineprofile`): `.\gradlew.bat :baselineprofile:connectedBenchmarkReleaseAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.gathin.phonehome.baselineprofile.MacrobenchmarkTest"` — холодный старт (`StartupTimingMetric`), кадры главного экрана/шторки, дашборда, скролла шторки и экрана настроек (`FrameTimingMetric`). Ориентир на Realme RMX3474 (Android 14, AGP 9 / Compose 1.13): cold start median ≈ 500 ms, `frameDurationCpuMs` median ≈ 4.2 ms / P99 ≈ 7.2 ms (главный экран), ≈ 3.9 ms / P99 ≈ 6.5 ms (шторка), ≈ 5.4 ms (дашборд), ≈ 4.2 ms / P99 ≈ 6.2 ms (настройки), бюджет 120 Гц — 8.33 ms. Шторка приложений компонуется заранее в фоне, чтобы открытие не вызывало тяжёлых кадров. Перед прогоном отключить лишние adb-устройства (ТВ-боксы) и выключить анимации, после — вернуть.
 

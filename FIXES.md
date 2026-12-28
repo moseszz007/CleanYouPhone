@@ -536,8 +536,15 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (84 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.30 на устройстве без `FATAL`.
 - Версия `1.2.30` (versionCode 86).
 
+## Доработка 55 (28.12.2026) — правила бейджей уведомлений в чистых функциях, проверка после выключения экрана
+- **`data/model/NotificationBadgeRules.kt`** (`FLAG_ONGOING_EVENT`/`FLAG_FOREGROUND_SERVICE`/`FLAG_GROUP_SUMMARY`, `counts(packageName, flags, ownerPackage)`, `badges(entries, ownerPackage)`): логика подсчёта бейджей вынесена из `NotificationListenerService` в чистые JVM-функции без зависимости от Android SDK, поэтому одинаково проверяется на JVM независимо от версии Android на устройстве. `NotificationBadges.updateFrom` переведён на `NotificationBadgeRules.badges(...)` (поведение прежнее: свой пакет, group summary, ongoing и foreground-уведомления не считаются).
+- **Тесты:** новый `NotificationBadgeRulesTest` (5 тестов: обычные уведомления, свой пакет, флаги group summary/ongoing/foreground и посторонний флаг, смешанный набор, пустой вход) → всего **89 юнит-тестов**.
+- **Проверено на устройстве (Realme RMX3474, debug):** экран выключен на 9 секунд (> таймаута `WhileSubscribed(5_000)`), затем включён: процесс `com.gathin.phonehome` жив (тот же PID до/после), `topResumedActivity` — лаунчер, главный экран восстановился (часы, погода, дата), шторка открывается свайпом, `FATAL` нет — остановка/возобновление потоков `stateIn(WhileSubscribed(5000))` работает корректно.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (89 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.31 на устройстве без `FATAL`.
+- Версия `1.2.31` (versionCode 87).
+
 ## Осталось / рекомендации (вне этого прохода)
-- Проверить на устройстве: шторка уведомлений по версиям Android (косвенно проверено инструментальными тестами на Android 11/14), fontScale 1.3–2.0 (проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
+- Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила теперь покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров, если появятся жалобы на плавность; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
