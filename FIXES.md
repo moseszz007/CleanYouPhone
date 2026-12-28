@@ -549,6 +549,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (89 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.32 на устройстве без `FATAL`.
 - Версия `1.2.32` (versionCode 88).
 
+## Доработка 57 (28.12.2026) — CI под AGP 9 / compileSdk 37.2
+- **`.github/workflows/android.yml`:** шаг `android-actions/setup-android@v3` теперь явно ставит нужные компоненты SDK: `platforms;android-37.2 build-tools;37.0.0 platform-tools` (раньше полагались на дефолтные пакеты раннера, которых недостаточно для compileSdk 37.2 / AGP 9.5.3). Остальные шаги без изменений: JDK 17 (temurin), Gradle cache, `./gradlew assembleDebug testDebugUnitTest lintDebug`, выгрузка debug APK.
+- Прогон CI на GitHub Actions после пуша проверен через API (см. статус workflow для коммита этой доработки); локально те же задачи проходят: 89 юнит-тестов, lint 0/0.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (89 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.33 на устройстве без `FATAL`.
+- Версия `1.2.33` (versionCode 89).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров, если появятся жалобы на плавность; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем.
