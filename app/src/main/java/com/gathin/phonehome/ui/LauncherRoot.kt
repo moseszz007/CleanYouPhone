@@ -232,7 +232,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         val id = runCatching { appWidgetHost.allocateAppWidgetId() }.getOrNull() ?: return
         val cols = columns.coerceAtLeast(1)
         val widthDp = with(composeDensity) { windowInfo.containerSize.width.toDp().value }
-        val cellW = ((widthDp - 40f - 8f * (cols - 1)) / cols).coerceAtLeast(40f)
+        val panelDp = if (landscape) layoutSpec.sidePanelWidthDp + 16f else 0f
+        val cellW = ((widthDp - 40f - panelDp - 8f * (cols - 1)) / cols).coerceAtLeast(40f)
         val cellH = if (settings.hideLabels) 78f else 98f
         val density = configuration.densityDpi / 160f
         val minWidthDp = provider.minWidth / density

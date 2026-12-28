@@ -119,6 +119,43 @@ class MacrobenchmarkTest {
         }
     }
 
+    @Test
+    fun settingsFrames() {
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.DEFAULT,
+            startupMode = StartupMode.WARM,
+            iterations = 3,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
+                Thread.sleep(800)
+            }
+        ) {
+            val w = device.displayWidth
+            val h = device.displayHeight
+            // Open the app drawer, type a launcher-settings query and open the settings screen.
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20)
+            Thread.sleep(500)
+            val search = device.findObject(By.clazz("android.widget.EditText"))
+            runCatching { search?.setText("settings") }
+            Thread.sleep(500)
+            val row = device.findObject(By.text("Настройки лаунчера"))
+                ?: device.findObject(By.text("Launcher settings"))
+            row?.click()
+            Thread.sleep(900)
+            // Scroll the settings list a bit and go back to the home screen.
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 15)
+            Thread.sleep(300)
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 15)
+            Thread.sleep(300)
+            device.pressBack()
+            Thread.sleep(300)
+        }
+    }
+
     private companion object {
         const val PACKAGE = "com.gathin.phonehome"
     }
