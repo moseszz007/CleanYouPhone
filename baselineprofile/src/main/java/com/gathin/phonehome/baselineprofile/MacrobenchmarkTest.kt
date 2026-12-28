@@ -90,6 +90,35 @@ class MacrobenchmarkTest {
         }
     }
 
+    @Test
+    fun drawerScrollFrames() {
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.DEFAULT,
+            startupMode = StartupMode.WARM,
+            iterations = 3,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
+                Thread.sleep(800)
+            }
+        ) {
+            val w = device.displayWidth
+            val h = device.displayHeight
+            // Open the app drawer and scroll the list twice.
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20)
+            Thread.sleep(500)
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 12)
+            Thread.sleep(350)
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 12)
+            Thread.sleep(350)
+            device.pressBack()
+            Thread.sleep(200)
+        }
+    }
+
     private companion object {
         const val PACKAGE = "com.gathin.phonehome"
     }

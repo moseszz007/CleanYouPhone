@@ -800,13 +800,14 @@ private fun SeniorAllApps(
     onLaunch: (AppInfo) -> Unit,
     onClose: () -> Unit
 ) {
+    val contentPadding = rememberContentPadding(720, 16)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(16.dp)
+            .padding(horizontal = contentPadding, vertical = 16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

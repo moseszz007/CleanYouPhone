@@ -502,9 +502,22 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (84 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3.
 - Версия `1.2.27` (versionCode 83).
 
+## Доработка 52 (28.12.2026) — macrobenchmark на новом тулчейне, ширина списка в старшем режиме
+- **`SeniorAllApps`** (полный список приложений в старшем режиме) центрируется до 720dp на планшетах через `rememberContentPadding(720, 16)` — на телефоне отступы как раньше (16dp).
+- **Новый macrobenchmark `drawerScrollFrames`** в `MacrobenchmarkTest`: `FrameTimingMetric`, `StartupMode.WARM`, 3 итерации — открытие шторки приложений и два скролла списка. Итого 4 benchmark-теста: `startupCold`, `homeUiFrames`, `dashboardFrames`, `drawerScrollFrames`.
+- **Перемер на новом тулчейне** (AGP 9.5.3, Compose 1.13.1, baseline profile 20583 правила; Realme RMX3474, Android 14, `benchmarkRelease`):
+  - `startupCold` `timeToInitialDisplayMs`: median **510.4 ms** (min 498.8, max 656.0, 5 итераций) — было 478.8 ms до обновления тулчейна;
+  - `homeUiFrames` (381 кадр): `frameDurationCpuMs` med **4.22 ms**, P90 6.14, P99 14.36, max 45.32; `frameOverrunMs` med −1.92, P90 0.60, P99 8.69 — единичные тяжёлые кадры на P99;
+  - `drawerScrollFrames` (364 кадра): `frameDurationCpuMs` med **4.05 ms**, P90 5.43, P99 13.16; `frameOverrunMs` med −2.13, P90 −0.44, P99 15.59 — редкие пропуски при флинг-скролле списка;
+  - `dashboardFrames` (56 кадров): `frameDurationCpuMs` med **5.29 ms**, P90 5.69, P99 8.37; `frameOverrunMs` med −1.73, P90 −1.04, P99 1.65 — лучше прошлого замера (5.67 / 6.28 / 12.56).
+  - Медианы в норме (бюджет 120 Гц 8.33 ms), но хвосты P99 на главном экране и шторке стоит держать в поле зрения.
+- **Заметки по окружению:** после перезагрузки ТВ-бокс `192.168.1.138:5555` сам переподключается — перед `connected*AndroidTest`/`generateReleaseBaselineProfile` отключать (`adb disconnect ...`) и проверять `adb devices`; при `UiAutomationService ... already registered` в macrobenchmark помогает перезагрузка устройства; сторонняя клавиатура `com.lean.keyboard` падала и перекрывала экран (к лаунчеру отношения не имеет).
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (84 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.28 на устройстве без `FATAL`.
+- Версия `1.2.28` (versionCode 84).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить на устройстве: шторка уведомлений по версиям Android (косвенно проверено инструментальными тестами на Android 11/14), fontScale 1.3–2.0 (проверено 1.5/2.0 в доработке 46), поведение WhileSubscribed после выключения экрана.
-- Опционально: `SeniorAllApps` ограничить по ширине на планшете; перегенерировать/перемерить macrobenchmark после обновлений; добавить macrobenchmark-тест открытия настроек.
+- Опционально: оптимизировать редкие тяжёлые кадры на главном экране/шторке (P99), добавить macrobenchmark-тест открытия настроек, визуально проверить ручки ресайза/папки/дашборд на планшетной симуляции.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().
