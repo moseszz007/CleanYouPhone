@@ -10,12 +10,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -287,6 +284,25 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var dashJob by remember { mutableStateOf<Job?>(null) }
     var dashRootWidth by remember { mutableFloatStateOf(0f) }
     val dashScope = rememberCoroutineScope()
+    var drawerMounted by remember { mutableStateOf(false) }
+    var drawerPrepared by remember { mutableStateOf(false) }
+    val drawerAnim = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        // Compose the app drawer offscreen once home is idle, so opening it only moves an
+        // existing layer instead of composing the whole grid mid-gesture.
+        delay(1200L)
+        drawerPrepared = true
+    }
+    LaunchedEffect(drawerOpen, allAppsMode, drawerPrepared, effectsOn) {
+        val open = drawerOpen && !allAppsMode
+        if (open) {
+            drawerMounted = true
+            drawerAnim.animateTo(1f, tween(durationMillis = if (effectsOn) 200 else 0))
+        } else if (drawerMounted) {
+            drawerAnim.animateTo(0f, tween(durationMillis = if (effectsOn) 180 else 0))
+            drawerMounted = false
+        }
+    }
     fun openDashboard() {
         if (dashboardOpen && !dashDragging) return
         dashJob?.cancel()
@@ -696,32 +712,38 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onDoubleTapEmpty = doubleTapCallback
                 )
                         }
-                AnimatedVisibility(
-                    visible = drawerOpen && !allAppsMode,
-                    enter = slideInVertically(tween(if (effectsOn) 200 else 0)) { it },
-                    exit = slideOutVertically(tween(if (effectsOn) 180 else 0)) { it }
-                ) {
-                    AppDrawer(
-                        query = query,
-                        apps = filteredApps,
-                        columns = layoutSpec.drawerColumns,
-                        background = if (effectsOn) drawerBackground else null,
-                        showLabels = !settings.hideLabels,
-                        onQueryChange = viewModel::setQuery,
-                        onLaunch = { launchApp(it) },
-                        onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
-                        onWebSearch = viewModel::webSearch,
-                        onOpenSettings = {
-                            viewModel.closeDrawer()
-                            viewModel.openSettings()
-                        },
-                        onOpenWallpapers = {
-                            viewModel.closeDrawer()
-                            viewModel.openWallpapers()
-                        },
-                        focusSearchKey = searchFocus,
-                        onClose = viewModel::closeDrawer
-                    )
+                if ((drawerPrepared || drawerMounted) && !allAppsMode) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val p = if (drawerMounted) drawerAnim.value else 0f
+                                translationY = (1f - p) * size.height
+                                alpha = if (p > 0f || drawerMounted) 1f else 0f
+                            }
+                    ) {
+                        AppDrawer(
+                            query = query,
+                            apps = filteredApps,
+                            columns = layoutSpec.drawerColumns,
+                            background = if (effectsOn) drawerBackground else null,
+                            showLabels = !settings.hideLabels,
+                            onQueryChange = viewModel::setQuery,
+                            onLaunch = { launchApp(it) },
+                            onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
+                            onWebSearch = viewModel::webSearch,
+                            onOpenSettings = {
+                                viewModel.closeDrawer()
+                                viewModel.openSettings()
+                            },
+                            onOpenWallpapers = {
+                                viewModel.closeDrawer()
+                                viewModel.openWallpapers()
+                            },
+                            focusSearchKey = searchFocus,
+                            onClose = viewModel::closeDrawer
+                        )
+                    }
                 }
                     }
                 }
