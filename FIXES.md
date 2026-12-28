@@ -551,7 +551,7 @@
 
 ## Доработка 57 (28.12.2026) — CI под AGP 9 / compileSdk 37.2
 - **`.github/workflows/android.yml`:** шаг `android-actions/setup-android@v3` теперь явно ставит нужные компоненты SDK: `platforms;android-37.2 build-tools;37.0.0 platform-tools` (раньше полагались на дефолтные пакеты раннера, которых недостаточно для compileSdk 37.2 / AGP 9.5.3). Остальные шаги без изменений: JDK 17 (temurin), Gradle cache, `./gradlew assembleDebug testDebugUnitTest lintDebug`, выгрузка debug APK.
-- Прогон CI на GitHub Actions после пуша проверен через API (см. статус workflow для коммита этой доработки); локально те же задачи проходят: 89 юнит-тестов, lint 0/0.
+- **CI на GitHub Actions проверен по факту:** run `52261406022` (коммит `a237cab`) — **success** (≈5 мин 20 с): `Set up Android SDK` (android-37.2, build-tools 37.0.0, platform-tools), `Unit tests, debug build and lint`, `Upload debug APK` — все шаги зелёные; локально те же задачи: 89 юнит-тестов, lint 0/0.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (89 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 3/3, release 1.2.33 на устройстве без `FATAL`.
 - Версия `1.2.33` (versionCode 89).
 
