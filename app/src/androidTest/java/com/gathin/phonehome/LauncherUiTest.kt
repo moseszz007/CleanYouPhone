@@ -109,7 +109,8 @@ class LauncherUiTest {
         onTheme: (ThemeMode) -> Unit = {},
         onWeatherCities: (String, List<String>) -> Unit = { _, _ -> },
         onIconShape: (String) -> Unit = {},
-        onRestoreAutoBackup: () -> Boolean = { false }
+        onRestoreAutoBackup: () -> Boolean = { false },
+        onPageIndicator: (Boolean) -> Unit = {}
     ) {
         LauncherSettingsScreen(
             settings = settings,
@@ -120,6 +121,7 @@ class LauncherUiTest {
             onRows = {},
             onHomeMode = {},
             onHomePages = {},
+            onPageIndicator = onPageIndicator,
             onEffects = {},
             onLightMode = {},
             onIconSize = {},
@@ -160,6 +162,15 @@ class LauncherUiTest {
 
     private fun scrollToText(text: String) {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun settingsPageIndicatorToggleInvokesCallback() {
+        var value: Boolean? = null
+        rule.setContent { SettingsContent(onPageIndicator = { value = it }) }
+        scrollToText("Индикатор страниц")
+        rule.onNodeWithText("Индикатор страниц").performClick()
+        assertEquals(false, value)
     }
 
     @Test

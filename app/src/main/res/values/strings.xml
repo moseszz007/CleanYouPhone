@@ -126,6 +126,7 @@
     <string name="settings_save">Сохранить</string>
     <string name="settings_restore">Восстановить</string>
     <string name="settings_auto_restore">Авто-копия</string>
+    <string name="settings_show_page_indicator">Индикатор страниц</string>
     <string name="settings_section_favorites">ИЗБРАННОЕ</string>
     <string name="settings_favorites_hint">Удерживайте приложение в меню «Все приложения», чтобы закрепить или убрать его с главного экрана.</string>
     <string name="settings_clear_favorites">Очистить избранное</string>

@@ -94,6 +94,7 @@ fun LauncherSettingsScreen(
     onRows: (Int) -> Unit,
     onHomeMode: (HomeMode) -> Unit,
     onHomePages: (Int) -> Unit,
+    onPageIndicator: (Boolean) -> Unit = {},
     onEffects: (Boolean) -> Unit,
     onLightMode: (Boolean) -> Unit,
     onIconSize: (Int) -> Unit,
@@ -287,6 +288,13 @@ fun LauncherSettingsScreen(
                             enabled = settings.homePages < 6
                         ) { Text("+") }
                     }
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_show_page_indicator),
+                        checked = settings.showPageIndicator,
+                        onCheckedChange = onPageIndicator
+                    )
                 }
                 item {
                     SwitchRow(

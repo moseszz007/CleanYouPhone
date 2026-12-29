@@ -504,6 +504,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setShowPageIndicator(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setShowPageIndicator(enabled)
+            }
+        }
+    }
+
     fun setEffectsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsMutex.withLock {

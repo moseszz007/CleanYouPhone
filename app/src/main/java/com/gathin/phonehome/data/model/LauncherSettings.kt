@@ -8,6 +8,7 @@ data class LauncherSettings(
     val favoriteOrder: List<String> = emptyList(),
     val homeMode: HomeMode = HomeMode.DRAWER,
     val homePages: Int = 1,
+    val showPageIndicator: Boolean = true,
     val screenOrder: List<String> = emptyList(),
     val effectsEnabled: Boolean = true,
     val lightMode: Boolean = false,

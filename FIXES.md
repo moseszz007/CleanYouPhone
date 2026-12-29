@@ -669,6 +669,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 13/13.
 - Версия `1.2.45` (versionCode 101).
 
+## Доработка 71 (29.12.2026) — настройка «Индикатор страниц» и форма иконок в старшем режиме
+- **`LauncherSettings.showPageIndicator`** (по умолчанию `true`), ключ DataStore `page_indicator`, `SettingsRepository.setShowPageIndicator`, бэкап (`SettingsBackup.showPageIndicator`, пишется только при `false`), `LauncherViewModel.setShowPageIndicator`.
+- **Настройки:** в секции «ГЛАВНЫЙ ЭКРАН» новый `SwitchRow` «Индикатор страниц» (`settings_show_page_indicator` ru/en); `HomeScreen(showPageIndicator)` скрывает `PageIndicator` в портрете и ландшафте; `LauncherRoot` передаёт значение из настроек.
+- **Старший режим:** иконки приложений в `SeniorAppTile` теперь используют `iconShapeFor(LocalIconShape.current, metrics.icon)` — выбранная в настройках форма иконок действует и в режиме для пожилых.
+- **Тесты:** `LauncherUiTest.settingsPageIndicatorToggleInvokesCallback` (клик по «Индикатор страниц» → `onPageIndicator(false)`) → **14 инструментальных тестов**; `SettingsBackupTest.roundTrip` дополнен `showPageIndicator = false`; 104 юнит-теста.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **14/14**.
+- Версия `1.2.46` (versionCode 102).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.

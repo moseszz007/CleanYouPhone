@@ -657,7 +657,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         viewModel::cycleWeatherCity
                     } else {
                         null
-                    }
+                    },
+                    showPageIndicator = settings.showPageIndicator
                 )
                         }
                 if ((drawerPrepared || drawerMounted) && !allAppsMode) {
@@ -973,6 +974,7 @@ private fun LauncherSettingsLayer(
         onRows = viewModel::setFavoriteRows,
         onHomeMode = viewModel::setHomeMode,
         onHomePages = viewModel::setHomePages,
+        onPageIndicator = viewModel::setShowPageIndicator,
         onEffects = viewModel::setEffectsEnabled,
         onLightMode = viewModel::setLightMode,
         onIconSize = viewModel::setIconSize,

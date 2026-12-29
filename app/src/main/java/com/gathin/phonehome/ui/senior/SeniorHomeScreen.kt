@@ -98,6 +98,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gathin.phonehome.ui.components.LocalIconShape
+import com.gathin.phonehome.ui.components.iconShapeFor
 import com.gathin.phonehome.ui.components.rememberContentPadding
 
 data class SeniorPalette(
@@ -453,7 +455,7 @@ private fun SeniorAppTile(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size(metrics.icon)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(iconShapeFor(LocalIconShape.current, metrics.icon))
         )
         Spacer(Modifier.height(8.dp))
         AutoFitLabel(

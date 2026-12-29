@@ -39,6 +39,7 @@ data class BackupPayload(
     val seasonChoice: String? = null,
     val glassEffect: Boolean? = null,
     val drawerBlur: Int? = null,
+    val showPageIndicator: Boolean? = null,
     val iconShape: String? = null,
     val weatherEnabled: Boolean? = null,
     val weatherCity: String? = null,
@@ -88,6 +89,7 @@ object SettingsBackup {
         root.put("seasonChoice", settings.seasonChoice)
         root.put("glassEffect", settings.glassEffect)
         if (settings.drawerBlur != DrawerBlur.DEFAULT) root.put("drawerBlur", settings.drawerBlur)
+        if (!settings.showPageIndicator) root.put("showPageIndicator", false)
         root.put("iconShape", settings.iconShape)
         root.put("weatherEnabled", settings.weatherEnabled)
         root.put("weatherCity", settings.weatherCity)
@@ -186,6 +188,9 @@ object SettingsBackup {
             drawerBlur = if (root.has("drawerBlur")) {
                 root.optInt("drawerBlur", DrawerBlur.DEFAULT)
                     .takeIf { it in DrawerBlur.MIN..DrawerBlur.MAX }
+            } else null,
+            showPageIndicator = if (root.has("showPageIndicator")) {
+                root.optBoolean("showPageIndicator", true)
             } else null,
             iconShape = if (root.has("iconShape")) {
                 root.optString("iconShape").takeIf { value ->

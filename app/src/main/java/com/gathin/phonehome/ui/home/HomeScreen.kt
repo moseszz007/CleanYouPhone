@@ -138,7 +138,8 @@ fun HomeScreen(
     onAddWidget: () -> Unit = {},
     onDeleteWidget: (HomeAppWidget) -> Unit = {},
     onWidgetResize: (HomeAppWidget, Int, Int) -> Unit = { _, _, _ -> },
-    onCycleWeatherCity: (() -> Unit)? = null
+    onCycleWeatherCity: (() -> Unit)? = null,
+    showPageIndicator: Boolean = true
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -430,7 +431,9 @@ fun HomeScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
-                        PageIndicator(page = page, pageCount = pageCount)
+                        if (showPageIndicator) {
+                            PageIndicator(page = page, pageCount = pageCount)
+                        }
                     }
                 }
             }
@@ -553,7 +556,9 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    PageIndicator(page = page, pageCount = pageCount)
+                    if (showPageIndicator) {
+                        PageIndicator(page = page, pageCount = pageCount)
+                    }
                 }
             }
             Box(
