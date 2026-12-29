@@ -39,6 +39,7 @@ fun HomeMenuPopup(
     onRefresh: () -> Unit,
     onCompact: () -> Unit,
     onEdit: () -> Unit = {},
+    onAutoFolders: (() -> Unit)? = null,
     onAddWidget: (() -> Unit)? = null,
     onAddPage: (() -> Unit)? = null,
     onRemoveEmptyPage: (() -> Unit)? = null,
@@ -85,6 +86,9 @@ fun HomeMenuPopup(
                 MenuRow(text = stringResource(R.string.dialog_menu_settings), onClick = onSettings)
                 MenuRow(text = stringResource(R.string.wallpapers_title), onClick = onWallpapers)
                 MenuRow(text = stringResource(R.string.dialog_menu_edit), onClick = onEdit)
+                if (onAutoFolders != null) {
+                    MenuRow(text = stringResource(R.string.dialog_menu_auto_folders), onClick = onAutoFolders)
+                }
                 if (onAddWidget != null) {
                     MenuRow(text = stringResource(R.string.dialog_menu_add_widget), onClick = onAddWidget)
                 }

@@ -291,10 +291,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerMounted by remember { mutableStateOf(false) }
     var drawerPrepared by remember { mutableStateOf(false) }
     val drawerAnim = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        // Compose the app drawer offscreen once home is idle, so opening it only moves an
-        // existing layer instead of composing the whole grid mid-gesture.
-        delay(350L)
+    val ready by viewModel.ready.collectAsStateWithLifecycle()
+    LaunchedEffect(ready) {
+        // Compose the app drawer offscreen once home has settled (after the entrance
+        // animation), so opening it only moves an existing layer instead of composing the
+        // whole grid mid-gesture.
+        if (!ready) return@LaunchedEffect
+        delay(420L)
         drawerPrepared = true
     }
     LaunchedEffect(drawerOpen, allAppsMode, drawerPrepared, effectsOn) {
@@ -310,9 +313,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var settingsMounted by remember { mutableStateOf(false) }
     var settingsPrepared by remember { mutableStateOf(false) }
     val settingsAnim = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        // Pre-compose the settings screen offscreen (after the drawer) so opening it is smooth.
-        delay(550L)
+    LaunchedEffect(ready) {
+        // Pre-compose the settings screen offscreen after the entrance animation and the
+        // other previews, so the launcher never builds several screens in one frame.
+        if (!ready) return@LaunchedEffect
+        delay(1100L)
         settingsPrepared = true
     }
     // Modal screens (wallpapers / onboarding / senior settings) are drawn above the settings
@@ -433,10 +438,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         dashboardProgress.snapTo(0f)
     }
 
-    LaunchedEffect(Unit) {
-        // Compose the dashboard offscreen once home is idle, so the first swipe
-        // only moves an existing layer instead of composing it mid-gesture.
-        delay(650L)
+    LaunchedEffect(ready) {
+        // Compose the dashboard offscreen once the home entrance animation is done, so the
+        // first swipe only moves an existing layer instead of composing it mid-gesture.
+        if (!ready) return@LaunchedEffect
+        delay(760L)
         dashboardPrepared = true
     }
 
@@ -477,6 +483,25 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     }
 
     val glassBackdrop = LocalGlassBackdrop.current
+    // Wait for stored settings + the first app scan before composing the home screen: this
+    // avoids flashing onboarding/empty grid and makes the launcher appear as one smooth block.
+    val appear = remember { Animatable(0f) }
+    var enterDone by remember { mutableStateOf(false) }
+    LaunchedEffect(ready) {
+        if (ready) {
+            if (effectsOn) {
+                appear.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
+                )
+            } else {
+                appear.snapTo(1f)
+            }
+            // Drop the full-screen animation layer once the entrance is finished so the GPU
+            // buffer it allocated is released instead of staying alive for the whole session.
+            enterDone = true
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -487,6 +512,23 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 if (rootWidthPx != size.width.toFloat()) rootWidthPx = size.width.toFloat()
             }
     ) {
+        if (ready) {
+        Box(
+            modifier = if (enterDone) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val a = appear.value
+                        alpha = a
+                        val s = 0.985f + 0.015f * a
+                        scaleX = s
+                        scaleY = s
+                        translationY = (1f - a) * 16.dp.toPx()
+                    }
+            }
+        ) {
         when {
             currentWallpaper != null -> {
                 Image(
@@ -641,6 +683,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onRefresh = viewModel::refresh,
                     onCompactHome = viewModel::compactHome,
                     onEditScreen = viewModel::startReorder,
+                    onAutoFolders = viewModel::autoSortIntoFolders,
                     editingLocked = desktopLocked,
                     homeEpoch = homeEpoch,
                     appWidgetHost = appWidgetHost,
@@ -766,6 +809,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 96.dp)
         )
+        }
+        }
     }
 
     selected?.let { app ->

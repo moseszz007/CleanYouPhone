@@ -98,6 +98,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gathin.phonehome.ui.components.AppIcon
 import com.gathin.phonehome.ui.components.LocalIconShape
 import com.gathin.phonehome.ui.components.iconShapeFor
 import com.gathin.phonehome.ui.components.rememberContentPadding
@@ -449,8 +450,8 @@ private fun SeniorAppTile(
             .padding(horizontal = 6.dp, vertical = metrics.padding),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            bitmap = app.icon,
+        AppIcon(
+            app = app,
             contentDescription = app.label,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -838,8 +839,8 @@ private fun SeniorAllApps(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        bitmap = app.icon,
+                    AppIcon(
+                        app = app,
                         contentDescription = app.label,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier

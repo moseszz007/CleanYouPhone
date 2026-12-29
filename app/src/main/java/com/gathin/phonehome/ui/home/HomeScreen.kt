@@ -135,6 +135,7 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onCompactHome: () -> Unit,
     onEditScreen: () -> Unit = {},
+    onAutoFolders: () -> Unit = {},
     editingLocked: Boolean = false,
     homeEpoch: Int = 0,
     appWidgetHost: AppWidgetHost? = null,
@@ -655,6 +656,10 @@ fun HomeScreen(
             onEdit = {
                 menuAnchor = null
                 onEditScreen()
+            },
+            onAutoFolders = {
+                menuAnchor = null
+                onAutoFolders()
             },
             onAddWidget = {
                 menuAnchor = null

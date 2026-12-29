@@ -370,4 +370,19 @@
     <string name="undo_removed_from_home">Приложение убрано с экрана</string>
     <string name="undo_removed_from_folder">Приложение убрано из папки</string>
     <string name="undo_folder_deleted">Папка удалена</string>
+    <string name="undo_auto_folder">Приложения разложены по папкам</string>
+    <string name="dialog_menu_auto_folders">Разложить по папкам</string>
+    <string name="auto_folder_finance">Финансы</string>
+    <string name="auto_folder_shopping">Магазины</string>
+    <string name="auto_folder_social">Соцсети и чаты</string>
+    <string name="auto_folder_games">Игры</string>
+    <string name="auto_folder_maps">Карты и транспорт</string>
+    <string name="auto_folder_health">Здоровье и аптеки</string>
+    <string name="auto_folder_food">Еда и доставка</string>
+    <string name="auto_folder_travel">Путешествия</string>
+    <string name="auto_folder_music">Музыка</string>
+    <string name="auto_folder_photo">Фото и видео</string>
+    <string name="auto_folder_work">Работа и документы</string>
+    <string name="auto_folder_internet">Интернет</string>
+    <string name="auto_folder_utilities">Инструменты</string>
 </resources>

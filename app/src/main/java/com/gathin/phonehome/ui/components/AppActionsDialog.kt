@@ -113,8 +113,8 @@ fun AppActionsDialog(
                     modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        bitmap = app.icon,
+                    AppIcon(
+                        app = app,
                         contentDescription = null,
                         modifier = Modifier
                             .size(30.dp)

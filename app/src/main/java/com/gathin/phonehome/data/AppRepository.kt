@@ -6,15 +6,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.util.Log
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.createBitmap
-import androidx.core.graphics.drawable.toBitmap
 import com.gathin.phonehome.data.model.AppAliasPolicy
+import com.gathin.phonehome.ui.components.AppIconCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,11 +28,12 @@ import java.util.Locale
 class AppRepository(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val iconCache = object : android.util.LruCache<String, ImageBitmap>(32 * 1024 * 1024) {
-        override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
-    }
     private val _apps = MutableStateFlow<List<AppInfo>>(emptyList())
     val apps: StateFlow<List<AppInfo>> = _apps.asStateFlow()
+
+    /** True once the first package scan finished (an empty list is still a finished scan). */
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
     private var refreshJob: Job? = null
 
     private val receiver = object : BroadcastReceiver() {
@@ -45,7 +41,7 @@ class AppRepository(context: Context) {
             val pkg = intent?.data?.schemeSpecificPart
             if (intent?.getBooleanExtra(Intent.EXTRA_REPLACING, false) == true) return
             if (!pkg.isNullOrBlank()) {
-                iconCache.snapshot().keys.filter { it.startsWith("$pkg/") }.forEach { iconCache.remove(it) }
+                AppIconCache.evictPackage(pkg)
             }
             refresh()
         }
@@ -71,6 +67,7 @@ class AppRepository(context: Context) {
             if (loaded.isNotEmpty() || _apps.value.isEmpty()) {
                 _apps.value = loaded
             }
+            _loaded.value = true
         }
     }
 
@@ -107,11 +104,11 @@ class AppRepository(context: Context) {
                 val system = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                 result.add(
                     AppInfo(
-                        entry.packageName,
-                        entry.activityName,
-                        label,
-                        icon(pm, info, "${entry.packageName}/${entry.activityName}"),
-                        system
+                        packageName = entry.packageName,
+                        activityName = entry.activityName,
+                        label = label,
+                        isSystem = system,
+                        category = appInfo?.category ?: 0
                     )
                 )
             }
@@ -157,27 +154,10 @@ class AppRepository(context: Context) {
         }
     }
 
-    private fun icon(pm: PackageManager, info: android.content.pm.ResolveInfo, key: String): ImageBitmap {
-        iconCache.get(key)?.let { return it }
-        val bitmap = try {
-            val drawable = info.loadIcon(pm)
-            drawable.toBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap()
-        } catch (e: Exception) {
-            Log.e("AppRepository", "icon failed for $key", e)
-            val bmp = createBitmap(96, 96)
-            val canvas = Canvas(bmp)
-            val color = (0xFF000000.toInt() or (key.hashCode() and 0x00FFFFFF))
-            canvas.drawColor(color)
-            bmp.asImageBitmap()
-        }
-        iconCache.put(key, bitmap)
-        return bitmap
-    }
-
     fun close() {
         refreshJob?.cancel()
         scope.cancel()
-        iconCache.evictAll()
+        AppIconCache.clear()
         try {
             appContext.unregisterReceiver(receiver)
         } catch (_: IllegalArgumentException) {

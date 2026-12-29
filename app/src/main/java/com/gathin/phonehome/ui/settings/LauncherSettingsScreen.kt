@@ -79,6 +79,7 @@ import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.data.model.WeatherCities
+import com.gathin.phonehome.ui.components.AppIcon
 import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.season.Season
@@ -1137,8 +1138,8 @@ private fun DockEditor(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (app != null) {
-                    Image(
-                        bitmap = app.icon,
+                    AppIcon(
+                        app = app,
                         contentDescription = app.label,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier

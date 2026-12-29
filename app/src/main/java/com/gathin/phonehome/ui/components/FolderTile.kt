@@ -131,8 +131,8 @@ fun FolderTile(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 row.forEach { app ->
-                                    Image(
-                                        bitmap = app.icon,
+                                    AppIcon(
+                                        app = app,
                                         contentDescription = null,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
@@ -203,8 +203,8 @@ fun FolderTile(
                     preview.chunked(columns).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                             row.forEach { app ->
-                                Image(
-                                    bitmap = app.icon,
+                                AppIcon(
+                                    app = app,
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
@@ -221,8 +221,8 @@ fun FolderTile(
                     preview.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             row.forEach { app ->
-                                Image(
-                                    bitmap = app.icon,
+                                AppIcon(
+                                    app = app,
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier

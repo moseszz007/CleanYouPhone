@@ -368,4 +368,19 @@
     <string name="undo_removed_from_home">App removed from screen</string>
     <string name="undo_removed_from_folder">App removed from folder</string>
     <string name="undo_folder_deleted">Folder deleted</string>
+    <string name="undo_auto_folder">Apps sorted into folders</string>
+    <string name="dialog_menu_auto_folders">Sort apps into folders</string>
+    <string name="auto_folder_finance">Finance</string>
+    <string name="auto_folder_shopping">Shopping</string>
+    <string name="auto_folder_social">Social &amp; chats</string>
+    <string name="auto_folder_games">Games</string>
+    <string name="auto_folder_maps">Maps &amp; transport</string>
+    <string name="auto_folder_health">Health &amp; pharmacy</string>
+    <string name="auto_folder_food">Food &amp; delivery</string>
+    <string name="auto_folder_travel">Travel</string>
+    <string name="auto_folder_music">Music</string>
+    <string name="auto_folder_photo">Photo &amp; video</string>
+    <string name="auto_folder_work">Work &amp; docs</string>
+    <string name="auto_folder_internet">Internet</string>
+    <string name="auto_folder_utilities">Utilities</string>
 </resources>

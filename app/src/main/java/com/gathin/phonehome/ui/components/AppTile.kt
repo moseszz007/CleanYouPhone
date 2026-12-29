@@ -74,8 +74,8 @@ fun AppTile(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Image(
-                bitmap = app.icon,
+            AppIcon(
+                app = app,
                 contentDescription = if (showLabel) null else app.label,
                 modifier = Modifier
                     .size((56 * iconScale).dp)

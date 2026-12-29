@@ -242,8 +242,8 @@ private fun DockItemContent(app: AppInfo) {
     val badgeCount = LocalNotificationBadges.current[app.packageName] ?: 0
     val locked = app.packageName in LocalLockedPackages.current
     Box(contentAlignment = Alignment.Center) {
-        Image(
-            bitmap = app.icon,
+        AppIcon(
+            app = app,
             contentDescription = null,
             modifier = Modifier
                 .size((56 * iconScale).dp)

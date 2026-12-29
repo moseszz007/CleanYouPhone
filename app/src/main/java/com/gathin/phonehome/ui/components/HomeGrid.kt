@@ -1398,8 +1398,8 @@ private fun TileContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Image(
-                bitmap = app.icon,
+            AppIcon(
+                app = app,
                 contentDescription = null,
                 modifier = Modifier
                     .size((56 * iconScale).dp)

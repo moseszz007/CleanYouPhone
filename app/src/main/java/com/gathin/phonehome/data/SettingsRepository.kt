@@ -165,6 +165,10 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { it[Keys.favoriteOrder] = packages.joinToString(",") }
     }
 
+    suspend fun setFavorites(packages: Set<String>) {
+        appContext.launcherDataStore.edit { it[Keys.favorites] = packages }
+    }
+
     suspend fun setHomeMode(mode: HomeMode) {
         appContext.launcherDataStore.edit { it[Keys.homeMode] = mode.key }
     }

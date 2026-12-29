@@ -382,8 +382,8 @@ fun FolderPopup(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        bitmap = draggedApp.icon,
+                    AppIcon(
+                        app = draggedApp,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
@@ -450,8 +450,8 @@ private fun FolderAppCell(
             .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            bitmap = app.icon,
+        AppIcon(
+            app = app,
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier

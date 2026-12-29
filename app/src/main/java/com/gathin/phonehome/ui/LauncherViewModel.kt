@@ -20,6 +20,9 @@ import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.ShortcutRepository
 import com.gathin.phonehome.data.UpdateChecker
 import com.gathin.phonehome.data.model.AppLock
+import com.gathin.phonehome.data.model.AutoFolderApp
+import com.gathin.phonehome.data.model.AutoFolderKind
+import com.gathin.phonehome.data.model.AutoFolders
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.DrawerBlur
 import com.gathin.phonehome.data.model.FOLDER_TOKEN_PREFIX
@@ -74,6 +77,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val shortcutRepository = ShortcutRepository(application)
 
     val apps: StateFlow<List<AppInfo>> = appRepository.apps
+
+    private val _settingsLoaded = MutableStateFlow(false)
+
+    /** True once the stored settings and the first app scan are both available. */
+    val ready: StateFlow<Boolean> = combine(appRepository.loaded, _settingsLoaded) { appsLoaded, settingsLoaded ->
+        appsLoaded && settingsLoaded
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val settings: StateFlow<LauncherSettings> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, LauncherSettings())
@@ -309,6 +319,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     init {
         viewModelScope.launch {
+            settingsRepository.settings.first()
+            _settingsLoaded.value = true
+        }
+        viewModelScope.launch {
             val loaded = apps.first { it.isNotEmpty() }
             val current = settingsRepository.settings.first()
             if (!current.favoritesInitialized) {
@@ -332,10 +346,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     val background = path?.let { wallpaperStore.loadBackground(it) }
                     _wallpaperBackground.value = background
                     _wallpaperLuminance.value = background?.let { wallpaperStore.luminance(it) }
-                    _drawerBackground.value = if (light) {
+                    // The blurred drawer backdrop is a full-screen bitmap: build it only when
+                    // the drawer is actually opened (in "all apps on screens" mode it is never
+                    // needed, so it must not sit in memory or slow down startup).
+                    drawerBgSpec = if (light || path == null) {
                         null
                     } else {
-                        path?.let { wallpaperStore.loadBlurredBackground(it, DrawerBlur.radius(drawerBlur)) }
+                        DrawerBgSpec(path, DrawerBlur.radius(drawerBlur))
+                    }
+                    if (drawerBgSpec == null) {
+                        drawerBgLoadedFor = null
+                        _drawerBackground.value = null
+                    } else if (_drawerOpen.value) {
+                        loadDrawerBackground()
                     }
                 }
         }
@@ -389,14 +412,36 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         appRepository.refresh(immediate = true)
     }
 
+    private data class DrawerBgSpec(val path: String, val blur: Int)
+    private var drawerBgSpec: DrawerBgSpec? = null
+    private var drawerBgLoadedFor: DrawerBgSpec? = null
+
+    private fun loadDrawerBackground() {
+        val spec = drawerBgSpec ?: return
+        if (drawerBgLoadedFor == spec && _drawerBackground.value != null) return
+        drawerBgLoadedFor = spec
+        viewModelScope.launch {
+            val bmp = withContext(Dispatchers.IO) {
+                wallpaperStore.loadBlurredBackground(spec.path, spec.blur)
+            }
+            if (drawerBgSpec == spec) {
+                _drawerBackground.value = bmp
+            } else {
+                drawerBgLoadedFor = null
+            }
+        }
+    }
+
     fun openDrawer() {
         _drawerOpen.value = true
+        loadDrawerBackground()
     }
 
     fun openSearch() {
         _query.value = ""
         _drawerOpen.value = true
         _searchFocus.value += 1
+        loadDrawerBackground()
     }
 
     fun closeDrawer() {
@@ -778,6 +823,65 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 if (updatedDock.size != dock.size) settingsRepository.setDock(updatedDock)
             }
         }
+    }
+
+    /**
+     * Sorts loose apps on the home screen into themed folders (Финансы, Магазины, Игры ...)
+     * using [AutoFolders]. Existing folders and the dock are left untouched; apps that do not
+     * match any category stay where they are. Can be reverted from the snackbar (Undo).
+     */
+    fun autoSortIntoFolders() {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val allMode = current.homeMode == HomeMode.ALL_APPS
+                val dock = dockForSettings(current).toSet()
+                val inFolders = current.folders.flatMap { it.packages }.toSet()
+                val hidden = current.hiddenPackages
+                val loose = homeItems.value
+                    .filterIsInstance<HomeItem.App>()
+                    .map { it.app }
+                    .filter { it.packageName !in inFolders && it.packageName !in dock && it.packageName !in hidden }
+                    .map { AutoFolderApp(it.packageName, it.label, it.category) }
+                val groups = AutoFolders.group(loose)
+                if (groups.isEmpty()) return@withLock
+                val app = getApplication<Application>()
+                val newFolders = groups.map { (kind, packages) ->
+                    FolderData(
+                        id = UUID.randomUUID().toString(),
+                        name = app.getString(autoFolderNameRes(kind)),
+                        packages = packages,
+                        large = false
+                    )
+                }
+                val tokens = newFolders.map { FOLDER_TOKEN_PREFIX + it.id }
+                val moved = groups.values.flatten().toSet()
+                recordUndo(R.string.undo_auto_folder, current)
+                settingsRepository.setFolders(current.folders + newFolders)
+                if (allMode) {
+                    settingsRepository.setScreenOrder(current.screenOrder.filterNot { it in moved } + tokens)
+                } else {
+                    settingsRepository.setFavorites(current.favoritePackages - moved)
+                    settingsRepository.setFavoriteOrder(current.favoriteOrder.filterNot { it in moved } + tokens)
+                }
+            }
+        }
+    }
+
+    private fun autoFolderNameRes(kind: AutoFolderKind): Int = when (kind) {
+        AutoFolderKind.FINANCE -> R.string.auto_folder_finance
+        AutoFolderKind.SHOPPING -> R.string.auto_folder_shopping
+        AutoFolderKind.SOCIAL -> R.string.auto_folder_social
+        AutoFolderKind.GAMES -> R.string.auto_folder_games
+        AutoFolderKind.MAPS -> R.string.auto_folder_maps
+        AutoFolderKind.HEALTH -> R.string.auto_folder_health
+        AutoFolderKind.FOOD -> R.string.auto_folder_food
+        AutoFolderKind.TRAVEL -> R.string.auto_folder_travel
+        AutoFolderKind.MUSIC -> R.string.auto_folder_music
+        AutoFolderKind.PHOTO -> R.string.auto_folder_photo
+        AutoFolderKind.WORK -> R.string.auto_folder_work
+        AutoFolderKind.INTERNET -> R.string.auto_folder_internet
+        AutoFolderKind.UTILITIES -> R.string.auto_folder_utilities
     }
 
     fun reorderFolderApps(folderId: String, packages: List<String>) {
