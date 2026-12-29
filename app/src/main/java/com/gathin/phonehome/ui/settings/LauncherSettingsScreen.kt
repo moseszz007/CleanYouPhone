@@ -113,6 +113,7 @@ fun LauncherSettingsScreen(
     onSeason: (String) -> Unit,
     onGlass: (Boolean) -> Unit,
     onShadeGlass: (Boolean) -> Unit = {},
+    onEnsureDefaultHome: (Boolean) -> Unit = {},
     onDrawerBlur: (Int) -> Unit,
     onWeather: (Boolean) -> Unit,
     onWeatherCity: (String) -> Unit,
@@ -314,6 +315,12 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_lock_desktop),
                         checked = settings.lockDesktop,
                         onCheckedChange = onLockDesktop
+                    )
+                }
+                item {
+                    DefaultHomeAndImportRows(
+                        ensureDefaultHome = settings.ensureDefaultHome,
+                        onEnsureDefaultHome = onEnsureDefaultHome
                     )
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_widgets)) }
@@ -1079,6 +1086,134 @@ private fun gestureActionLabel(action: String): String = stringResource(
         else -> R.string.gesture_none
     }
 )
+
+@Composable
+private fun DefaultHomeAndImportRows(
+    ensureDefaultHome: Boolean,
+    onEnsureDefaultHome: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    var roleTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val roleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { roleTick++ }
+    val roleManager = remember {
+        if (android.os.Build.VERSION.SDK_INT >= 29) context.getSystemService(android.app.role.RoleManager::class.java) else null
+    }
+    val isDefault = remember(roleTick) {
+        runCatching {
+            val rm = roleManager
+            if (android.os.Build.VERSION.SDK_INT >= 29 && rm != null &&
+                rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+            ) {
+                rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+            } else {
+                val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                context.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                    ?.activityInfo?.packageName == context.packageName
+            }
+        }.getOrDefault(false)
+    }
+    fun requestHome() {
+        val rm = roleManager
+        val launched = android.os.Build.VERSION.SDK_INT >= 29 && rm != null &&
+            rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) &&
+            runCatching {
+                roleLauncher.launch(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                true
+            }.getOrDefault(false)
+        if (!launched) {
+            runCatching {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_HOME_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+    var showImportDialog by remember { mutableStateOf(false) }
+    var accessibilityOn by remember { mutableStateOf(false) }
+    Column {
+        SwitchRow(
+            title = stringResource(R.string.settings_ensure_default_home),
+            checked = ensureDefaultHome,
+            onCheckedChange = onEnsureDefaultHome
+        )
+        SettingsRow(
+            title = stringResource(
+                if (isDefault) R.string.settings_home_default_ok else R.string.settings_make_home_default
+            ),
+            selected = isDefault,
+            onClick = { if (!isDefault) requestHome() }
+        )
+        SettingsRow(
+            title = stringResource(R.string.settings_import_layout),
+            selected = false,
+            onClick = {
+                accessibilityOn = com.gathin.phonehome.access.LayoutImport.isAccessibilityEnabled(context)
+                showImportDialog = true
+            }
+        )
+    }
+    if (showImportDialog) {
+        val accessOn = com.gathin.phonehome.access.LayoutImport.isAccessibilityEnabled(context)
+        GlassDialog(
+            onDismissRequest = { showImportDialog = false },
+            title = stringResource(R.string.layout_import_title),
+            confirmButton = {
+                TextButton(onClick = {
+                    if (!accessOn) {
+                        runCatching {
+                            context.startActivity(
+                                Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    } else {
+                        com.gathin.phonehome.access.LayoutImport.setActive(context, true)
+                        showImportDialog = false
+                        runCatching {
+                            context.startActivity(
+                                Intent(android.provider.Settings.ACTION_HOME_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }
+                }) {
+                    Text(
+                        stringResource(
+                            if (accessOn) R.string.layout_import_start else R.string.layout_import_enable_access
+                        ),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImportDialog = false }) {
+                    Text(stringResource(R.string.dialog_close), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.layout_import_steps),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(
+                            if (accessOn) R.string.layout_import_access_on else R.string.layout_import_access_off
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (accessOn) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        )
+    }
+}
 
 @Composable
 private fun SectionTitle(text: String) {

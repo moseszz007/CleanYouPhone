@@ -392,4 +392,15 @@
     <string name="weather_forecast_title">Daily forecast</string>
     <string name="weather_cities_title">Cities</string>
     <string name="clock_unavailable">Couldn\'t open clock</string>
+    <string name="settings_ensure_default_home">Keep as default home</string>
+    <string name="settings_make_home_default">Make CleanYouPhone default home</string>
+    <string name="settings_home_default_ok">CleanYouPhone is default home</string>
+    <string name="settings_import_layout">Copy layout from stock launcher</string>
+    <string name="undo_layout_imported">Layout copied</string>
+    <string name="layout_import_title">Copy layout</string>
+    <string name="layout_import_steps">1. Allow CleanYouPhone accessibility service.\n2. Make the stock launcher the default home.\n3. Press Home - the stock launcher opens and CleanYouPhone captures all pages and folders.\n4. CleanYouPhone opens automatically afterwards and applies the layout (undoable from the snackbar).</string>
+    <string name="layout_import_enable_access">Enable access</string>
+    <string name="layout_import_start">Start</string>
+    <string name="layout_import_access_on">Accessibility service enabled</string>
+    <string name="layout_import_access_off">Accessibility service disabled</string>
 </resources>

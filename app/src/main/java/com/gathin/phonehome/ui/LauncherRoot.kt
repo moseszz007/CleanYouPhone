@@ -305,6 +305,52 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val resumeTick by viewModel.launcherResumeTick.collectAsStateWithLifecycle()
     val returnAnim = remember { Animatable(1f) }
     var returning by remember { mutableStateOf(false) }
+    // Default-home watchdog: if another launcher became default (e.g. after an OEM update),
+    // ask the system to make CleanYouPhone home again (unless a stock-layout import is active).
+    val homeRoleManager = remember {
+        if (Build.VERSION.SDK_INT >= 29) context.getSystemService(android.app.role.RoleManager::class.java) else null
+    }
+    val homeRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    fun isDefaultHomeNow(): Boolean = runCatching {
+        val rm = homeRoleManager
+        if (Build.VERSION.SDK_INT >= 29 && rm != null &&
+            rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+        ) {
+            rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+        } else {
+            val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            context.packageManager.resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName == context.packageName
+        }
+    }.getOrDefault(false)
+    fun requestDefaultHome() {
+        val rm = homeRoleManager
+        val launched = Build.VERSION.SDK_INT >= 29 && rm != null &&
+            rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && runCatching {
+            homeRoleLauncher.launch(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+            true
+        }.getOrDefault(false)
+        if (!launched) {
+            runCatching {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_HOME_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+    var lastRolePromptAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    LaunchedEffect(ready, resumeTick, settings.onboardingDone, settings.ensureDefaultHome) {
+        if (!ready || !settings.onboardingDone || !settings.ensureDefaultHome) return@LaunchedEffect
+        if (com.gathin.phonehome.access.LayoutImport.isActive(context) ||
+            com.gathin.phonehome.access.LayoutImport.hasResult(context)
+        ) return@LaunchedEffect
+        if (isDefaultHomeNow()) return@LaunchedEffect
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastRolePromptAt < 90_000L) return@LaunchedEffect
+        lastRolePromptAt = now
+        requestDefaultHome()
+    }
     LaunchedEffect(resumeTick) {
         if (resumeTick > 0 && ready && effectsOn) {
             returning = true
@@ -1110,6 +1156,7 @@ private fun LauncherSettingsLayer(
         onSeason = viewModel::setSeasonChoice,
         onGlass = viewModel::setGlassEffect,
         onShadeGlass = viewModel::setShadeGlass,
+        onEnsureDefaultHome = viewModel::setEnsureDefaultHome,
         onDrawerBlur = viewModel::setDrawerBlur,
         onWeather = viewModel::setWeatherEnabled,
         onWeatherCity = viewModel::setWeatherCity,

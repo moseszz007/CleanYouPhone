@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         applyHighRefreshRate()
         LauncherNotificationListener.requestRebind(this)
+        launcherViewModel.applyImportedLayoutIfAny()
         if (firstResume) {
             firstResume = false
             paused = false

@@ -653,6 +653,80 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setEnsureDefaultHome(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setEnsureDefaultHome(enabled) }
+    }
+
+    /**
+     * Applies a layout captured from the stock launcher (by accessibility service): pages,
+     * row/column order, folders and dock. Called on every launcher resume; no-op when no
+     * captured result file exists.
+     */
+    fun applyImportedLayoutIfAny() {
+        val ctx = getApplication<Application>()
+        if (!com.gathin.phonehome.access.LayoutImport.hasResult(ctx)) return
+        val result = com.gathin.phonehome.access.LayoutImport.takeResult(ctx) ?: return
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val installed = apps.value
+                if (installed.isEmpty()) return@withLock
+                fun norm(s: String): String =
+                    s.lowercase().replace('ё', 'е').replace(Regex("\\s+"), " ").trim()
+                val byLabel = installed.groupBy { norm(it.label) }
+                fun match(label: String): AppInfo? {
+                    val n = norm(label)
+                    if (n.isEmpty()) return null
+                    byLabel[n]?.firstOrNull()?.let { return it }
+                    return installed.firstOrNull {
+                        val l = norm(it.label)
+                        l.isNotEmpty() && minOf(l.length, n.length) >= 4 && (l.startsWith(n) || n.startsWith(l))
+                    }
+                }
+                val tokens = ArrayList<String>()
+                val newFolders = ArrayList<FolderData>()
+                val favApps = LinkedHashSet<String>()
+                for (page in result.pages) {
+                    for (item in page.items) {
+                        when (item.kind) {
+                            "app" -> {
+                                val app = match(item.label) ?: continue
+                                if (favApps.add(app.packageName)) tokens += app.packageName
+                            }
+                            "folder" -> {
+                                val pkgs = item.packages.mapNotNull { l -> match(l)?.packageName }.distinct()
+                                if (pkgs.isEmpty()) continue
+                                val folder = FolderData(
+                                    id = UUID.randomUUID().toString(),
+                                    name = item.label.ifBlank { ctx.getString(R.string.folder_default_name) },
+                                    packages = pkgs,
+                                    large = item.large
+                                )
+                                newFolders += folder
+                                tokens += FOLDER_TOKEN_PREFIX + folder.id
+                            }
+                            else -> tokens += GAP_TOKEN_PREFIX + UUID.randomUUID().toString()
+                        }
+                    }
+                }
+                if (favApps.isEmpty() && newFolders.isEmpty()) return@withLock
+                val dockPkgs = result.dockLabels.mapNotNull { match(it)?.packageName }
+                    .distinct().take(DockRules.MAX_APPS)
+                recordUndo(R.string.undo_layout_imported, current)
+                settingsRepository.setFolders(newFolders)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    settingsRepository.setScreenOrder(tokens)
+                } else {
+                    settingsRepository.setFavorites(favApps)
+                    settingsRepository.setFavoriteOrder(tokens)
+                    settingsRepository.setFavoritesInitialized(true)
+                }
+                if (dockPkgs.isNotEmpty()) settingsRepository.setDock(dockPkgs)
+                _launcherResumeTick.value += 1
+            }
+        }
+    }
+
     fun setShadeGlass(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShadeGlass(enabled) }
     }

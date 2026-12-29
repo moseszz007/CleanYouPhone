@@ -44,7 +44,7 @@
     <string name="settings_status_on">Включено</string>
     <string name="settings_status_off">Выключено</string>
     <string name="lock_need_accessibility">Включите службу специальных возможностей CleanYouPhone в настройках</string>
-    <string name="accessibility_service_description">Используется только для выключения экрана двойным тапом по пустому месту</string>
+    <string name="accessibility_service_description">Выключение экрана двойным тапом и копирование раскладки из стокового лаунчера</string>
     <string name="drawer_call">Позвонить</string>
     <string name="drawer_contacts_permission">Искать в контактах — разрешить доступ</string>
     <string name="drawer_settings_result">Настройки лаунчера</string>
@@ -394,4 +394,15 @@
     <string name="weather_forecast_title">Прогноз на дни</string>
     <string name="weather_cities_title">Города</string>
     <string name="clock_unavailable">Не удалось открыть часы</string>
+    <string name="settings_ensure_default_home">Следить, чтобы лаунчер оставался домашним</string>
+    <string name="settings_make_home_default">Сделать CleanYouPhone домашним</string>
+    <string name="settings_home_default_ok">CleanYouPhone — домашний экран</string>
+    <string name="settings_import_layout">Скопировать раскладку из стокового лаунчера</string>
+    <string name="undo_layout_imported">Раскладка скопирована</string>
+    <string name="layout_import_title">Копирование раскладки</string>
+    <string name="layout_import_steps">1. Разрешите спец. возможности CleanYouPhone.\n2. Сделайте домашним стоковый лаунчер.\n3. Нажмите «Домой» — стоковый лаунчер откроется, CleanYouPhone автоматически снимет раскладку всех страниц и папок.\n4. После окончания CleanYouPhone откроется сам — раскладка применится (можно отменить во всплывающей подсказке).</string>
+    <string name="layout_import_enable_access">Включить доступ</string>
+    <string name="layout_import_start">Начать</string>
+    <string name="layout_import_access_on">Спец. возможности включены</string>
+    <string name="layout_import_access_off">Спец. возможности выключены</string>
 </resources>

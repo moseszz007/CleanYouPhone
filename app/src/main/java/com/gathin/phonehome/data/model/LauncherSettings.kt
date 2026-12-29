@@ -20,6 +20,7 @@ data class LauncherSettings(
     val swipeDownAction: String = GestureActions.NOTIFICATIONS,
     val doubleTapLock: Boolean = false,
     val lockDesktop: Boolean = false,
+    val ensureDefaultHome: Boolean = true,
     val dockSlots: Int = DockRules.MAX_APPS,
     val homeWidgets: List<String> = listOf(HomeWidgets.CLOCK_WEATHER),
     val gridColumns: Int = 0,

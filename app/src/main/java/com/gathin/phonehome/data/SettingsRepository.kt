@@ -63,6 +63,7 @@ class SettingsRepository(context: Context) {
         val season = stringPreferencesKey("season_choice")
         val glass = booleanPreferencesKey("glass_effect")
         val shadeGlass = booleanPreferencesKey("shade_glass")
+        val ensureDefaultHome = booleanPreferencesKey("ensure_default_home")
         val drawerBlur = intPreferencesKey("drawer_blur")
         val weatherEnabled = booleanPreferencesKey("weather_enabled")
         val weatherCity = stringPreferencesKey("weather_city")
@@ -133,6 +134,7 @@ class SettingsRepository(context: Context) {
                 seasonChoice = prefs[Keys.season] ?: "auto",
                 glassEffect = prefs[Keys.glass] ?: true,
                 shadeGlass = prefs[Keys.shadeGlass] ?: false,
+                ensureDefaultHome = prefs[Keys.ensureDefaultHome] ?: true,
                 drawerBlur = DrawerBlur.normalize(prefs[Keys.drawerBlur] ?: DrawerBlur.DEFAULT),
                 weatherEnabled = prefs[Keys.weatherEnabled] ?: true,
                 weatherCity = prefs[Keys.weatherCity] ?: "Пенза",
@@ -191,6 +193,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setEffectsEnabled(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.effectsEnabled] = enabled }
+    }
+
+    suspend fun setEnsureDefaultHome(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.ensureDefaultHome] = enabled }
     }
 
     suspend fun setShadeGlass(enabled: Boolean) {
