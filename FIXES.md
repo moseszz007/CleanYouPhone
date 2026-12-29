@@ -654,6 +654,15 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 10/10.
 - Версия `1.2.43` (versionCode 99).
 
+## Доработка 69 (29.12.2026) — авто-копия настроек (быстрое восстановление)
+- **`data/AutoBackup.kt`** (новый): снимок настроек JSON в приватном файле `files/auto-backup.json` (атомарная запись через `.tmp` + `renameTo`, чтение с `runCatching`).
+- **`LauncherViewModel`:** коллектор `settingsRepository.settings.distinctUntilChanged().collectLatest { delay(1500); if (onboardingDone) AutoBackup.save(...) }` — дебаунс 1.5 с, запись в `Dispatchers.IO`; `restoreAutoBackup(): Boolean` — читает снимок, разбирает `SettingsBackup.fromJson` и применяет `applyRestore` (false, если файла нет или он повреждён).
+- **Настройки (`LauncherSettingsScreen`):** в секции «Резервная копия» три кнопки: «Сохранить» | «Восстановить» | «Авто-копия» (последняя восстанавливает из снимка и показывает «Настройки восстановлены» / «Не удалось прочитать файл»). Строка `settings_auto_restore` ru/en.
+- **Тесты:** новый `AutoBackupTest` (2 инструментальных: сохранение/чтение снимка, отсутствующий файл → null) и `LauncherUiTest.settingsAutoBackupButtonRestores` (клик «Авто-копия» вызывает коллбэк и показывает «Настройки восстановлены») → **13 инструментальных тестов**, 104 юнит-теста.
+- Проверено на устройстве (Realme, debug): после онбординга создан `files/auto-backup.json` (1832 байта), в настройках кнопка «Авто-копия» → «Настройки восстановлены»; `FATAL` нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **13/13**.
+- Версия `1.2.44` (versionCode 100).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.

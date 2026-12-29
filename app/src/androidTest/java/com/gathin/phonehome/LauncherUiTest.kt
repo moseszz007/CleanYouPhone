@@ -108,7 +108,8 @@ class LauncherUiTest {
         onCheckUpdates: () -> Unit = {},
         onTheme: (ThemeMode) -> Unit = {},
         onWeatherCities: (String, List<String>) -> Unit = { _, _ -> },
-        onIconShape: (String) -> Unit = {}
+        onIconShape: (String) -> Unit = {},
+        onRestoreAutoBackup: () -> Boolean = { false }
     ) {
         LauncherSettingsScreen(
             settings = settings,
@@ -148,6 +149,7 @@ class LauncherUiTest {
             onToggleLocked = {},
             onExport = { "{}" },
             onRestore = { false },
+            onRestoreAutoBackup = onRestoreAutoBackup,
             onOpenWallpapers = {},
             onClearWallpaper = {},
             onOpenSeniorSettings = {},
@@ -158,6 +160,17 @@ class LauncherUiTest {
 
     private fun scrollToText(text: String) {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun settingsAutoBackupButtonRestores() {
+        var calls = 0
+        rule.setContent { SettingsContent(onRestoreAutoBackup = { calls++; true }) }
+        scrollToText("Авто-копия")
+        rule.onNodeWithText("Авто-копия").performClick()
+        assertEquals(1, calls)
+        scrollToText("Настройки восстановлены")
+        rule.onNodeWithText("Настройки восстановлены").assertIsDisplayed()
     }
 
     @Test

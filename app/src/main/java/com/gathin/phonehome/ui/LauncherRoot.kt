@@ -1002,6 +1002,7 @@ private fun LauncherSettingsLayer(
         onToggleLocked = { app -> viewModel.setAppLocked(app, app.packageName !in settings.lockedPackages) },
         onExport = viewModel::exportSettings,
         onRestore = viewModel::restoreSettings,
+        onRestoreAutoBackup = viewModel::restoreAutoBackup,
         onOpenWallpapers = viewModel::openWallpapers,
         onClearWallpaper = viewModel::clearWallpaper,
         onOpenSeniorSettings = viewModel::openSeniorSettings,

@@ -123,6 +123,7 @@ fun LauncherSettingsScreen(
     onToggleLocked: (AppInfo) -> Unit,
     onExport: () -> String,
     onRestore: (String) -> Boolean,
+    onRestoreAutoBackup: () -> Boolean = { false },
     onOpenWallpapers: () -> Unit,
     onClearWallpaper: () -> Unit,
     onOpenSeniorSettings: () -> Unit,
@@ -622,13 +623,13 @@ fun LauncherSettingsScreen(
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         TextButton(
                             onClick = { createBackup.launch("launcher-settings.json") },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(stringResource(R.string.settings_save))
+                            Text(stringResource(R.string.settings_save), maxLines = 1)
                         }
                         TextButton(
                             onClick = {
@@ -637,7 +638,19 @@ fun LauncherSettingsScreen(
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(stringResource(R.string.settings_restore))
+                            Text(stringResource(R.string.settings_restore), maxLines = 1)
+                        }
+                        TextButton(
+                            onClick = {
+                                backupMessage = if (onRestoreAutoBackup()) {
+                                    backupRestoredMessage
+                                } else {
+                                    backupReadFailedMessage
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.settings_auto_restore), maxLines = 1)
                         }
                     }
                 }

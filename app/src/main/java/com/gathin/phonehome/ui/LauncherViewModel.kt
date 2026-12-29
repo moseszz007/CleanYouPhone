@@ -14,6 +14,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.AppRepository
 import com.gathin.phonehome.data.AppShortcut
+import com.gathin.phonehome.data.AutoBackup
 import com.gathin.phonehome.data.SettingsRepository
 import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.ShortcutRepository
@@ -45,6 +46,7 @@ import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.WeatherRepository
 import com.gathin.phonehome.util.PackageUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -61,6 +63,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -350,6 +353,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             apps.collect { defaultDockCache = null }
+        }
+        // Keep a debounced JSON snapshot of the settings for quick recovery ("auto backup").
+        viewModelScope.launch {
+            val appContext = getApplication<Application>()
+            settingsRepository.settings
+                .distinctUntilChanged()
+                .collectLatest { current ->
+                    delay(1_500)
+                    if (current.onboardingDone) {
+                        val json = SettingsBackup.toJson(current)
+                        withContext(Dispatchers.IO) { AutoBackup.save(appContext, json) }
+                    }
+                }
         }
     }
 
@@ -1154,6 +1170,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun exportSettings(): String = SettingsBackup.toJson(settings.value)
 
     fun restoreSettings(text: String): Boolean {
+        val restored = SettingsBackup.fromJson(text) ?: return false
+        viewModelScope.launch { settingsRepository.applyRestore(restored) }
+        return true
+    }
+
+    /** Restores the settings from the last automatic snapshot; false when it is missing or broken. */
+    fun restoreAutoBackup(): Boolean {
+        val app = getApplication<Application>()
+        val text = AutoBackup.load(app) ?: return false
         val restored = SettingsBackup.fromJson(text) ?: return false
         viewModelScope.launch { settingsRepository.applyRestore(restored) }
         return true
