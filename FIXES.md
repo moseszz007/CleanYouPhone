@@ -637,6 +637,13 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (102 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **9/9**.
 - Версия `1.2.41` (versionCode 97).
 
+## Доработка 67 (29.12.2026) — baseline profile: диалог городов погоды и переключение города с виджета
+- **`BaselineProfileGenerator`:** после экрана настроек добавлен сценарий: прокрутка до строки «Города для погоды…» (поиск по `textStartsWith`, до 5 свайпов), открытие диалога, ввод «Москва» через `UiObject2.setText`, «Добавить», «Готово», возврат на главный экран и два тапа по блоку погоды на карточке (`x≈0.80w`, `y≈0.14h`) — покрыты `WeatherCitiesDialog`, `WeatherCities`-операции, `cycleWeatherCity`, перезагрузка погоды и перерисовка виджета с новым городом.
+- **Профиль перегенерирован** (`:app:generateReleaseBaselineProfile`, Realme RMX3474, анимации 0→1): **22 638 правил** (+866 / −605 к 22 377, 93,67% без изменений); `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` обновлены, release APK содержит `assets/dexopt/baseline.prof` + `.profm`.
+- Примечание: во время генерации к adb был подключён второй USB-девайс `92bbe6f294d84a69` — задача выполнялась на `ANDROID_SERIAL=65b23150`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (102 юнит-теста, 0 failures, lint 0 errors / 0 warnings).
+- Версия `1.2.42` (versionCode 98).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.

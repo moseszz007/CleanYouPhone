@@ -11,7 +11,8 @@ import org.junit.runner.RunWith
 /**
  * Generates the baseline profile for CleanYouPhone: cold start, home page swipe,
  * adding a second page (collapsed widget, full-height grid), dashboard swipe,
- * the app drawer (including search) and the launcher settings screen.
+ * the app drawer (including search), the launcher settings screen and the weather
+ * cities dialog + cycling the city from the home widget.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -70,8 +71,38 @@ class BaselineProfileGenerator {
                 device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 15)
                 Thread.sleep(300)
             }
+
+            // Weather cities: open the saved cities dialog, add a city, close it and cycle the
+            // city by tapping the weather block on the home card.
+            var citiesRow = device.findObject(By.textStartsWith("Города для погоды"))
+            var scrolls = 0
+            while (citiesRow == null && scrolls < 5) {
+                device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 15)
+                Thread.sleep(300)
+                citiesRow = device.findObject(By.textStartsWith("Города для погоды"))
+                scrolls++
+            }
+            runCatching { citiesRow?.click() }
+            Thread.sleep(500)
+            val cityInput = device.findObject(By.clazz("android.widget.EditText"))
+            runCatching { cityInput?.setText("Москва") }
+            Thread.sleep(300)
+            val addCity = device.findObject(By.text("Добавить")) ?: device.findObject(By.text("Add"))
+            runCatching { addCity?.click() }
+            Thread.sleep(400)
+            val doneCities = device.findObject(By.text("Готово")) ?: device.findObject(By.text("Done"))
+            runCatching { doneCities?.click() }
+            Thread.sleep(400)
+            device.pressBack()
+            Thread.sleep(500)
             device.pressBack()
             Thread.sleep(600)
+            val weatherX = (w * 0.80f).toInt()
+            val weatherY = (h * 0.14f).toInt()
+            device.click(weatherX, weatherY)
+            Thread.sleep(900)
+            device.click(weatherX, weatherY)
+            Thread.sleep(900)
 
             // Open and close settings from the drawer.
             device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20)
