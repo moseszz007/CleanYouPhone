@@ -22,7 +22,10 @@ class BaselineProfileGenerator {
     @Test
     fun generate() {
         rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
-            pressHome()
+            // Open a neutral system app instead of pressHome(): when the launcher is the default
+            // home, HOME would start it before startActivityAndWait and skew the startup profile.
+            device.executeShellCommand("am start -a android.settings.SETTINGS")
+            Thread.sleep(400)
             startActivityAndWait()
             device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
             val w = device.displayWidth

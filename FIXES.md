@@ -696,8 +696,16 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 14/14.
 - Версия `1.2.48` (versionCode 104).
 
+## Доработка 74 (29.12.2026) — CleanYouPhone назначен домашним экраном, бенчмарки и генератор профиля не зависят от стокового HOME
+- **Устройство Realme `65b23150`:** `adb shell cmd package set-home-activity com.gathin.phonehome/.MainActivity` → `Success`; `resolve-activity` для HOME возвращает `com.gathin.phonehome/.MainActivity`; проверено: из системных «Настроек» клавиша Домой (`KEYCODE_HOME`) возвращает в CleanYouPhone (`topResumedActivity=com.gathin.phonehome/.MainActivity`), главный экран на месте, `FATAL` нет. (При переустановке приложения настройка домашнего экрана сбрасывается — после установки release нужно повторить `set-home-activity`.)
+- **`MacrobenchmarkTest`:** `setupBlock` больше не вызывает `pressHome()` (когда лаунчер — домашний, HOME запускает сам лаунчер и ломает смысл COLD-замера) — вместо этого `openSettingsApp()`: `am start -a android.settings.SETTINGS` + 400 мс, затем `startActivityAndWait()`. `returnHomeFrames` в измерении открывает системные настройки и возвращает задачу лаунчера через `am start -n com.gathin.phonehome/.MainActivity` (при реальном HOME-нажатии, когда лаунчер — домашний, система возвращает его **без единой перерисовки — 0 кадров**, что `FrameTimingMetric` не может записать). Замер: 0–1 кадр на возврат, медленных кадров нет.
+- **`BaselineProfileGenerator`:** старт сценария вместо `pressHome()` — `am start -a android.settings.SETTINGS` + 400 мс, затем `startActivityAndWait()` (иначе при домашнем лаунчере HOME запускал бы его до замера и портил startup-профиль). Профиль (22 649 правил) не перегенерировался — правила приложения не изменились.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 14/14; release 1.2.49 установлен fresh, онбординг пройден, домашний экран назначен, `FATAL` нет.
+- Версия `1.2.49` (versionCode 105).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
+- На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.

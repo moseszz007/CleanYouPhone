@@ -2,6 +2,7 @@ package com.gathin.phonehome.baselineprofile
 
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
@@ -23,6 +24,16 @@ class MacrobenchmarkTest {
     @get:Rule
     val rule = MacrobenchmarkRule()
 
+    /**
+     * Brings a neutral system app to the foreground before the launcher is started.
+     * Used instead of pressHome(): when CleanYouPhone is the default home, HOME would start
+     * the launcher itself and break cold-start / setup semantics.
+     */
+    private fun MacrobenchmarkScope.openSettingsApp() {
+        device.executeShellCommand("am start -a android.settings.SETTINGS")
+        Thread.sleep(400)
+    }
+
     @Test
     fun startupCold() {
         rule.measureRepeated(
@@ -31,7 +42,7 @@ class MacrobenchmarkTest {
             compilationMode = CompilationMode.DEFAULT,
             startupMode = StartupMode.COLD,
             iterations = 5,
-            setupBlock = { pressHome() }
+            setupBlock = { openSettingsApp() }
         ) {
             startActivityAndWait()
         }
@@ -46,7 +57,7 @@ class MacrobenchmarkTest {
             startupMode = StartupMode.WARM,
             iterations = 3,
             setupBlock = {
-                pressHome()
+                openSettingsApp()
                 startActivityAndWait()
                 device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
                 Thread.sleep(800)
@@ -74,7 +85,7 @@ class MacrobenchmarkTest {
             startupMode = StartupMode.WARM,
             iterations = 3,
             setupBlock = {
-                pressHome()
+                openSettingsApp()
                 startActivityAndWait()
                 device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
                 Thread.sleep(800)
@@ -99,7 +110,7 @@ class MacrobenchmarkTest {
             startupMode = StartupMode.WARM,
             iterations = 3,
             setupBlock = {
-                pressHome()
+                openSettingsApp()
                 startActivityAndWait()
                 device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
                 Thread.sleep(800)
@@ -128,7 +139,7 @@ class MacrobenchmarkTest {
             startupMode = StartupMode.WARM,
             iterations = 3,
             setupBlock = {
-                pressHome()
+                openSettingsApp()
                 startActivityAndWait()
                 device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
                 Thread.sleep(800)
@@ -165,14 +176,16 @@ class MacrobenchmarkTest {
             startupMode = StartupMode.WARM,
             iterations = 3,
             setupBlock = {
-                pressHome()
+                openSettingsApp()
                 startActivityAndWait()
                 device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
                 Thread.sleep(800)
             }
         ) {
-            // Leave to another app and come back with the HOME intent: measures the launcher
-            // re-appearing after the activity is resumed from the background.
+            // Leave to another app and bring the launcher task back: measures the screen
+            // re-appearing after the activity is resumed from the background. Note: a plain
+            // HOME press when the launcher is the default home resumes it without any redraw
+            // (zero frames), which FrameTimingMetric cannot record, hence the explicit start.
             device.executeShellCommand("am start -a android.settings.SETTINGS")
             Thread.sleep(900)
             device.executeShellCommand("am start -n $PACKAGE/.MainActivity")
