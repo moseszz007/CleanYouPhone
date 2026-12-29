@@ -85,6 +85,16 @@ object GridPaging {
         return PageLayout(placements, index - start)
     }
 
+    /**
+     * How many rows of height [rowStep] fit into [available] height when there is a [gap]
+     * between neighbouring rows. Rows are laid out from the top, so the last row needs no gap.
+     */
+    fun fitRows(available: Float, rowStep: Float, gap: Float): Int {
+        if (available <= 0f || rowStep <= 0f) return 1
+        val step = rowStep + gap.coerceAtLeast(0f)
+        return if (step <= 0f) 1 else ((available + gap.coerceAtLeast(0f)) / step).toInt().coerceAtLeast(1)
+    }
+
     /** Placements for a single page (all [items] are assumed to belong to that page). */
     fun placements(items: List<HomeItem>, columns: Int, rows: Int): List<GridPlacement> =
         layout(items, 0, columns, rows).placements

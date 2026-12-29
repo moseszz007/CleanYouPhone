@@ -138,6 +138,16 @@ class GridPagingTest {
     }
 
     @Test
+    fun fitRowsCountsGapsBetweenRows() {
+        // Five 98dp rows with 8dp gaps need 522dp, so 489dp only fits four rows.
+        assertEquals(4, GridPaging.fitRows(489f, 98f, 8f))
+        assertEquals(1, GridPaging.fitRows(98f, 98f, 8f))
+        assertEquals(2, GridPaging.fitRows(204f, 98f, 8f))
+        assertEquals(6, GridPaging.fitRows(679f, 98f, 8f))
+        assertEquals(1, GridPaging.fitRows(1f, 98f, 8f))
+    }
+
+    @Test
     fun largeFolderOnLaterPageUsesFullRows() {
         // First page (2 rows x 4 cols) takes 6 icons, next page starts with a 2x2 folder that
         // only fits because later pages have 4 rows.

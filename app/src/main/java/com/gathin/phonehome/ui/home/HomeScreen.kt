@@ -404,8 +404,10 @@ fun HomeScreen(
                         LocalTwoLineLabels.current -> 110.dp
                         else -> 98.dp
                     }
-                    val gridHeight = (maxHeight - 18.dp).coerceAtLeast(1.dp)
-                    val fitRows = (gridHeight / rowStep).toInt().coerceAtLeast(1)
+                    // Reserve the 18dp page indicator plus a small breathing gap, and count the
+                    // 8dp gap between rows (HomeGrid spacingPx) when deciding how many rows fit.
+                    val gridHeight = (maxHeight - 24.dp).value.coerceAtLeast(1f)
+                    val fitRows = GridPaging.fitRows(gridHeight, rowStep.value, 8f)
                     val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                     val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
                     LaunchedEffect(pageCount, neededPages) {
@@ -468,13 +470,25 @@ fun HomeScreen(
         Column(modifier = base) {
             Spacer(Modifier.height(20.dp))
             val portraitDensity = LocalDensity.current
-            val widgetBlockPx = widgetNaturalHeightPx + with(portraitDensity) { 12.dp.toPx() }
+            val widgetGapPx = with(portraitDensity) { 14.dp.toPx() }
+            val widgetBlockPx = widgetNaturalHeightPx + widgetGapPx
+            // While the widget block is collapsing (page change) it is clipped to an animated
+            // height; on page 0 it simply wraps its content, so the grid can never overlap the
+            // captions even if the measured height lags one frame behind.
+            val collapsing = widgetCollapse < 0.999f
             Box(
                 modifier = Modifier
                     .then(if (wideWindow) Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally) else Modifier)
                     .fillMaxWidth()
-                    .height(with(portraitDensity) { (widgetBlockPx * widgetCollapse).toDp() })
-                    .clipToBounds()
+                    .then(
+                        if (collapsing) {
+                            Modifier
+                                .height(with(portraitDensity) { (widgetNaturalHeightPx * widgetCollapse).toDp() })
+                                .clipToBounds()
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 Column(
                     modifier = Modifier
@@ -509,9 +523,10 @@ fun HomeScreen(
                             onWeatherClick = onCycleWeatherCity
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
                 }
             }
+            // Gap between the widget block (and its captions) and the grid; scales with the collapse animation.
+            Spacer(Modifier.height(with(portraitDensity) { (widgetGapPx * widgetCollapse).toDp() }))
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
@@ -526,10 +541,17 @@ fun HomeScreen(
                 // both row counts from the stable full height (grid + widget block):
                 // the first page keeps the widget above the grid, later pages use the whole height.
                 val widgetBlockDp = with(portraitDensity) { widgetBlockPx.toDp() }
+                // Reserve the 18dp page indicator plus a small breathing gap, and count the
+                // 8dp gap between rows (HomeGrid spacingPx) when deciding how many rows fit.
+                val indicatorReserve = 24.dp
                 val fullContentHeight = (maxHeight + widgetBlockDp * widgetCollapse).coerceAtLeast(1.dp)
-                val fullRows = ((fullContentHeight - 18.dp).coerceAtLeast(1.dp) / rowStep).toInt().coerceAtLeast(1)
-                val firstPageHeight = (fullContentHeight - widgetBlockDp - 18.dp).coerceAtLeast(1.dp)
-                val fitRows = (firstPageHeight / rowStep).toInt().coerceAtLeast(1)
+                val fullRows = GridPaging.fitRows(
+                    (fullContentHeight - indicatorReserve).value.coerceAtLeast(1f),
+                    rowStep.value,
+                    8f
+                )
+                val firstPageHeight = (fullContentHeight - widgetBlockDp - indicatorReserve).coerceAtLeast(1.dp)
+                val fitRows = GridPaging.fitRows(firstPageHeight.value, rowStep.value, 8f)
                 val safeFullRows = fullRows.coerceAtLeast(fitRows)
                 val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows, safeFullRows).size.coerceAtLeast(1)
                 val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))

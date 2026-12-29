@@ -114,14 +114,17 @@ fun FolderTile(
                     val gap = if (cols == 2) 8.dp else 6.dp
                     val cellW = (maxWidth - gap * (cols - 1)) / cols
                     val cellH = (maxHeight - gap * (rows - 1)) / rows
-                    val mini = minOf(cellW, cellH, 56.dp).coerceAtLeast(14.dp)
-                    // Icons are spread to the folder tile edges (grid-aligned), not centered as a block.
+                    // Icons fill the folder tile edges (grid-aligned): for 2-column folders the
+                    // icons grow up to the column width so two icons never leave a huge hole in
+                    // the middle, and rows keep the same small gap as the columns.
+                    val mini = minOf(cellW, cellH, 72.dp).coerceAtLeast(14.dp)
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = if (rows <= 1) Arrangement.Center else Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        preview.chunked(cols).forEach { row ->
+                        preview.chunked(cols).forEachIndexed { index, row ->
+                            if (index > 0) Spacer(Modifier.height(gap))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
