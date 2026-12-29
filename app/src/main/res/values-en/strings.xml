@@ -371,6 +371,7 @@
     <string name="undo_folder_deleted">Folder deleted</string>
     <string name="undo_auto_folder">Apps sorted into folders</string>
     <string name="dialog_menu_auto_folders">Sort apps into folders</string>
+    <string name="dialog_menu_auto_arrange">Arrange icons</string>
     <string name="auto_folder_finance">Finance</string>
     <string name="auto_folder_shopping">Shopping</string>
     <string name="auto_folder_social">Social &amp; chats</string>

@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.Widgets
@@ -167,6 +169,9 @@ fun HomeGrid(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var dragLocal by remember { mutableStateOf(Offset.Zero) }
     var deleteTargetRect by remember { mutableStateOf<Rect?>(null) }
+    var infoTargetRect by remember { mutableStateOf<Rect?>(null) }
+    var uninstallTargetRect by remember { mutableStateOf<Rect?>(null) }
+    val quickActions = LocalHomeQuickActions.current
     var cellHeightPx by remember { mutableFloatStateOf(0f) }
     var itemGestureActive by remember { mutableStateOf(false) }
     var dragEdgeDir by remember { mutableIntStateOf(0) }
@@ -281,6 +286,8 @@ fun HomeGrid(
         draggingKey = null
         draggingItem = null
         deleteTargetRect = null
+        infoTargetRect = null
+        uninstallTargetRect = null
         itemGestureActive = false
         hoverFolderKey = null
         combineKey = null
@@ -345,6 +352,16 @@ fun HomeGrid(
         deleteRect: Rect?,
         combineTarget: HomeItem.App? = null
     ) {
+        if (item is HomeItem.App) {
+            if (infoTargetRect?.contains(pointerRoot) == true) {
+                quickActions.onAppInfo(item.app)
+                return
+            }
+            if (uninstallTargetRect?.contains(pointerRoot) == true) {
+                quickActions.onUninstall(item.app)
+                return
+            }
+        }
         val myGlobal = order.indexOfFirst { it.key == item.key }
         val global = slotAtPointer(pointerRoot)
         val entry = global?.let { g -> order.getOrNull(g) ?: HomeItem.Gap("empty") }
@@ -435,7 +452,8 @@ fun HomeGrid(
         pressedKey = null
         draggingKey = item.key
         draggingItem = item
-        dragLocal = dragBase
+        // Center the lifted icon exactly under the finger so it never drifts sideways.
+        dragLocal = pointerRoot - containerOrigin - Offset(overlaySize / 2f, overlaySize / 2f)
         dragEdgeDir = 0
         hoverFolderKey = null
         combineKey = null
@@ -458,21 +476,35 @@ fun HomeGrid(
                     movedDistance += delta.getDistance()
                     if (movedDistance > slop) moved = true
                     pointerRoot += delta
-                    dragLocal = dragBase + (pointerRoot - startPointerRoot)
+                    dragLocal = pointerRoot - containerOrigin - Offset(overlaySize / 2f, overlaySize / 2f)
                     val myGlobal = order.indexOfFirst { it.key == item.key }
                     val slot = slotAtPointer(pointerRoot)
                     val entry = slot?.let { g -> order.getOrNull(g) }
                     val folderKey = if (item is HomeItem.App && entry is HomeItem.Folder) entry.key else null
                     if (folderKey != hoverFolderKey) hoverFolderKey = folderKey
-                    // Live reorder: as soon as the finger touches another icon the two swap
-                    // places (folders stay drop targets for adding an app). No dwell waiting.
-                    if (moved && slot != null && slot != myGlobal && myGlobal >= 0) {
-                        val target = order.getOrNull(slot)
-                        if (target != null && target !is HomeItem.Gap) {
-                            val overFolder = item is HomeItem.App && target is HomeItem.Folder
-                            if (!overFolder) {
-                                swapSlots(myGlobal, slot)
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    // Live reorder: as soon as the finger touches another icon the two swap places.
+                    // If the finger then stays on the same spot for ~0.6 s, the hovered icon is
+                    // remembered as the folder-combine target (armed by LaunchedEffect below) and
+                    // releasing creates a folder from the two apps.
+                    if (moved && slot != null && myGlobal >= 0) {
+                        if (slot != myGlobal) {
+                            val target = order.getOrNull(slot)
+                            if (target != null && target !is HomeItem.Gap) {
+                                val overFolder = item is HomeItem.App && target is HomeItem.Folder
+                                if (!overFolder) {
+                                    swapSlots(myGlobal, slot)
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (item is HomeItem.App && target is HomeItem.App) {
+                                        combineKey = target.key
+                                        combineArmed = false
+                                    } else {
+                                        combineKey = null
+                                        combineArmed = false
+                                    }
+                                } else {
+                                    combineKey = null
+                                    combineArmed = false
+                                }
                             }
                         }
                     }
@@ -492,10 +524,8 @@ fun HomeGrid(
                 }
             }
             if (moved) {
-                val combineTarget = if (combineArmed && combineKey != null) {
-                    val g = slotAtPointer(pointerRoot)
-                    val e = g?.let { order.getOrNull(it) }
-                    if (e is HomeItem.App && e.key == combineKey && e.key != item.key) e else null
+                val combineTarget = if (combineArmed && combineKey != null && item is HomeItem.App) {
+                    order.firstOrNull { it is HomeItem.App && it.key == combineKey } as? HomeItem.App
                 } else {
                     null
                 }
@@ -980,27 +1010,51 @@ fun HomeGrid(
                 }
             }
         }
-        if (!allAppsMode && dragActive && draggingKey != null) {
+        if (dragActive && draggingKey != null) {
+            val draggedApp = (draggingItem as? HomeItem.App)?.app
             val deleteLiftY = if (containerOrigin.y > with(density) { 140.dp.toPx() }) {
                 (-72).dp
             } else {
                 0.dp
             }
-            Box(
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .offset(y = deleteLiftY)
                     .padding(top = 4.dp)
-                    .size(76.dp)
-                    .zIndex(3f)
-                    .clip(CircleShape)
-                    .background(Color(0xFFD64545))
-                    .onGloballyPositioned { deleteTargetRect = it.boundsInRoot() },
-                contentAlignment = Alignment.Center
+                    .zIndex(3f),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("×", color = Color.White, fontSize = 30.sp)
-                    Text(stringResource(R.string.folder_delete_action), color = Color.White, fontSize = 10.sp)
+                if (draggedApp != null) {
+                    QuickTargetButton(
+                        label = stringResource(R.string.dialog_about_app),
+                        icon = Icons.Outlined.Info,
+                        background = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.onGloballyPositioned { infoTargetRect = it.boundsInRoot() }
+                    )
+                    if (!draggedApp.isSystem) {
+                        QuickTargetButton(
+                            label = stringResource(R.string.dialog_uninstall),
+                            icon = Icons.Outlined.Delete,
+                            background = Color(0xFFD64545),
+                            modifier = Modifier.onGloballyPositioned { uninstallTargetRect = it.boundsInRoot() }
+                        )
+                    } else if (!allAppsMode) {
+                        QuickTargetButton(
+                            label = stringResource(R.string.folder_delete_action),
+                            icon = Icons.Outlined.Delete,
+                            background = Color(0xFFD64545),
+                            modifier = Modifier.onGloballyPositioned { deleteTargetRect = it.boundsInRoot() }
+                        )
+                    }
+                } else if (!allAppsMode) {
+                    QuickTargetButton(
+                        label = stringResource(R.string.folder_delete_action),
+                        icon = Icons.Outlined.Delete,
+                        background = Color(0xFFD64545),
+                        modifier = Modifier.onGloballyPositioned { deleteTargetRect = it.boundsInRoot() }
+                    )
                 }
             }
         }
@@ -1022,14 +1076,26 @@ fun HomeGrid(
                         shadowElevation = with(density) { if (effects) 16.dp.toPx() else 4.dp.toPx() }
                         shape = RoundedCornerShape(16.dp)
                         clip = false
-                    }
+                    },
+                contentAlignment = Alignment.Center
             ) {
-                ItemContent(
-                    item = dragged,
-                    allApps = allApps,
-                    showLabels = false,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (dragged is HomeItem.App) {
+                    val s = (56 * LocalIconScale.current).dp
+                    AppIcon(
+                        app = dragged.app,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(s)
+                            .clip(iconShapeFor(LocalIconShape.current, s))
+                    )
+                } else {
+                    ItemContent(
+                        item = dragged,
+                        allApps = allApps,
+                        showLabels = false,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
         resizePreview?.let { preview ->
@@ -1047,6 +1113,40 @@ fun HomeGrid(
                     .zIndex(1f)
                     .background(outline.copy(alpha = 0.14f), previewShape)
                     .border(2.dp, outline, previewShape)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickTargetButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    background: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(76.dp)
+            .clip(CircleShape)
+            .background(background),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 9.sp,
+                maxLines = 1
             )
         }
     }

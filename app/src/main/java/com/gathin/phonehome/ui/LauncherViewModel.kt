@@ -917,6 +917,49 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
+     * Rearranges home icons alphabetically and compacts them, like the stock launcher:
+     * loose apps are sorted by label (respecting custom names) and folders go after them
+     * (sorted by name). Works for both "all apps on screens" and classic favorite modes.
+     */
+    fun autoArrangeHome() {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                val current = settingsRepository.settings.first()
+                val app = getApplication<Application>()
+                val byPkg = apps.value.associateBy { it.packageName }
+                val hidden = current.hiddenPackages
+                val dock = dockForSettings(current).toSet()
+                val inFolders = current.folders.flatMap { it.packages }.toSet()
+                val collator = java.text.Collator.getInstance(java.util.Locale.getDefault()).apply {
+                    strength = java.text.Collator.PRIMARY
+                }
+                fun labelOf(pkg: String): String =
+                    current.customLabels[pkg] ?: byPkg[pkg]?.label ?: pkg
+                val folderTokens = current.folders
+                    .sortedWith { a, b -> collator.compare(a.name, b.name) }
+                    .map { FOLDER_TOKEN_PREFIX + it.id }
+                recordUndo(R.string.dialog_menu_auto_arrange, current)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    val loose = (current.screenOrder + apps.value.map { it.packageName })
+                        .filter { it in byPkg && it !in inFolders && it !in dock && it !in hidden }
+                        .distinct()
+                        .sortedWith { a, b -> collator.compare(labelOf(a), labelOf(b)) }
+                    settingsRepository.setScreenOrder(loose + folderTokens)
+                } else {
+                    val source = current.favoritePackages + current.favoriteOrder +
+                        apps.value.filter { it.packageName in current.favoritePackages }.map { it.packageName }
+                    val loose = source
+                        .filter { it in byPkg && it !in inFolders && it !in dock && it !in hidden }
+                        .distinct()
+                        .sortedWith { a, b -> collator.compare(labelOf(a), labelOf(b)) }
+                    settingsRepository.setFavoriteOrder(loose + folderTokens)
+                }
+                if (app.packageName.isEmpty()) return@withLock
+            }
+        }
+    }
+
+    /**
      * Sorts loose apps on the home screen into themed folders (Финансы, Магазины, Игры ...)
      * using [AutoFolders]. Folders created by a previous run of this action (recognised by
      * their generated names) are re-sorted instead of being duplicated, so tapping it again

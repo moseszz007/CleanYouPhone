@@ -73,3 +73,11 @@ val LocalLaunchReveal = compositionLocalOf<LaunchRevealState?> { null }
 
 /** Optional brighter "frosted shade" glass for folders and the dock (like TECNO notification shade). */
 val LocalShadeGlass = compositionLocalOf { false }
+
+/** Extra app actions available while dragging an icon (shown as drop targets at the top). */
+data class HomeQuickActions(
+    val onAppInfo: (com.gathin.phonehome.data.AppInfo) -> Unit = {},
+    val onUninstall: (com.gathin.phonehome.data.AppInfo) -> Unit = {}
+)
+
+val LocalHomeQuickActions = compositionLocalOf { HomeQuickActions() }

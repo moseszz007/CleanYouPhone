@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
@@ -78,9 +79,13 @@ fun ClockWidget(
     }
     val primary = MaterialTheme.colorScheme.onBackground
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val shadeGlass = LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f
     val plate = if (glass) {
         Modifier
-            .iosGlassSurface(cornerRadius = 32.dp, accent = accent)
+            .then(
+                if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = 32.dp, accent = accent)
+                else Modifier.iosGlassSurface(cornerRadius = 32.dp, accent = accent)
+            )
             .widgetSheen(
                 cornerRadius = 32.dp,
                 glow = accent ?: Color(0xFF5AA9FF),

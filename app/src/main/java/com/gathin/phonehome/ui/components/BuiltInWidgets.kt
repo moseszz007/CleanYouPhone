@@ -168,7 +168,13 @@ fun IosDigitalClockTile(
                     Modifier
                 }
             )
-            .iosGlassSurface(cornerRadius = 30.dp, strong = true)
+            .then(
+                if (LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                    Modifier.shadeGlassSurface(cornerRadius = 30.dp)
+                } else {
+                    Modifier.iosGlassSurface(cornerRadius = 30.dp, strong = true)
+                }
+            )
             .widgetSheen(cornerRadius = 30.dp, glow = Color(0xFF7C8CFF), glowAlpha = 0.30f)
     ) {
         Column(
@@ -275,7 +281,13 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true, onClick:
                     Modifier
                 }
             )
-            .iosGlassSurface(cornerRadius = 30.dp, strong = true)
+            .then(
+                if (LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                    Modifier.shadeGlassSurface(cornerRadius = 30.dp)
+                } else {
+                    Modifier.iosGlassSurface(cornerRadius = 30.dp, strong = true)
+                }
+            )
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -380,14 +392,22 @@ fun IosWeatherTile(
         return
     }
     val gradient = widgetWeatherGradient(weather.code, weather.day)
+    val shadeGlass = LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f
     val nextCityLabel = stringResource(R.string.widget_weather_details)
     Column(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(shape)
-            .background(Brush.linearGradient(gradient))
-            .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
-            .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
+            .then(
+                if (shadeGlass) {
+                    Modifier.shadeGlassSurface(cornerRadius = 30.dp)
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .background(Brush.linearGradient(gradient))
+                        .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
+                        .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
+                }
+            )
             .then(
                 if (onWeatherClick != null) {
                     Modifier.clickable(onClickLabel = nextCityLabel, onClick = onWeatherClick)

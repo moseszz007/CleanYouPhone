@@ -373,6 +373,7 @@
     <string name="undo_folder_deleted">Папка удалена</string>
     <string name="undo_auto_folder">Приложения разложены по папкам</string>
     <string name="dialog_menu_auto_folders">Разложить по папкам</string>
+    <string name="dialog_menu_auto_arrange">Разложить иконки</string>
     <string name="auto_folder_finance">Финансы</string>
     <string name="auto_folder_shopping">Магазины</string>
     <string name="auto_folder_social">Соцсети и чаты</string>

@@ -75,8 +75,10 @@ import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
 import com.gathin.phonehome.ui.components.HomePageParallaxState
 import com.gathin.phonehome.ui.components.HomeWidgetPickerDialog
+import com.gathin.phonehome.ui.components.HomeQuickActions
 import com.gathin.phonehome.ui.components.LaunchRevealState
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
+import com.gathin.phonehome.ui.components.LocalHomeQuickActions
 import com.gathin.phonehome.ui.components.LocalLaunchReveal
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.PinDialog
@@ -514,6 +516,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     // staggered scale/fade cascade (drawn in graphicsLayer lambdas, no per-frame recomposition).
     val appear = remember { Animatable(0f) }
     val launchReveal = remember { LaunchRevealState() }
+    val homeQuickActions = remember {
+        HomeQuickActions(onAppInfo = viewModel::openAppInfo, onUninstall = viewModel::requestUninstall)
+    }
     var enterDone by remember { mutableStateOf(false) }
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
@@ -580,7 +585,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 else -> Modifier.fillMaxSize()
             }
         ) {
-        CompositionLocalProvider(LocalLaunchReveal provides launchReveal) {
+        CompositionLocalProvider(
+            LocalLaunchReveal provides launchReveal,
+            LocalHomeQuickActions provides homeQuickActions
+        ) {
         when {
             currentWallpaper != null -> {
                 Image(
@@ -736,6 +744,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onCompactHome = viewModel::compactHome,
                     onEditScreen = viewModel::startReorder,
                     onAutoFolders = viewModel::autoSortIntoFolders,
+                    onAutoArrange = viewModel::autoArrangeHome,
                     editingLocked = desktopLocked,
                     homeEpoch = homeEpoch,
                     appWidgetHost = appWidgetHost,

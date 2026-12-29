@@ -40,6 +40,7 @@ fun HomeMenuPopup(
     onCompact: () -> Unit,
     onEdit: () -> Unit = {},
     onAutoFolders: (() -> Unit)? = null,
+    onAutoArrange: (() -> Unit)? = null,
     onAddWidget: (() -> Unit)? = null,
     onAddPage: (() -> Unit)? = null,
     onRemoveEmptyPage: (() -> Unit)? = null,
@@ -88,6 +89,9 @@ fun HomeMenuPopup(
                 MenuRow(text = stringResource(R.string.dialog_menu_edit), onClick = onEdit)
                 if (onAutoFolders != null) {
                     MenuRow(text = stringResource(R.string.dialog_menu_auto_folders), onClick = onAutoFolders)
+                }
+                if (onAutoArrange != null) {
+                    MenuRow(text = stringResource(R.string.dialog_menu_auto_arrange), onClick = onAutoArrange)
                 }
                 if (onAddWidget != null) {
                     MenuRow(text = stringResource(R.string.dialog_menu_add_widget), onClick = onAddWidget)
