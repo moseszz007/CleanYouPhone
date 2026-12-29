@@ -703,6 +703,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 14/14; release 1.2.49 установлен fresh, онбординг пройден, домашний экран назначен, `FATAL` нет.
 - Версия `1.2.49` (versionCode 105).
 
+## Доработка 75 (29.12.2026) — перегенерация baseline profile обновлённым генератором (старт из системных настроек)
+- **`BaselineProfileGenerator`** (изменён в доработке 74: старт через `am start -a android.settings.SETTINGS` вместо `pressHome()`, т.к. CleanYouPhone — домашний лаунчер) прогнан на устройстве: профиль перегенерирован — **22 904 правила** (+301 / −46 к 22 649, 98,49% без изменений); `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` обновлены, release APK содержит `assets/dexopt/baseline.prof` + `.profm`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 14/14; release 1.2.50 установлен fresh, онбординг пройден, домашний экран снова назначен CleanYouPhone (`set-home-activity`), `KEYCODE_HOME` проверен.
+- Версия `1.2.50` (versionCode 106).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
