@@ -110,7 +110,8 @@ class LauncherUiTest {
         onWeatherCities: (String, List<String>) -> Unit = { _, _ -> },
         onIconShape: (String) -> Unit = {},
         onRestoreAutoBackup: () -> Boolean = { false },
-        onPageIndicator: (Boolean) -> Unit = {}
+        onPageIndicator: (Boolean) -> Unit = {},
+        onAutoCheckUpdates: () -> Unit = {}
     ) {
         LauncherSettingsScreen(
             settings = settings,
@@ -156,8 +157,17 @@ class LauncherUiTest {
             onClearWallpaper = {},
             onOpenSeniorSettings = {},
             updateState = updateState,
-            onCheckUpdates = onCheckUpdates
+            onCheckUpdates = onCheckUpdates,
+            onAutoCheckUpdates = onAutoCheckUpdates
         )
+    }
+
+    @Test
+    fun settingsAutoChecksUpdatesWhenVisible() {
+        var autoChecks = 0
+        rule.setContent { SettingsContent(onAutoCheckUpdates = { autoChecks++ }) }
+        rule.waitForIdle()
+        assertEquals(1, autoChecks)
     }
 
     private fun scrollToText(text: String) {

@@ -708,6 +708,15 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 14/14; release 1.2.50 установлен fresh, онбординг пройден, домашний экран снова назначен CleanYouPhone (`set-home-activity`), `KEYCODE_HOME` проверен.
 - Версия `1.2.50` (versionCode 106).
 
+## Доработка 76 (29.12.2026) — тихая автопроверка обновлений при открытии настроек и версия приложения
+- **`LauncherViewModel`:** `checkForUpdates()` (ручная) и новый `checkForUpdatesIfStale()` — при открытии настроек запрос к GitHub выполняется автоматически, но не чаще раза в 30 минут, если уже есть свежий результат (`UpToDate`/`Available`); во время проверки повтор не запускается.
+- **`LauncherSettingsScreen`:** в `LaunchedEffect(active)` при показе экрана (не при фоновой предкомпоновке, `active=false`) вызывается `onAutoCheckUpdates()`; в секции «ОБНОВЛЕНИЯ» добавлена строка «Версия приложения: X» (из `PackageManager`, без суффикса `-compose`, строка `settings_app_version` ru/en). `LauncherRoot` передаёт `viewModel::checkForUpdatesIfStale` как `onAutoCheckUpdates`.
+- **Тесты:** `LauncherUiTest.settingsAutoChecksUpdatesWhenVisible` (при показе экрана вызывается автопроверка) → **15 инструментальных тестов**; 104 юнит-теста.
+- Проверено на устройстве (Realme, debug): настройки → внизу «ОБНОВЛЕНИЯ» → «Версия приложения: 1.2.51» и без нажатия «Установлена последняя версия» (GitHub latest = v1.2.50), `FATAL` нет.
+- **Тулчейн (проверены maven-метаданные):** последняя стабильная версия AGP — **9.5.3** (9.6.0-rc01 / 9.7.0-alpha02 ещё не стабильные), Kotlin — **2.5.0** (2.5.20-Beta1 — бета); обновлять нечего, остаёмся на Gradle 9.9.4 / AGP 9.5.3 / Kotlin 2.5.0 / compileSdk 37.2 / Compose BOM 2026.12.00.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.51` (versionCode 107).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

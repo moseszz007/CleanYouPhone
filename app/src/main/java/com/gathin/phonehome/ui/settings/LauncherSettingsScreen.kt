@@ -131,13 +131,18 @@ fun LauncherSettingsScreen(
     onOpenOnboarding: () -> Unit = {},
     updateState: UpdateUiState = UpdateUiState.Idle,
     onCheckUpdates: () -> Unit = {},
+    onAutoCheckUpdates: () -> Unit = {},
     active: Boolean = true
 ) {
     BackHandler(enabled = active, onBack = onBack)
     val listState = rememberLazyListState()
     LaunchedEffect(active) {
-        // The screen stays composed offscreen between openings; start at the top every time.
-        if (active) listState.scrollToItem(0)
+        // The screen stays composed offscreen between openings; start at the top every time
+        // and quietly refresh the update status when the screen becomes visible.
+        if (active) {
+            listState.scrollToItem(0)
+            onAutoCheckUpdates()
+        }
     }
     var showCityDialog by remember { mutableStateOf(false) }
     var showCitiesDialog by remember { mutableStateOf(false) }
@@ -147,6 +152,12 @@ fun LauncherSettingsScreen(
     var confirmClearFavorites by remember { mutableStateOf(false) }
     var confirmClearWallpaper by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val appVersion = remember {
+        runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName?.substringBefore("-") ?: ""
+        }.getOrDefault("")
+    }
     var backupMessage by remember { mutableStateOf<String?>(null) }
     val backupSavedMessage = stringResource(R.string.settings_backup_saved)
     val backupSaveFailedMessage = stringResource(R.string.settings_backup_save_failed)
@@ -687,6 +698,16 @@ fun LauncherSettingsScreen(
                     }
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_updates)) }
+                if (appVersion.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.settings_app_version, appVersion),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                }
                 item {
                     when (updateState) {
                         UpdateUiState.Idle -> SettingsRow(

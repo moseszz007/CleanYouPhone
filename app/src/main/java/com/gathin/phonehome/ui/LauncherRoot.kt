@@ -1014,6 +1014,7 @@ private fun LauncherSettingsLayer(
         },
         updateState = updateState,
         onCheckUpdates = viewModel::checkForUpdates,
+        onAutoCheckUpdates = viewModel::checkForUpdatesIfStale,
         active = active
     )
 }

@@ -127,6 +127,7 @@
     <string name="settings_restore">Restore</string>
     <string name="settings_auto_restore">Auto backup</string>
     <string name="settings_show_page_indicator">Page indicator</string>
+    <string name="settings_app_version">App version: %1$s</string>
     <string name="settings_section_favorites">FAVORITES</string>
     <string name="settings_favorites_hint">Hold an app in the “All apps” menu to pin it to or remove it from the home screen.</string>
     <string name="settings_clear_favorites">Clear favorites</string>

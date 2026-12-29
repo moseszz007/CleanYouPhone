@@ -174,7 +174,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openFolderPicker(app: AppInfo) { _folderPickerApp.value = app }
     fun closeFolderPicker() { _folderPickerApp.value = null }
     fun clearLaunchError() { _launchError.value = null }
+    private var lastUpdateCheckAt = 0L
+
     fun checkForUpdates() {
+        launchUpdateCheck()
+    }
+
+    /** Quiet check when settings open: repeats network request at most once per 30 minutes. */
+    fun checkForUpdatesIfStale() {
+        val state = _updateState.value
+        if (state == UpdateUiState.Checking) return
+        val fresh = state is UpdateUiState.UpToDate || state is UpdateUiState.Available
+        if (fresh && System.currentTimeMillis() - lastUpdateCheckAt < 30 * 60_000L) return
+        launchUpdateCheck()
+    }
+
+    private fun launchUpdateCheck() {
         if (_updateState.value == UpdateUiState.Checking) return
         _updateState.value = UpdateUiState.Checking
         viewModelScope.launch {
@@ -184,6 +199,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: ""
             }.getOrDefault("")
             _updateState.value = UpdateChecker.check(current)
+            lastUpdateCheckAt = System.currentTimeMillis()
         }
     }
 
