@@ -1,14 +1,18 @@
 package com.gathin.phonehome.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
@@ -68,97 +73,122 @@ fun ClockWidget(
     val dateFormatter = remember(locale) {
         DateTimeFormatter.ofPattern("EEE, d MMMM", locale)
     }
+    val primary = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val plate = if (glass) {
         Modifier
-            .iosGlassSurface(cornerRadius = 30.dp, accent = accent)
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .iosGlassSurface(cornerRadius = 32.dp, accent = accent)
+            .widgetSheen(
+                cornerRadius = 32.dp,
+                glow = accent ?: Color(0xFF5AA9FF),
+                glowAlpha = 0.24f
+            )
+            .padding(
+                horizontal = if (compact) 16.dp else 20.dp,
+                vertical = if (compact) 12.dp else 15.dp
+            )
     } else {
         Modifier
     }
     Column(modifier = modifier.then(plate)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
-            Text(
-                text = now.format(timeFormatter),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = if (compact) 40.sp else 52.sp,
-                    lineHeight = if (compact) 44.sp else 56.sp
-                ),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = now.format(timeFormatter),
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = if (compact) 40.sp else 56.sp,
+                        lineHeight = if (compact) 42.sp else 58.sp,
+                        fontWeight = FontWeight.Light,
+                        letterSpacing = (-1.5).sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = primary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(if (compact) 0.dp else 2.dp))
+                Text(
+                    text = now.format(dateFormatter),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = if (compact) 11.sp else 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.2.sp
+                    ),
+                    color = secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (weather != null) {
                 Column(
                     horizontalAlignment = Alignment.End,
                     modifier = Modifier
-                        .padding(start = 8.dp)
-                        .widthIn(max = if (compact) 104.dp else 124.dp)
+                        .padding(start = 10.dp)
+                        .widthIn(max = if (compact) 112.dp else 136.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
                             painter = painterResource(weather.iconRes()),
                             contentDescription = stringResource(weather.conditionRes()),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-                            modifier = Modifier.size(if (compact) 24.dp else 30.dp)
+                            colorFilter = ColorFilter.tint(primary),
+                            modifier = Modifier.size(if (compact) 22.dp else 30.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = (if (weather.temperature > 0) "+" else "") + weather.temperature + "°",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = if (compact) 24.sp else 30.sp,
-                                fontWeight = FontWeight.Medium
+                                fontSize = if (compact) 24.sp else 34.sp,
+                                lineHeight = if (compact) 26.sp else 36.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = (-0.5).sp,
+                                fontFeatureSettings = "tnum"
                             ),
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = primary,
                             maxLines = 1
                         )
                     }
                     weather.feelsLike?.let { feels ->
-                        Text(
-                            text = stringResource(
-                                R.string.widget_weather_feels_short,
-                                formatWeatherTemperature(feels)
-                            ),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = if (compact) 10.sp else 12.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
+                        Spacer(Modifier.height(if (compact) 3.dp else 5.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (glass) Color.White.copy(alpha = 0.16f)
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.widget_weather_feels_short,
+                                    formatWeatherTemperature(feels)
+                                ),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = if (compact) 9.sp else 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = primary.copy(alpha = 0.85f),
+                                maxLines = 1
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(if (compact) 3.dp else 4.dp))
+                    Text(
+                        text = weather.city,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = if (compact) 11.sp else 12.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.End
+                    )
                 }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = now.format(dateFormatter),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = if (compact) 12.sp else 15.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (weather != null) {
-                Text(
-                    text = weather.city,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = if (compact) 12.sp else 14.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
             }
         }
     }

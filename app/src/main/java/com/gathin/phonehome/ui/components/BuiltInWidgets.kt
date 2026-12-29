@@ -1,6 +1,5 @@
 package com.gathin.phonehome.ui.components
 
-import android.graphics.Canvas
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,20 +26,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +72,7 @@ fun BuiltInWidgetsColumn(
     val clockWeather = if (weatherTileShown) null else weather
     val clockLabel = stringResource(R.string.widget_label_clock)
     val weatherLabel = stringResource(R.string.widget_label_weather)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (hasCard) {
             ClockWidget(
                 modifier = Modifier.fillMaxWidth(),
@@ -104,8 +101,10 @@ fun BuiltInWidgetsColumn(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (token == HomeWidgets.WEATHER_TILE) weatherLabel else clockLabel,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.2.sp,
                             maxLines = 1
                         )
                     }
@@ -116,7 +115,7 @@ fun BuiltInWidgetsColumn(
     }
 }
 
-/** XOS-style digital clock tile: tick ring along rounded border, date, big time, mini weather. */
+/** Liquid-glass digital clock tile: date, big thin time, weather chip; no per-frame work. */
 @Composable
 fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier, active: Boolean = true) {
     val nowMs by produceState(initialValue = System.currentTimeMillis(), active) {
@@ -128,109 +127,95 @@ fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier, ac
             delay((period - (current % period)).coerceAtLeast(500L))
         }
     }
-    val locale = remember { Locale("ru", "RU") }
+    val context = LocalContext.current
+    val is24 = android.text.format.DateFormat.is24HourFormat(context)
+    val locale = LocalLocale.current.platformLocale
     val dateTime = remember(nowMs) { Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()) }
-    val timeText = remember(dateTime) { dateTime.format(DateTimeFormatter.ofPattern("HH:mm", locale)) }
-    val dateText = remember(dateTime) { dateTime.format(DateTimeFormatter.ofPattern("EEE, d MMM", locale)) }
-
+    val timeText = remember(dateTime, is24, locale) {
+        dateTime.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm", locale))
+    }
+    val amPm = remember(dateTime, is24, locale) {
+        if (is24) "" else dateTime.format(DateTimeFormatter.ofPattern("a", locale))
+    }
+    val dateText = remember(dateTime, locale) {
+        dateTime.format(DateTimeFormatter.ofPattern("EEE, d MMM", locale))
+            .replaceFirstChar { it.titlecase(locale) }
+    }
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .iosGlassSurface(cornerRadius = 28.dp, strong = true)
+            .iosGlassSurface(cornerRadius = 30.dp, strong = true)
+            .widgetSheen(cornerRadius = 30.dp, glow = Color(0xFF7C8CFF), glowAlpha = 0.30f)
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val inset = 4.dp.toPx()
-            val radius = 22.dp.toPx()
-            val path = Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        rect = Rect(inset, inset, size.width - inset, size.height - inset),
-                        cornerRadius = CornerRadius(radius, radius)
-                    )
-                )
-            }
-            val measure = PathMeasure()
-            measure.setPath(path, false)
-            val perimeter = measure.length
-            if (perimeter > 0f) {
-                val count = 60
-                for (i in 0 until count) {
-                    val distance = perimeter * i / count
-                    val pos = measure.getPosition(distance)
-                    val tangent = measure.getTangent(distance)
-                    val normal = Offset(-tangent.y, tangent.x)
-                    val major = i % 5 == 0
-                    val length = (if (major) 7.dp else 4.dp).toPx()
-                    drawLine(
-                        color = Color.White.copy(alpha = if (major) 0.55f else 0.32f),
-                        start = pos - normal * (length / 2f),
-                        end = pos + normal * (length / 2f),
-                        strokeWidth = 1.6.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
-            }
-        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 15.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.Start
         ) {
             Text(
-                text = dateText,
-                color = Color.White.copy(alpha = 0.72f),
-                fontSize = 12.sp,
-                maxLines = 1
+                text = dateText.uppercase(locale),
+                color = Color.White.copy(alpha = 0.62f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.6.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.weight(1f))
-            Text(
-                text = timeText,
-                color = Color.White,
-                fontSize = 44.sp,
-                lineHeight = 44.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = timeText,
+                    color = Color.White,
+                    fontSize = if (is24) 44.sp else 34.sp,
+                    lineHeight = if (is24) 44.sp else 34.sp,
+                    fontWeight = FontWeight.Light,
+                    letterSpacing = (-1.5).sp,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1
+                )
+                if (amPm.isNotEmpty()) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = amPm,
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(bottom = 5.dp),
+                        maxLines = 1
+                    )
+                }
+            }
             Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (weather != null) {
+            if (weather != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(weatherIconRes(weather.code, weather.day)),
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "${weather.temperature}°",
-                        color = Color.White.copy(alpha = 0.8f),
-                        fontSize = 13.sp,
+                        text = (if (weather.temperature > 0) "+" else "") + weather.temperature + "°",
+                        color = Color.White.copy(alpha = 0.94f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1
                     )
-                    weather.feelsLike?.let { feels ->
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(
-                                R.string.widget_weather_feels_short,
-                                formatWeatherTemperature(feels)
-                            ),
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 10.sp,
-                            maxLines = 1
-                        )
-                    }
-                } else {
-                    Text(
-                        text = stringResource(R.string.widget_label_clock),
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 12.sp
-                    )
                 }
+            } else {
+                Text(
+                    text = stringResource(R.string.widget_label_clock),
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
             }
         }
     }
 }
 
+/** Analog clock tile with a soft gradient face and rounded hands. */
 @Composable
 fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
     val effects = LocalEffectsEnabled.current
@@ -247,33 +232,45 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .iosGlassSurface(cornerRadius = 28.dp, strong = true)
-            .padding(14.dp),
+            .iosGlassSurface(cornerRadius = 30.dp, strong = true)
+            .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
-        val faceColor = if (dark) Color(0xFFF7F7FA) else Color(0xFFFFFFFF)
+        val faceCenter = if (dark) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
+        val faceEdge = if (dark) Color(0xFFE4E5EC) else Color(0xFFE9EAF0)
         val inkColor = Color(0xFF1C1C1E)
         val accentColor = Color(0xFFFF9F0A)
         Canvas(Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension / 2f - 1.dp.toPx()
-            drawCircle(color = faceColor, radius = radius, center = center)
-            val hour = ((nowMs / 3_600_000L) % 24L).toInt()
-            val minute = ((nowMs / 60_000L) % 60L).toInt()
-            val second = ((nowMs / 1000L) % 60L).toInt()
-            // 12 hour ticks
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(faceCenter, faceEdge),
+                    center = Offset(center.x - radius * 0.25f, center.y - radius * 0.3f),
+                    radius = radius * 1.45f
+                ),
+                radius = radius,
+                center = center
+            )
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.07f),
+                radius = radius,
+                center = center,
+                style = Stroke(width = 1.5.dp.toPx())
+            )
+            // 12 hour ticks: longer and bolder at 12 / 3 / 6 / 9.
             for (i in 0 until 12) {
                 val angle = Math.toRadians(i * 30.0 - 90.0)
                 val major = i % 3 == 0
-                val inner = radius * if (major) 0.78f else 0.84f
+                val inner = radius * if (major) 0.79f else 0.85f
                 val outer = radius * 0.93f
                 val dx = cos(angle).toFloat()
                 val dy = sin(angle).toFloat()
                 drawLine(
-                    color = inkColor.copy(alpha = if (major) 0.9f else 0.55f),
+                    color = inkColor.copy(alpha = if (major) 0.88f else 0.48f),
                     start = Offset(center.x + dx * inner, center.y + dy * inner),
                     end = Offset(center.x + dx * outer, center.y + dy * outer),
-                    strokeWidth = if (major) 2.6.dp.toPx() else 1.3.dp.toPx(),
+                    strokeWidth = if (major) 2.6.dp.toPx() else 1.4.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }
@@ -289,13 +286,17 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
                     cap = StrokeCap.Round
                 )
             }
+            val hour = ((nowMs / 3_600_000L) % 24L).toInt()
+            val minute = ((nowMs / 60_000L) % 60L).toInt()
+            val second = ((nowMs / 1000L) % 60L).toInt()
             val hourAngle = ((hour % 12) + minute / 60f) * 30f
             val minuteAngle = (minute + second / 60f) * 6f
-            hand(hourAngle, 0.46f, 4.2f, inkColor)
-            hand(minuteAngle, 0.68f, 3.0f, inkColor)
+            hand(hourAngle, 0.46f, 4.4f, inkColor)
+            hand(minuteAngle, 0.68f, 3.2f, inkColor)
             if (effects) {
-                hand(second * 6f, 0.76f, 1.4f, accentColor)
+                hand(second * 6f, 0.77f, 1.6f, accentColor)
             }
+            drawCircle(color = Color(0xFFFFFFFF), radius = 4.6.dp.toPx(), center = center)
             drawCircle(color = inkColor, radius = 3.4.dp.toPx(), center = center)
             if (effects) {
                 drawCircle(color = accentColor, radius = 1.8.dp.toPx(), center = center)
@@ -306,25 +307,27 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
 
 @Composable
 fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(30.dp)
     if (weather == null) {
         Column(
             modifier = modifier
                 .aspectRatio(1f)
-                .iosGlassSurface(cornerRadius = 28.dp, strong = true)
-                .padding(14.dp)
+                .iosGlassSurface(cornerRadius = 30.dp, strong = true)
+                .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.26f)
+                .padding(15.dp)
         ) {
             Text(
-                text = "Погода",
+                text = stringResource(R.string.widget_label_weather),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
             )
             Spacer(Modifier.weight(1f))
             Text(
                 text = "—°",
                 color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 40.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Light
             )
         }
         return
@@ -335,8 +338,9 @@ fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
             .aspectRatio(1f)
             .clip(shape)
             .background(Brush.linearGradient(gradient))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
-            .padding(14.dp)
+            .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
+            .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
+            .padding(13.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -344,8 +348,9 @@ fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
         ) {
             Text(
                 text = weather.city,
-                color = Color.White.copy(alpha = 0.9f),
-                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.92f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -353,62 +358,85 @@ fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
             Image(
                 painter = painterResource(weatherIconRes(weather.code, weather.day)),
                 contentDescription = null,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
         Spacer(Modifier.weight(1f))
         Text(
-            text = "${weather.temperature}°",
+            text = (if (weather.temperature > 0) "+" else "") + weather.temperature + "°",
             color = Color.White,
             fontSize = 40.sp,
             lineHeight = 40.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Light,
+            letterSpacing = (-1.5).sp,
+            style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+            maxLines = 1
         )
         Text(
             text = weatherCondition(weather.code),
-            color = Color.White.copy(alpha = 0.9f),
-            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.92f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        weather.feelsLike?.let { feels ->
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            weather.feelsLike?.let { feels ->
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.20f))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.widget_weather_feels_short,
+                            formatWeatherTemperature(feels)
+                        ),
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+            }
             Text(
-                text = stringResource(
-                    R.string.widget_weather_feels_short,
-                    formatWeatherTemperature(feels)
-                ),
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 11.sp,
-                maxLines = 1
+                text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),
+                color = Color.White.copy(alpha = 0.82f),
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.height(2.dp))
         }
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),
-            color = Color.White.copy(alpha = 0.78f),
-            fontSize = 11.sp,
-            maxLines = 1
-        )
     }
 }
 
 private fun widgetWeatherGradient(code: Int, day: Boolean): List<Color> {
     if (!day) {
         return when {
-            code >= 95 -> listOf(Color(0xFF35285F), Color(0xFF171029))
-            code in 50..67 || code in 80..84 -> listOf(Color(0xFF243B57), Color(0xFF0F1B2B))
-            else -> listOf(Color(0xFF1D2A4A), Color(0xFF0D1324))
+            code >= 95 -> listOf(Color(0xFF4A3A86), Color(0xFF2B2054), Color(0xFF130F24))
+            code in 50..67 || code in 80..84 -> listOf(Color(0xFF3B5E85), Color(0xFF1F3654), Color(0xFF0D1828))
+            else -> listOf(Color(0xFF2F426E), Color(0xFF1A2748), Color(0xFF0B1022))
         }
     }
     return when {
-        code == 0 -> listOf(Color(0xFF3E9BEA), Color(0xFF1D5DA8))
-        code == 1 || code == 2 -> listOf(Color(0xFF4E8FC6), Color(0xFF295A86))
-        code == 3 -> listOf(Color(0xFF667585), Color(0xFF3A4653))
-        code == 45 || code == 48 -> listOf(Color(0xFF77808A), Color(0xFF4A545E))
-        code in 50..67 || code in 80..84 -> listOf(Color(0xFF2F6391), Color(0xFF16324F))
-        code in 68..79 || code in 85..90 -> listOf(Color(0xFF86AED0), Color(0xFF4C7396))
-        code >= 95 -> listOf(Color(0xFF4B3C86), Color(0xFF1D1740))
-        else -> listOf(Color(0xFF667585), Color(0xFF3A4653))
+        code == 0 -> listOf(Color(0xFF57B8FF), Color(0xFF2E7FD6), Color(0xFF17509B))
+        code == 1 || code == 2 -> listOf(Color(0xFF6FA9DD), Color(0xFF3D76AE), Color(0xFF224E7E))
+        code == 3 -> listOf(Color(0xFF8593A3), Color(0xFF566475), Color(0xFF35404D))
+        code == 45 || code == 48 -> listOf(Color(0xFF98A2AC), Color(0xFF6A747E), Color(0xFF454E58))
+        code in 50..67 || code in 80..84 -> listOf(Color(0xFF4C86B8), Color(0xFF28567F), Color(0xFF122E4B))
+        code in 68..79 || code in 85..90 -> listOf(Color(0xFFA9CBE8), Color(0xFF6E96BC), Color(0xFF476C90))
+        code >= 95 -> listOf(Color(0xFF6A58B0), Color(0xFF3B2D76), Color(0xFF1A1438))
+        else -> listOf(Color(0xFF8593A3), Color(0xFF566475), Color(0xFF35404D))
     }
 }
