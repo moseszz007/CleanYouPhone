@@ -8,7 +8,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -89,6 +91,7 @@ import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.LocalTwoLineLabels
 import com.gathin.phonehome.ui.components.rememberWideWindow
+import kotlin.math.abs
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -161,13 +164,13 @@ fun HomeScreen(
     val widgetVisible = page == 0
     val widgetAlpha by animateFloatAsState(
         targetValue = if (widgetVisible) 1f else 0f,
-        animationSpec = tween(180),
+        animationSpec = tween(110),
         label = "homeWidgetAlpha"
     )
     // Portrait: the widget block collapses on other pages so their grid uses the whole height.
     val widgetCollapse by animateFloatAsState(
         targetValue = if (widgetVisible) 1f else 0f,
-        animationSpec = tween(180),
+        animationSpec = tween(110),
         label = "homeWidgetCollapse"
     )
     var widgetNaturalHeightPx by remember { mutableFloatStateOf(0f) }
@@ -216,21 +219,56 @@ fun HomeScreen(
             }
         )
     }
-    val widgetPageThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
-    val widgetPageModifier = Modifier.pointerInput(dirSign) {
+    val widgetPageThresholdPx = with(LocalDensity.current) { 38.dp.toPx() }
+    val touchSlopPx = with(LocalDensity.current) { 8.dp.toPx() }
+    // Single gesture handler for the widget area: picks the dominant axis first, so diagonal
+    // swipes no longer get eaten by competing horizontal/vertical detectors, and pages flip
+    // with a shorter drag.
+    val widgetGestureModifier = Modifier.pointerInput(dirSign, swipeThresholdPx, widgetPageThresholdPx) {
         var total = 0f
+        var verticalDrag = 0f
+        var decided = false
+        var horizontal = false
+        var firedVertical = false
         var dashboardActive = false
         var dashboardWasActive = false
         fun widthPx(): Float = widgetWidthPx.coerceAtLeast(1f)
-        detectHorizontalDragGestures(
-            onDragStart = {
-                total = 0f
-                dashboardActive = false
-                dashboardWasActive = false
-            },
-            onHorizontalDrag = { change, dragAmount ->
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val pointerId = down.id
+            total = 0f
+            verticalDrag = 0f
+            decided = false
+            horizontal = false
+            firedVertical = false
+            dashboardActive = false
+            dashboardWasActive = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                if (!change.pressed) break
+                total += change.position.x - change.previousPosition.x
+                verticalDrag += change.position.y - change.previousPosition.y
+                if (!decided) {
+                    if (abs(total) > touchSlopPx || abs(verticalDrag) > touchSlopPx) {
+                        decided = true
+                        horizontal = abs(total) > abs(verticalDrag)
+                    } else {
+                        continue
+                    }
+                }
+                if (!horizontal) {
+                    change.consume()
+                    if (!firedVertical && verticalDrag < -swipeThresholdPx) {
+                        firedVertical = true
+                        if (!allAppsModeNow) openDrawerNow()
+                    } else if (!firedVertical && verticalDrag > swipeThresholdPx) {
+                        firedVertical = true
+                        expandNotificationsNow()
+                    }
+                    continue
+                }
                 change.consume()
-                total += dragAmount
                 val dx = total * dirSign
                 if (page == 0 && dx > 0f) {
                     dashboardActive = true
@@ -244,8 +282,8 @@ fun HomeScreen(
                 } else if (page == 0 && dx < 0f && gridPageCount > 1) {
                     pageParallax.position = (-dx / widthPx()).coerceIn(0f, 1f)
                 }
-            },
-            onDragEnd = {
+            }
+            if (decided && horizontal) {
                 val dx = total * dirSign
                 if (dashboardActive) {
                     dashboardActive = false
@@ -268,22 +306,14 @@ fun HomeScreen(
                         pageParallax.position = page.toFloat()
                     }
                 }
-            },
-            onDragCancel = {
-                if (dashboardActive || dashboardWasActive) {
-                    dashboardActive = false
-                    dashboardWasActive = false
-                    leftEndNow.value(false)
-                }
-                pageParallax.position = page.toFloat()
             }
-        )
+        }
     }
     val base = Modifier
         .fillMaxSize()
         .statusBarsPadding()
         .navigationBarsPadding()
-        .padding(horizontal = 20.dp)
+        .padding(horizontal = 26.dp)
 
     val wideWindow = rememberWideWindow()
     if (landscape) {
@@ -311,8 +341,7 @@ fun HomeScreen(
                                 translationY = -(1f - widgetAlpha) * 30.dp.toPx()
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
-                            .then(swipeModifier)
-                            .then(widgetPageModifier)
+                            .then(widgetGestureModifier)
                     ) {
                         val landscapeClockWeather = if (HomeWidgets.WEATHER_TILE in homeWidgets) null else weather
                         if (HomeWidgets.CLOCK_WEATHER in homeWidgets) {
@@ -469,8 +498,7 @@ fun HomeScreen(
                                 translationY = -(1f - widgetAlpha) * 30.dp.toPx()
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
-                            .then(swipeModifier)
-                            .then(widgetPageModifier)
+                            .then(widgetGestureModifier)
                     ) {
                         BuiltInWidgetsColumn(
                             widgets = homeWidgets,
@@ -580,7 +608,7 @@ fun HomeScreen(
                     onSlotsChanged = onDockSlotsChanged
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(10.dp))
         }
     }
     if (menuAnchor != null) {

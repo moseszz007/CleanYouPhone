@@ -3,6 +3,7 @@ package com.gathin.phonehome
 import com.gathin.phonehome.data.model.DrawerBlur
 import com.gathin.phonehome.data.model.HomeParallax
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeParallaxTest {
@@ -26,13 +27,23 @@ class HomeParallaxTest {
 
     @Test
     fun translationLtr() {
-        assertEquals(-40f, HomeParallax.translationX(0.5f, 1000f, false), 0.01f)
+        assertEquals(-25f, HomeParallax.translationX(0.5f, 1000f, false), 0.01f)
         assertEquals(0f, HomeParallax.translationX(0f, 1000f, false), 0.01f)
     }
 
     @Test
     fun translationRtl() {
-        assertEquals(40f, HomeParallax.translationX(0.5f, 1000f, true), 0.01f)
+        assertEquals(25f, HomeParallax.translationX(0.5f, 1000f, true), 0.01f)
+    }
+
+    @Test
+    fun translationClampedToZoomMargin() {
+        // Zoom margin is FACTOR * width; even a far page or a long drag stays inside it.
+        val margin = 1000f * HomeParallax.FACTOR
+        assertEquals(-(margin * HomeParallax.MAX_POSITION), HomeParallax.translationX(5f, 1000f, false), 0.01f)
+        assertEquals(-(margin * HomeParallax.MAX_POSITION), HomeParallax.translationX(1.8f, 1000f, false), 0.01f)
+        assertEquals(margin * HomeParallax.MAX_POSITION, HomeParallax.translationX(3f, 1000f, true), 0.01f)
+        assertTrue(kotlin.math.abs(HomeParallax.translationX(9f, 1000f, false)) < margin)
     }
 
     @Test
@@ -42,7 +53,7 @@ class HomeParallaxTest {
 
     @Test
     fun scaleGrows() {
-        assertEquals(1.16f, HomeParallax.scale(), 0.001f)
+        assertEquals(1.10f, HomeParallax.scale(), 0.001f)
     }
 
     @Test

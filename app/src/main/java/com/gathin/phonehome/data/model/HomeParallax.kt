@@ -6,7 +6,10 @@ package com.gathin.phonehome.data.model
  */
 object HomeParallax {
     /** Wallpaper travel per full page swipe as a fraction of the screen width. */
-    const val FACTOR = 0.08f
+    const val FACTOR = 0.05f
+
+    /** The zoom margin covers ±FACTOR of the width; keep a safety gap so edges never show black. */
+    const val MAX_POSITION = 0.9f
 
     /** Wallpaper zoom, so the shifted image never reveals blank edges. */
     fun scale(factor: Float = FACTOR): Float = 1f + 2f * factor
@@ -18,11 +21,16 @@ object HomeParallax {
         return page + (-dragPx) / (widthPx * sign)
     }
 
-    /** Horizontal wallpaper translation in px for a fractional page position. */
+    /**
+     * Horizontal wallpaper translation in px for a fractional page position.
+     * The position is clamped to ±[MAX_POSITION]: the zoom margin is ±FACTOR * width, so the
+     * wallpaper never moves past its own edge (no black background on far pages or long drags).
+     */
     fun translationX(position: Float, widthPx: Float, rtl: Boolean, factor: Float = FACTOR): Float {
         if (widthPx <= 0f) return 0f
         val sign = if (rtl) -1f else 1f
-        return -position * widthPx * factor * sign
+        val clamped = position.coerceIn(-MAX_POSITION, MAX_POSITION)
+        return -clamped * widthPx * factor * sign
     }
 }
 

@@ -625,7 +625,9 @@ fun HomeGrid(
                 containerSize = IntSize(rect.width.toInt(), rect.height.toInt())
             }
             .pointerInput(reorderMode, editingLocked, dirSign) {
-                val pageThreshold = 56.dp.toPx()
+                val pageThreshold = 40.dp.toPx()
+                val flingMinPx = 24.dp.toPx()
+                val flingMinDpPerSec = 650f
                 awaitEachGesture {
                     try {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -792,10 +794,12 @@ fun HomeGrid(
                             swipeSettleJob = null
                             swipeDrag = 0f
                             applyDrag(dx)
+                            var lastUptime = down.uptimeMillis
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == pointerId } ?: break
                                 if (!change.pressed) break
+                                lastUptime = change.uptimeMillis
                                 val deltaX = change.position.x - change.previousPosition.x
                                 change.consume()
                                 dx += deltaX * dirSign
@@ -807,9 +811,13 @@ fun HomeGrid(
                                 leftDragEndNow.value(shouldOpen)
                             } else {
                                 if (dashboardWasActive) leftDragEndNow.value(false)
+                                val durationMs = (lastUptime - down.uptimeMillis).coerceAtLeast(1L)
+                                val speedDpPerSec = (abs(dx) / density.density) / (durationMs / 1000f)
                                 val dir = when {
                                     dx <= -pageThreshold -> -1
                                     dx >= pageThreshold -> 1
+                                    abs(dx) >= flingMinPx && speedDpPerSec >= flingMinDpPerSec ->
+                                        if (dx < 0f) -1 else 1
                                     else -> 0
                                 }
                                 if (dir != 0) {
