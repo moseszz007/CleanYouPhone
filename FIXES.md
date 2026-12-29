@@ -600,9 +600,18 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (92 юнит-теста, 0 failures, lint 0 errors / 0 warnings).
 - Версия `1.2.37` (versionCode 93).
 
+## Доработка 63 (29.12.2026) — проверка обновлений на GitHub в настройках (авто-тема по времени пропущена по решению пользователя)
+- **`data/model/UpdateCheck.kt`:** `UpdateUiState` (Idle / Checking / UpToDate / Available / Error) и чистые функции: `normalize` («v1.2.37-compose» → «1.2.37»), `parseVersion` (2–3 числовых части), `isNewer` (числовое сравнение major.minor.patch), `parseTag`/`parseUrl` (лёгкое извлечение из JSON GitHub API регулярками, без Android-зависимостей).
+- **`data/UpdateChecker.kt`:** запрос `GET https://api.github.com/repos/moseszz007/CleanYouPhone/releases/latest` (`HttpURLConnection`, таймауты 8 с, `Accept: application/vnd.github+json`, `User-Agent`), разбор `tag_name`/`html_url`, сравнение с версией приложения; ошибка сети → `Error`.
+- **`LauncherViewModel`:** `updateState` + `checkForUpdates()` (защита от повторного запуска, версия берётся из `PackageManager.versionName`).
+- **Настройки (`LauncherSettingsScreen`):** новая секция «ОБНОВЛЕНИЯ» внизу списка: «Проверить обновления» → «Проверка обновлений…» → «Установлена последняя версия» или «Доступно обновление X» + кнопка «Открыть на GitHub» (Intent ACTION_VIEW через `toUri()`), при ошибке — сообщение и повторная кнопка. Строки ru/en. Состояние передаётся через `LauncherRoot` → `LauncherSettingsLayer`.
+- **Тесты:** новый `UpdateCheckTest` (4 теста: нормализация, разбор версии, числовое сравнение включая 1.2.9 < 1.2.10, разбор JSON) → всего **96 юнит-тестов**.
+- Проверено на устройстве (Realme, debug): в настройках внизу «ОБНОВЛЕНИЯ» → «Проверить обновления» → «Установлена последняя версия» (GitHub latest = v1.2.37, приложение 1.2.38); запрос к API прошёл, `FATAL` нет. Lint 0 errors / 0 warnings (заменил `Uri.parse` на `toUri()` по `UseKtx`).
+- Версия `1.2.38` (versionCode 94).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
-- Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59).
+- Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.
 - Продуктовые функции из аудита (страницы экрана, drag-в-папку, undo, бейджи, виджеты, SOS/PIN/несколько контактов, геолокация не требуется — город вручную).
 - Deprecation-предупреждения (NestedScrollSource.Drag, Icons.Filled.Chat/VolumeUp → AutoMirrored) — косметика.
 - condition() оставлен для тестов; в UI используется conditionRes().

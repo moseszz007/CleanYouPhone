@@ -67,6 +67,7 @@ import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeParallax
 import com.gathin.phonehome.data.model.LauncherSettings
+import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.data.model.WindowLayout
 import com.gathin.phonehome.ui.components.AppActionsDialog
 import com.gathin.phonehome.ui.components.AppDrawer
@@ -108,6 +109,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val selected by viewModel.selectedApp.collectAsStateWithLifecycle()
     val selectedAnchor by viewModel.selectedAnchor.collectAsStateWithLifecycle()
     val settingsOpen by viewModel.settingsOpen.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val allApps by viewModel.displayApps.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val wallpaper by viewModel.wallpaperBackground.collectAsStateWithLifecycle()
@@ -705,6 +707,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     viewModel = viewModel,
                     settings = settingsForScreen,
                     apps = allApps,
+                    updateState = updateState,
                     active = settingsVisible && !wallpapersOpen && !seniorSettingsOpen
                 )
             }
@@ -953,6 +956,7 @@ private fun LauncherSettingsLayer(
     viewModel: LauncherViewModel,
     settings: LauncherSettings,
     apps: List<AppInfo>,
+    updateState: UpdateUiState,
     active: Boolean
 ) {
     LauncherSettingsScreen(
@@ -998,6 +1002,8 @@ private fun LauncherSettingsLayer(
             viewModel.closeSettings()
             viewModel.setOnboardingDone(false)
         },
+        updateState = updateState,
+        onCheckUpdates = viewModel::checkForUpdates,
         active = active
     )
 }

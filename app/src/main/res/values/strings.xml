@@ -130,6 +130,13 @@
     <string name="settings_clear_favorites">Очистить избранное</string>
     <string name="settings_clear_favorites_confirm">Очистить избранное?</string>
     <string name="settings_clear_favorites_message">Все закреплённые приложения будут убраны с главного экрана.</string>
+    <string name="settings_section_updates">ОБНОВЛЕНИЯ</string>
+    <string name="settings_check_updates">Проверить обновления</string>
+    <string name="settings_update_checking">Проверка обновлений…</string>
+    <string name="settings_update_up_to_date">Установлена последняя версия</string>
+    <string name="settings_update_available">Доступно обновление %1$s</string>
+    <string name="settings_update_open">Открыть на GitHub</string>
+    <string name="settings_update_error">Не удалось проверить обновления</string>
     <string name="settings_clear">Очистить</string>
     <string name="settings_cancel">Отмена</string>
     <string name="settings_remove_wallpaper_confirm">Убрать обои?</string>

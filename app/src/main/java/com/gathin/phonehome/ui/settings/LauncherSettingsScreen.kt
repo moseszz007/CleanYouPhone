@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.gathin.phonehome.R
@@ -73,6 +74,7 @@ import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
+import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.season.Season
@@ -119,6 +121,8 @@ fun LauncherSettingsScreen(
     onClearWallpaper: () -> Unit,
     onOpenSeniorSettings: () -> Unit,
     onOpenOnboarding: () -> Unit = {},
+    updateState: UpdateUiState = UpdateUiState.Idle,
+    onCheckUpdates: () -> Unit = {},
     active: Boolean = true
 ) {
     BackHandler(enabled = active, onBack = onBack)
@@ -638,6 +642,61 @@ fun LauncherSettingsScreen(
                 item {
                     TextButton(onClick = { confirmClearFavorites = true }) {
                         Text(stringResource(R.string.settings_clear_favorites))
+                    }
+                }
+                item { SectionTitle(stringResource(R.string.settings_section_updates)) }
+                item {
+                    when (updateState) {
+                        UpdateUiState.Idle -> SettingsRow(
+                            title = stringResource(R.string.settings_check_updates),
+                            selected = false,
+                            onClick = onCheckUpdates
+                        )
+                        UpdateUiState.Checking -> Text(
+                            text = stringResource(R.string.settings_update_checking),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
+                        is UpdateUiState.UpToDate -> Text(
+                            text = stringResource(R.string.settings_update_up_to_date),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onCheckUpdates)
+                                .padding(vertical = 12.dp)
+                        )
+                        is UpdateUiState.Available -> Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.settings_update_available, updateState.latest),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                            TextButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, updateState.url.toUri())
+                                        )
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(R.string.settings_update_open))
+                            }
+                        }
+                        UpdateUiState.Error -> Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.settings_update_error),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                            TextButton(onClick = onCheckUpdates) {
+                                Text(stringResource(R.string.settings_check_updates))
+                            }
+                        }
                     }
                 }
                 item { Spacer(Modifier.height(24.dp)) }

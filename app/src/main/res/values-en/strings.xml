@@ -130,6 +130,13 @@
     <string name="settings_clear_favorites">Clear favorites</string>
     <string name="settings_clear_favorites_confirm">Clear favorites?</string>
     <string name="settings_clear_favorites_message">All pinned apps will be removed from the home screen.</string>
+    <string name="settings_section_updates">UPDATES</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_update_checking">Checking for updates…</string>
+    <string name="settings_update_up_to_date">You have the latest version</string>
+    <string name="settings_update_available">Update available: %1$s</string>
+    <string name="settings_update_open">Open on GitHub</string>
+    <string name="settings_update_error">Could not check for updates</string>
     <string name="settings_clear">Clear</string>
     <string name="settings_cancel">Cancel</string>
     <string name="settings_remove_wallpaper_confirm">Remove wallpaper?</string>

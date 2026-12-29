@@ -17,6 +17,7 @@ import com.gathin.phonehome.data.AppShortcut
 import com.gathin.phonehome.data.SettingsRepository
 import com.gathin.phonehome.data.SettingsBackup
 import com.gathin.phonehome.data.ShortcutRepository
+import com.gathin.phonehome.data.UpdateChecker
 import com.gathin.phonehome.data.model.AppLock
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.DrawerBlur
@@ -32,6 +33,7 @@ import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.SeniorSize
 import com.gathin.phonehome.data.model.ThemeMode
+import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.data.wallpaper.Wallpaper
 import com.gathin.phonehome.data.wallpaper.WallpaperApi
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
@@ -163,9 +165,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val folderPickerApp: StateFlow<AppInfo?> = _folderPickerApp.asStateFlow()
     private val _launchError = MutableStateFlow<String?>(null)
     val launchError: StateFlow<String?> = _launchError.asStateFlow()
+    private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
     fun openFolderPicker(app: AppInfo) { _folderPickerApp.value = app }
     fun closeFolderPicker() { _folderPickerApp.value = null }
     fun clearLaunchError() { _launchError.value = null }
+    fun checkForUpdates() {
+        if (_updateState.value == UpdateUiState.Checking) return
+        _updateState.value = UpdateUiState.Checking
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val current = runCatching {
+                @Suppress("DEPRECATION")
+                app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: ""
+            }.getOrDefault("")
+            _updateState.value = UpdateChecker.check(current)
+        }
+    }
 
     val filteredApps: StateFlow<List<AppInfo>> = combine(displayApps, _query, settings) { list, q, s ->
         val visible = list.filter { it.packageName !in s.hiddenPackages }
