@@ -74,6 +74,13 @@ class BaselineProfileGenerator {
             val roundedShape = device.findObject(By.text("Скруглённые")) ?: device.findObject(By.text("Rounded"))
             runCatching { roundedShape?.click() }
             Thread.sleep(400)
+            // Toggle the page indicator off and on in the home section.
+            val pageIndicator = device.findObject(By.text("Индикатор страниц"))
+                ?: device.findObject(By.text("Page indicator"))
+            runCatching { pageIndicator?.click() }
+            Thread.sleep(400)
+            runCatching { pageIndicator?.click() }
+            Thread.sleep(400)
             repeat(2) {
                 device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 15)
                 Thread.sleep(300)

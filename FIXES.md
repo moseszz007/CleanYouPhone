@@ -677,6 +677,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **14/14**.
 - Версия `1.2.46` (versionCode 102).
 
+## Доработка 72 (29.12.2026) — baseline profile: переключение «Индикатора страниц»
+- **`BaselineProfileGenerator`:** после переключения формы иконок добавлены два клика по строке «Индикатор страниц» (en: `Page indicator`) — выкл/вкл; профиль покрывает ветку скрытия/показа `PageIndicator` в `HomeScreen` (портрет и ландшафт).
+- **Профиль перегенерирован** (`:app:generateReleaseBaselineProfile`, Realme RMX3474, анимации 0→1): **22 649 правил** (+525 / −530 к 22 654, 95,45% без изменений); `baseline-prof.txt` и `startup-prof.txt` обновлены, release APK содержит `assets/dexopt/baseline.prof` + `.profm`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 14/14.
+- Версия `1.2.47` (versionCode 103).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.
