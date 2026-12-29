@@ -9,18 +9,26 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
+import com.gathin.phonehome.data.model.ThemeMode
+import com.gathin.phonehome.data.model.UpdateUiState
+import com.gathin.phonehome.data.weather.WeatherData
+import com.gathin.phonehome.ui.components.ClockWidget
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.onboarding.OnboardingScreen
+import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -87,5 +95,122 @@ class LauncherUiTest {
         }
         rule.onNodeWithText("Настройка CleanYouPhone").assertIsDisplayed()
         rule.onNodeWithText("Начать").assertExists()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun SettingsContent(
+        settings: LauncherSettings = LauncherSettings(),
+        updateState: UpdateUiState = UpdateUiState.Idle,
+        onCheckUpdates: () -> Unit = {},
+        onTheme: (ThemeMode) -> Unit = {}
+    ) {
+        LauncherSettingsScreen(
+            settings = settings,
+            apps = emptyList(),
+            onBack = {},
+            onTheme = onTheme,
+            onColumns = {},
+            onRows = {},
+            onHomeMode = {},
+            onHomePages = {},
+            onEffects = {},
+            onLightMode = {},
+            onIconSize = {},
+            onLabelSize = {},
+            onNotificationDots = {},
+            onSwipeUp = {},
+            onSwipeDown = {},
+            onDoubleTapLock = {},
+            onLockDesktop = {},
+            onHomeWidgets = {},
+            onDock = {},
+            onClearFavorites = {},
+            onSeasonal = {},
+            onSeason = {},
+            onGlass = {},
+            onDrawerBlur = {},
+            onWeather = {},
+            onWeatherCity = {},
+            onHideLabels = {},
+            onTwoLineLabels = {},
+            onAutoLabelColor = {},
+            onToggleHidden = {},
+            onSetAppLockPin = {},
+            onClearAppLock = {},
+            onToggleLocked = {},
+            onExport = { "{}" },
+            onRestore = { false },
+            onOpenWallpapers = {},
+            onClearWallpaper = {},
+            onOpenSeniorSettings = {},
+            updateState = updateState,
+            onCheckUpdates = onCheckUpdates
+        )
+    }
+
+    private fun scrollToText(text: String) {
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun settingsThemeSelectionInvokesCallback() {
+        var chosen: ThemeMode? = null
+        rule.setContent { SettingsContent(onTheme = { chosen = it }) }
+        scrollToText("Светлая")
+        rule.onNodeWithText("Светлая").performClick()
+        assertEquals(ThemeMode.LIGHT, chosen)
+    }
+
+    @Test
+    fun settingsUpdatesSectionShowsAllStates() {
+        var checks = 0
+        var state by mutableStateOf<UpdateUiState>(UpdateUiState.Idle)
+        rule.setContent {
+            SettingsContent(updateState = state, onCheckUpdates = { checks++ })
+        }
+        scrollToText("Проверить обновления")
+        rule.onNodeWithText("Проверить обновления").assertIsDisplayed().performClick()
+        assertEquals(1, checks)
+        state = UpdateUiState.Checking
+        rule.waitForIdle()
+        scrollToText("Проверка обновлений…")
+        rule.onNodeWithText("Проверка обновлений…").assertIsDisplayed()
+        state = UpdateUiState.UpToDate("1.2.39")
+        rule.waitForIdle()
+        scrollToText("Установлена последняя версия")
+        rule.onNodeWithText("Установлена последняя версия").assertIsDisplayed()
+        state = UpdateUiState.Available("1.2.39", "1.2.40", "https://example.com/release")
+        rule.waitForIdle()
+        scrollToText("Доступно обновление 1.2.40")
+        rule.onNodeWithText("Доступно обновление 1.2.40").assertIsDisplayed()
+        rule.onNodeWithText("Открыть на GitHub").assertExists()
+        state = UpdateUiState.Error
+        rule.waitForIdle()
+        scrollToText("Не удалось проверить обновления")
+        rule.onNodeWithText("Не удалось проверить обновления").assertIsDisplayed()
+        rule.onNodeWithText("Проверить обновления").performClick()
+        assertEquals(2, checks)
+    }
+
+    @Test
+    fun clockWidgetCardShowsWeatherAndFeelsLike() {
+        rule.setContent {
+            ClockWidget(
+                glass = true,
+                weather = WeatherData(
+                    city = "Пенза",
+                    temperature = -5,
+                    code = 3,
+                    day = true,
+                    min = -10,
+                    max = -5,
+                    feelsLike = -9
+                ),
+                active = false
+            )
+        }
+        rule.onNodeWithText("Пенза").assertIsDisplayed()
+        rule.onNodeWithText("-5°").assertIsDisplayed()
+        rule.onNodeWithText("Ощущ. -9°").assertIsDisplayed()
     }
 }
