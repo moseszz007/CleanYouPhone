@@ -174,8 +174,8 @@ fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier, ac
                     color = Color.White,
                     fontSize = if (is24) 44.sp else 34.sp,
                     lineHeight = if (is24) 44.sp else 34.sp,
-                    fontWeight = FontWeight.Light,
-                    letterSpacing = (-1.5).sp,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = (-0.5).sp,
                     style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
                     maxLines = 1
                 )
@@ -345,7 +345,7 @@ fun IosWeatherTile(
                 text = "—°",
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 44.sp,
-                fontWeight = FontWeight.Light
+                fontWeight = FontWeight.Normal
             )
         }
         return
@@ -393,8 +393,8 @@ fun IosWeatherTile(
             color = Color.White,
             fontSize = 40.sp,
             lineHeight = 40.sp,
-            fontWeight = FontWeight.Light,
-            letterSpacing = (-1.5).sp,
+            fontWeight = FontWeight.Normal,
+            letterSpacing = (-0.5).sp,
             style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
             maxLines = 1
         )

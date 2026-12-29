@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -113,15 +114,17 @@ fun FolderTile(
                     val gap = if (cols == 2) 8.dp else 6.dp
                     val cellW = (maxWidth - gap * (cols - 1)) / cols
                     val cellH = (maxHeight - gap * (rows - 1)) / rows
-                    val mini = minOf(cellW, cellH).coerceIn(14.dp, 46.dp)
+                    val mini = minOf(cellW, cellH, 56.dp).coerceAtLeast(14.dp)
+                    // Icons are spread to the folder tile edges (grid-aligned), not centered as a block.
                     Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        verticalArrangement = Arrangement.spacedBy(gap),
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = if (rows <= 1) Arrangement.Center else Arrangement.SpaceBetween,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         preview.chunked(cols).forEach { row ->
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(gap),
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 row.forEach { app ->

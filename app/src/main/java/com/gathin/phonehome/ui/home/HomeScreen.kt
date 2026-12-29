@@ -162,11 +162,6 @@ fun HomeScreen(
     var neededPagesCount by remember { mutableIntStateOf(1) }
     var widgetWidthPx by remember { mutableFloatStateOf(0f) }
     val widgetVisible = page == 0
-    val widgetAlpha by animateFloatAsState(
-        targetValue = if (widgetVisible) 1f else 0f,
-        animationSpec = tween(110),
-        label = "homeWidgetAlpha"
-    )
     // Portrait: the widget block collapses on other pages so their grid uses the whole height.
     val widgetCollapse by animateFloatAsState(
         targetValue = if (widgetVisible) 1f else 0f,
@@ -337,8 +332,10 @@ fun HomeScreen(
                                 widgetWidthPx = r.width
                             }
                             .graphicsLayer {
-                                alpha = widgetAlpha
-                                translationY = -(1f - widgetAlpha) * 30.dp.toPx()
+                                // Follows the page drag continuously (fades/slides with the finger).
+                                val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+                                alpha = p
+                                translationY = -(1f - p) * 30.dp.toPx()
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(widgetGestureModifier)
@@ -494,8 +491,10 @@ fun HomeScreen(
                                 widgetWidthPx = r.width
                             }
                             .graphicsLayer {
-                                alpha = widgetAlpha
-                                translationY = -(1f - widgetAlpha) * 30.dp.toPx()
+                                // Follows the page drag continuously (fades/slides with the finger).
+                                val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+                                alpha = p
+                                translationY = -(1f - p) * 30.dp.toPx()
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(widgetGestureModifier)
@@ -589,6 +588,7 @@ fun HomeScreen(
                     }
                 }
             }
+            Spacer(Modifier.height(10.dp))
             Box(
                 modifier = Modifier
                     .then(if (wideWindow) Modifier.widthIn(max = 560.dp).align(Alignment.CenterHorizontally) else Modifier)
@@ -608,7 +608,7 @@ fun HomeScreen(
                     onSlotsChanged = onDockSlotsChanged
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
         }
     }
     if (menuAnchor != null) {

@@ -103,8 +103,8 @@ fun ClockWidget(
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontSize = if (compact) 40.sp else 56.sp,
                         lineHeight = if (compact) 42.sp else 58.sp,
-                        fontWeight = FontWeight.Light,
-                        letterSpacing = (-1.5).sp,
+                        fontWeight = FontWeight.Normal,
+                        letterSpacing = (-0.5).sp,
                         fontFeatureSettings = "tnum"
                     ),
                     color = primary,
