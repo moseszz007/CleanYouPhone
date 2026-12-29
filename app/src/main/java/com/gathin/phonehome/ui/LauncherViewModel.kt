@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -83,10 +84,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val apps: StateFlow<List<AppInfo>> = appRepository.apps
 
     private val _settingsLoaded = MutableStateFlow(false)
+    private val _iconsWarmed = MutableStateFlow(false)
 
-    /** True once the stored settings and the first app scan are both available. */
+    /** True once stored settings, the first app scan and the first-screen icons are ready. */
     val ready: StateFlow<Boolean> = combine(appRepository.loaded, _settingsLoaded) { appsLoaded, settingsLoaded ->
         appsLoaded && settingsLoaded
+    }.combine(_iconsWarmed) { base, iconsReady ->
+        base && iconsReady
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val settings: StateFlow<LauncherSettings> = settingsRepository.settings
@@ -340,6 +344,40 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsRepository.settings.first()
             _settingsLoaded.value = true
+        }
+        viewModelScope.launch {
+            // Warm the icon cache for the dock and the first screen before the home appears, so
+            // a cold start (e.g. right after unlocking a long-idle phone) shows finished icons
+            // instead of grey placeholders that pop in one by one.
+            val firstSettings = settingsRepository.settings.first()
+            appRepository.loaded.first { it }
+            val list = apps.value
+            withContext(Dispatchers.IO) {
+                val byPkg = list.associateBy { it.packageName }
+                val dock = dockForSettings(firstSettings).mapNotNull { byPkg[it] }
+                val home = if (firstSettings.homeMode == HomeMode.ALL_APPS) {
+                    (firstSettings.screenOrder + list.map { it.packageName })
+                        .distinct()
+                        .mapNotNull { byPkg[it] }
+                } else {
+                    val primary = if (firstSettings.favoriteOrder.isNotEmpty()) {
+                        firstSettings.favoriteOrder
+                    } else if (firstSettings.favoritePackages.isNotEmpty()) {
+                        list.filter { it.packageName in firstSettings.favoritePackages }.map { it.packageName }
+                    } else {
+                        list.map { it.packageName }
+                    }
+                    primary.mapNotNull { byPkg[it] }
+                }
+                val targets = (dock + home).distinctBy { it.packageName }.take(24)
+                val ctx = getApplication<Application>()
+                coroutineScope {
+                    targets.forEach { app ->
+                        launch { com.gathin.phonehome.ui.components.AppIconCache.load(ctx, app.packageName, app.activityName) }
+                    }
+                }
+            }
+            _iconsWarmed.value = true
         }
         viewModelScope.launch {
             // Bundled package -> folder catalog (built from the open F-Droid index); tiny text

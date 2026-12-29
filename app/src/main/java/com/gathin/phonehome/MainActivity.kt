@@ -47,15 +47,25 @@ class MainActivity : ComponentActivity() {
     private var firstResume = true
     private var paused = false
     private var screenTurnedOff = false
+    // Set whenever the upcoming resume will be caused by screen-on/unlock; cleared on unlock or
+    // when the suppressed resume happens. Handles unlocking after dwelling on the lock screen
+    // for any time (the 1200ms timestamps alone missed slow unlocks).
+    private var suppressNextReturn = false
     private var lastScreenOnAt = 0L
     private var lastUserPresentAt = 0L
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val now = SystemClock.uptimeMillis()
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> screenTurnedOff = true
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenTurnedOff = true
+                    suppressNextReturn = true
+                }
                 Intent.ACTION_SCREEN_ON -> lastScreenOnAt = now
-                Intent.ACTION_USER_PRESENT -> lastUserPresentAt = now
+                Intent.ACTION_USER_PRESENT -> {
+                    lastUserPresentAt = now
+                    suppressNextReturn = false
+                }
             }
         }
     }
@@ -69,7 +79,8 @@ class MainActivity : ComponentActivity() {
         val keyguard = getSystemService(KeyguardManager::class.java)
         val power = getSystemService(PowerManager::class.java)
         val now = SystemClock.uptimeMillis()
-        val skipped = screenTurnedOff ||
+        val skipped = suppressNextReturn ||
+            screenTurnedOff ||
             keyguard?.isKeyguardLocked == true ||
             keyguard?.isDeviceLocked == true ||
             power?.isInteractive == false ||
@@ -77,6 +88,7 @@ class MainActivity : ComponentActivity() {
             now - lastUserPresentAt < 1200L
         if (skipped) {
             screenTurnedOff = false
+            suppressNextReturn = false
             return false
         }
         return true
@@ -171,6 +183,7 @@ class MainActivity : ComponentActivity() {
         // as "return from app".
         if (power?.isInteractive == false || keyguard?.isKeyguardLocked == true) {
             screenTurnedOff = true
+            suppressNextReturn = true
         }
     }
 
@@ -182,6 +195,7 @@ class MainActivity : ComponentActivity() {
             firstResume = false
             paused = false
             screenTurnedOff = false
+            suppressNextReturn = false
         } else {
             val wasPaused = paused
             paused = false
