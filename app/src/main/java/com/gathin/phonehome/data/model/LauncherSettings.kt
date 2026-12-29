@@ -32,6 +32,7 @@ data class LauncherSettings(
     val drawerBlur: Int = DrawerBlur.DEFAULT,
     val weatherEnabled: Boolean = true,
     val weatherCity: String = "Пенза",
+    val weatherCities: List<String> = listOf("Пенза"),
     val quickNote: String = "",
     val hideLabels: Boolean = false,
     val twoLineLabels: Boolean = false,

@@ -19,6 +19,7 @@ import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.SeniorSize
 import com.gathin.phonehome.data.model.ThemeMode
+import com.gathin.phonehome.data.model.WeatherCities
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -61,6 +62,7 @@ class SettingsRepository(context: Context) {
         val drawerBlur = intPreferencesKey("drawer_blur")
         val weatherEnabled = booleanPreferencesKey("weather_enabled")
         val weatherCity = stringPreferencesKey("weather_city")
+        val weatherCities = stringPreferencesKey("weather_cities")
         val quickNote = stringPreferencesKey("quick_note")
         val hideLabels = booleanPreferencesKey("hide_labels")
         val twoLineLabels = booleanPreferencesKey("two_line_labels")
@@ -126,6 +128,10 @@ class SettingsRepository(context: Context) {
                 drawerBlur = DrawerBlur.normalize(prefs[Keys.drawerBlur] ?: DrawerBlur.DEFAULT),
                 weatherEnabled = prefs[Keys.weatherEnabled] ?: true,
                 weatherCity = prefs[Keys.weatherCity] ?: "Пенза",
+                weatherCities = WeatherCities.normalize(
+                    prefs[Keys.weatherCity] ?: "Пенза",
+                    WeatherCities.parse(prefs[Keys.weatherCities])
+                ),
                 quickNote = prefs[Keys.quickNote] ?: "",
                 hideLabels = prefs[Keys.hideLabels] ?: false,
                 twoLineLabels = prefs[Keys.twoLineLabels] ?: false,
@@ -264,7 +270,20 @@ class SettingsRepository(context: Context) {
     suspend fun setWeatherCity(city: String) {
         val value = city.trim().take(64)
         if (value.isEmpty()) return
-        appContext.launcherDataStore.edit { it[Keys.weatherCity] = value }
+        appContext.launcherDataStore.edit { prefs ->
+            val list = WeatherCities.add(value, WeatherCities.parse(prefs[Keys.weatherCities]), value)
+            prefs[Keys.weatherCity] = value
+            prefs[Keys.weatherCities] = WeatherCities.serialize(list)
+        }
+    }
+
+    suspend fun saveWeatherCities(active: String, cities: List<String>) {
+        appContext.launcherDataStore.edit { prefs ->
+            val list = WeatherCities.normalize(active, cities)
+            val realActive = list.firstOrNull { it.equals(active.trim(), ignoreCase = true) } ?: list.first()
+            prefs[Keys.weatherCity] = realActive.take(64)
+            prefs[Keys.weatherCities] = WeatherCities.serialize(list)
+        }
     }
 
     suspend fun setQuickNote(note: String) {
@@ -360,6 +379,10 @@ class SettingsRepository(context: Context) {
             payload.drawerBlur?.let { prefs[Keys.drawerBlur] = DrawerBlur.normalize(it) }
             payload.weatherEnabled?.let { prefs[Keys.weatherEnabled] = it }
             payload.weatherCity?.let { prefs[Keys.weatherCity] = it }
+            payload.weatherCities?.let {
+                val active = payload.weatherCity ?: prefs[Keys.weatherCity] ?: WeatherCities.DEFAULT
+                prefs[Keys.weatherCities] = WeatherCities.serialize(WeatherCities.normalize(active, it))
+            }
             payload.quickNote?.let { prefs[Keys.quickNote] = it }
             payload.hideLabels?.let { prefs[Keys.hideLabels] = it }
             payload.twoLineLabels?.let { prefs[Keys.twoLineLabels] = it }

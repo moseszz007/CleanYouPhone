@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,7 +63,8 @@ fun BuiltInWidgetsColumn(
     glass: Boolean,
     accent: Color?,
     modifier: Modifier = Modifier,
-    active: Boolean = true
+    active: Boolean = true,
+    onWeatherClick: (() -> Unit)? = null
 ) {
     val hasCard = HomeWidgets.CLOCK_WEATHER in widgets
     val smallTokens = listOf(HomeWidgets.CLOCK_TILE, HomeWidgets.CLOCK_DIGITAL, HomeWidgets.WEATHER_TILE)
@@ -79,7 +81,8 @@ fun BuiltInWidgetsColumn(
                 glass = glass,
                 accent = accent,
                 weather = clockWeather,
-                active = active
+                active = active,
+                onWeatherClick = onWeatherClick
             )
         }
         smallTokens.chunked(2).forEach { chunk ->
@@ -96,7 +99,7 @@ fun BuiltInWidgetsColumn(
                         when (token) {
                             HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier, active = active)
                             HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier, active = active)
-                            else -> IosWeatherTile(weather = weather, modifier = tileModifier)
+                            else -> IosWeatherTile(weather = weather, modifier = tileModifier, onWeatherClick = onWeatherClick)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -306,7 +309,11 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
 }
 
 @Composable
-fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
+fun IosWeatherTile(
+    weather: WeatherData?,
+    modifier: Modifier = Modifier,
+    onWeatherClick: (() -> Unit)? = null
+) {
     val shape = RoundedCornerShape(30.dp)
     if (weather == null) {
         Column(
@@ -340,6 +347,7 @@ fun IosWeatherTile(weather: WeatherData?, modifier: Modifier = Modifier) {
             .background(Brush.linearGradient(gradient))
             .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
             .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
+            .then(if (onWeatherClick != null) Modifier.clickable(onClick = onWeatherClick) else Modifier)
             .padding(13.dp)
     ) {
         Row(

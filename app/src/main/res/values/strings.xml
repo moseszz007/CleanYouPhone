@@ -147,6 +147,9 @@
     <string name="settings_done">Готово</string>
     <string name="settings_weather_city_title">Город для погоды</string>
     <string name="settings_weather_city_placeholder">Например, Пенза</string>
+    <string name="settings_weather_cities_count">Города для погоды: %1$d</string>
+    <string name="settings_weather_cities_title">Города для погоды</string>
+    <string name="settings_weather_add_city">Добавить</string>
     <string name="settings_selected">Выбрано</string>
     <string name="settings_dock_hint">До пяти приложений для нижней панели</string>
     <string name="settings_choose">Выбрать</string>

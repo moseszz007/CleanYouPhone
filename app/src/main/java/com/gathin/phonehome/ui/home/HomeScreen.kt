@@ -137,7 +137,8 @@ fun HomeScreen(
     appWidgetHost: AppWidgetHost? = null,
     onAddWidget: () -> Unit = {},
     onDeleteWidget: (HomeAppWidget) -> Unit = {},
-    onWidgetResize: (HomeAppWidget, Int, Int) -> Unit = { _, _, _ -> }
+    onWidgetResize: (HomeAppWidget, Int, Int) -> Unit = { _, _, _ -> },
+    onCycleWeatherCity: (() -> Unit)? = null
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -320,7 +321,8 @@ fun HomeScreen(
                                 accent = accent,
                                 weather = landscapeClockWeather,
                                 compact = !widePanel,
-                                active = widgetVisible
+                                active = widgetVisible,
+                                onWeatherClick = onCycleWeatherCity
                             )
                         } else if (HomeWidgets.CLOCK_TILE in homeWidgets) {
                             IosClockTile(Modifier.size(panelTileSize), active = widgetVisible)
@@ -473,7 +475,8 @@ fun HomeScreen(
                             glass = glass,
                             accent = accent,
                             modifier = Modifier.fillMaxWidth(),
-                            active = widgetVisible
+                            active = widgetVisible,
+                            onWeatherClick = onCycleWeatherCity
                         )
                     }
                     Spacer(Modifier.height(12.dp))

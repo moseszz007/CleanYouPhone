@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -75,6 +76,7 @@ import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
+import com.gathin.phonehome.data.model.WeatherCities
 import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.season.Season
@@ -108,6 +110,7 @@ fun LauncherSettingsScreen(
     onDrawerBlur: (Int) -> Unit,
     onWeather: (Boolean) -> Unit,
     onWeatherCity: (String) -> Unit,
+    onWeatherCities: (String, List<String>) -> Unit = { _, _ -> },
     onHideLabels: (Boolean) -> Unit,
     onTwoLineLabels: (Boolean) -> Unit,
     onAutoLabelColor: (Boolean) -> Unit,
@@ -132,6 +135,7 @@ fun LauncherSettingsScreen(
         if (active) listState.scrollToItem(0)
     }
     var showCityDialog by remember { mutableStateOf(false) }
+    var showCitiesDialog by remember { mutableStateOf(false) }
     var showHiddenDialog by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
     var showLockedDialog by remember { mutableStateOf(false) }
@@ -536,6 +540,13 @@ fun LauncherSettingsScreen(
                         onClick = { showCityDialog = true }
                     )
                 }
+                item {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_weather_cities_count, settings.weatherCities.size),
+                        selected = false,
+                        onClick = { showCitiesDialog = true }
+                    )
+                }
                 item { SectionTitle(stringResource(R.string.settings_section_apps)) }
                 item {
                     SwitchRow(
@@ -713,6 +724,21 @@ fun LauncherSettingsScreen(
             }
         )
     }
+    if (showCitiesDialog) {
+        WeatherCitiesDialog(
+            active = settings.weatherCity,
+            cities = settings.weatherCities,
+            onSelect = { city -> onWeatherCities(city, settings.weatherCities) },
+            onAdd = { city ->
+                onWeatherCities(city, WeatherCities.add(city, settings.weatherCities, city))
+            },
+            onRemove = { city ->
+                val (newActive, list) = WeatherCities.remove(settings.weatherCity, settings.weatherCities, city)
+                onWeatherCities(newActive, list)
+            },
+            onDismiss = { showCitiesDialog = false }
+        )
+    }
     if (showHiddenDialog) {
         HiddenAppsDialog(
             apps = apps,
@@ -865,6 +891,83 @@ private fun LockedAppsDialog(
                             checked = app.packageName in locked,
                             onCheckedChange = { onToggle(app) }
                         )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_done)) }
+        }
+    )
+}
+
+@Composable
+private fun WeatherCitiesDialog(
+    active: String,
+    cities: List<String>,
+    onSelect: (String) -> Unit,
+    onAdd: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var newCity by remember { mutableStateOf("") }
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.settings_weather_cities_title),
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                cities.forEach { city ->
+                    val isActive = city.equals(active, ignoreCase = true)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .clickable { onSelect(city) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = city,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (isActive) {
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = stringResource(R.string.settings_selected),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (cities.size > 1) {
+                            IconButton(onClick = { onRemove(city) }) {
+                                Text("×", style = MaterialTheme.typography.titleLarge)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = newCity,
+                        onValueChange = { newCity = it.take(64) },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.settings_weather_city_placeholder)) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            val city = newCity.trim()
+                            if (city.isNotEmpty()) {
+                                onAdd(city)
+                                newCity = ""
+                            }
+                        },
+                        enabled = newCity.isNotBlank()
+                    ) {
+                        Text(stringResource(R.string.settings_weather_add_city))
                     }
                 }
             }

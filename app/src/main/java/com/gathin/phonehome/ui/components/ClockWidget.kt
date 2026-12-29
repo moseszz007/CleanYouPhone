@@ -2,6 +2,7 @@ package com.gathin.phonehome.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,7 +53,8 @@ fun ClockWidget(
     accent: Color? = null,
     weather: WeatherData? = null,
     compact: Boolean = false,
-    active: Boolean = true
+    active: Boolean = true,
+    onWeatherClick: (() -> Unit)? = null
 ) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(active) {
@@ -129,6 +131,15 @@ fun ClockWidget(
                     modifier = Modifier
                         .padding(start = 10.dp)
                         .widthIn(max = if (compact) 112.dp else 136.dp)
+                        .then(
+                            if (onWeatherClick != null) {
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(onClick = onWeatherClick)
+                            } else {
+                                Modifier
+                            }
+                        )
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(

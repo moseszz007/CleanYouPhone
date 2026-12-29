@@ -41,6 +41,7 @@ data class BackupPayload(
     val drawerBlur: Int? = null,
     val weatherEnabled: Boolean? = null,
     val weatherCity: String? = null,
+    val weatherCities: List<String>? = null,
     val quickNote: String? = null,
     val hideLabels: Boolean? = null,
     val twoLineLabels: Boolean? = null,
@@ -88,6 +89,7 @@ object SettingsBackup {
         if (settings.drawerBlur != DrawerBlur.DEFAULT) root.put("drawerBlur", settings.drawerBlur)
         root.put("weatherEnabled", settings.weatherEnabled)
         root.put("weatherCity", settings.weatherCity)
+        root.put("weatherCities", JSONArray(settings.weatherCities))
         root.put("quickNote", settings.quickNote)
         root.put("hideLabels", settings.hideLabels)
         if (settings.twoLineLabels) root.put("twoLineLabels", true)
@@ -188,6 +190,15 @@ object SettingsBackup {
             } else null,
             weatherCity = if (root.has("weatherCity")) {
                 root.optString("weatherCity").trim().take(64).takeIf { it.isNotEmpty() }
+            } else null,
+            weatherCities = if (root.has("weatherCities")) {
+                val array = root.optJSONArray("weatherCities") ?: JSONArray()
+                ArrayList<String>().apply {
+                    for (i in 0 until array.length()) {
+                        val city = array.optString(i).trim().take(64)
+                        if (city.isNotEmpty()) add(city)
+                    }
+                }
             } else null,
             quickNote = if (root.has("quickNote")) root.optString("quickNote").take(2000) else null,
             hideLabels = if (root.has("hideLabels")) root.optBoolean("hideLabels", false) else null,

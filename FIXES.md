@@ -617,6 +617,16 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (96 юнит-тестов, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **6/6**.
 - Версия `1.2.39` (versionCode 95).
 
+## Доработка 65 (29.12.2026) — несколько городов погоды с переключением по тапу на виджет
+- **`data/model/WeatherCities.kt`** (новый, + `WeatherCitiesTest` — 6 тестов): `normalize` (стабильный порядок сохранённых городов, дедупликация без учёта регистра, активный город всегда присутствует, максимум 6), `ordered`, `next` (циклическое переключение), `add`, `remove` (возвращает новый активный город, если удалён активный; последний город не удаляется), `serialize`/`parse` (разделитель `|`).
+- **`LauncherSettings.weatherCities`** (по умолчанию `["Пенза"]`); **`SettingsRepository`**: ключ `weather_cities`, при чтении нормализация; `setWeatherCity` добавляет город в список и делает активным; новый `saveWeatherCities(active, cities)`; восстановление бэкапа применяет список. **`SettingsBackup`**: поле `weatherCities` (JSON-массив), `SettingsBackupTest.roundTrip` обновлён.
+- **`LauncherViewModel`**: `saveWeatherCities`, `cycleWeatherCity` (через `WeatherCities.next`, no-op при одном городе).
+- **Настройки (`LauncherSettingsScreen`)**: строка «Города для погоды: N» → диалог `WeatherCitiesDialog`: список (тап — сделать активным, галочка у активного, «×» для удаления при >1 городе), поле «Добавить» + кнопка, «Готово». Строки ru/en: `settings_weather_cities_count`, `settings_weather_cities_title`, `settings_weather_add_city`.
+- **Переключение с виджета:** `HomeScreen` → `BuiltInWidgetsColumn`/`ClockWidget` (портрет и ландшафт) и `IosWeatherTile` получили `onWeatherClick`; `LauncherRoot` передаёт `onCycleWeatherCity = viewModel::cycleWeatherCity`, только когда погода включена и городов больше одного. Тап по блоку погоды на карточке или по плитке погоды переключает город по кругу (погода нового города подгружается, старый берётся из кэша).
+- **Проверено на устройстве (Realme, debug):** настройки → ПОГОДА → «Города для погоды: 1» → диалог → добавлен «Moscow» (стал активным, у обоих городов «×») → выбран «Пенза» → на главном «Пенза»; тап по блоку погоды → «Москва», 0°, «Ощущ. -3°»; повторный тап → «Пенза» из кэша мгновенно; `FATAL` нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**102 юнит-теста**, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 6/6.
+- Версия `1.2.40` (versionCode 96).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.

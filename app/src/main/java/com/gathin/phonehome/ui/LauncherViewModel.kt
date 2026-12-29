@@ -34,6 +34,7 @@ import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.SeniorSize
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
+import com.gathin.phonehome.data.model.WeatherCities
 import com.gathin.phonehome.data.wallpaper.Wallpaper
 import com.gathin.phonehome.data.wallpaper.WallpaperApi
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
@@ -1045,6 +1046,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setWeatherCity(city: String) {
         viewModelScope.launch { settingsRepository.setWeatherCity(city) }
+    }
+
+    fun saveWeatherCities(active: String, cities: List<String>) {
+        viewModelScope.launch { settingsRepository.saveWeatherCities(active, cities) }
+    }
+
+    fun cycleWeatherCity() {
+        viewModelScope.launch {
+            val current = settingsRepository.settings.first()
+            val next = WeatherCities.next(current.weatherCity, current.weatherCities)
+            if (next != current.weatherCity) {
+                settingsRepository.saveWeatherCities(next, current.weatherCities)
+            }
+        }
     }
 
     private var quickNoteJob: Job? = null

@@ -652,7 +652,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onWidgetResize = { widget, cols, rows ->
                         viewModel.updateHomeWidgetSize(widget.id, cols, rows)
                     },
-                    onDoubleTapEmpty = doubleTapCallback
+                    onDoubleTapEmpty = doubleTapCallback,
+                    onCycleWeatherCity = if (settings.weatherEnabled && settings.weatherCities.size > 1) {
+                        viewModel::cycleWeatherCity
+                    } else {
+                        null
+                    }
                 )
                         }
                 if ((drawerPrepared || drawerMounted) && !allAppsMode) {
@@ -986,6 +991,7 @@ private fun LauncherSettingsLayer(
         onDrawerBlur = viewModel::setDrawerBlur,
         onWeather = viewModel::setWeatherEnabled,
         onWeatherCity = viewModel::setWeatherCity,
+        onWeatherCities = viewModel::saveWeatherCities,
         onHideLabels = viewModel::setHideLabels,
         onTwoLineLabels = viewModel::setTwoLineLabels,
         onAutoLabelColor = viewModel::setAutoLabelColor,

@@ -147,6 +147,9 @@
     <string name="settings_done">Done</string>
     <string name="settings_weather_city_title">Weather city</string>
     <string name="settings_weather_city_placeholder">For example, Penza</string>
+    <string name="settings_weather_cities_count">Weather cities: %1$d</string>
+    <string name="settings_weather_cities_title">Weather cities</string>
+    <string name="settings_weather_add_city">Add</string>
     <string name="settings_selected">Selected</string>
     <string name="settings_dock_hint">Up to five apps for the bottom panel</string>
     <string name="settings_choose">Choose</string>
