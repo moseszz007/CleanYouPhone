@@ -181,9 +181,9 @@ fun HomeScreen(
         }
     }
     LaunchedEffect(homeEpoch) {
+        // Returning home from an app keeps the current page (no jump); only transient overlays close.
         menuAnchor = null
         openFolderId = null
-        page = 0
     }
     LaunchedEffect(allAppsMode) { page = 0 }
     val clockMenuModifier = Modifier.pointerInput(Unit) {
@@ -655,7 +655,10 @@ fun HomeScreen(
             folder = folder,
             apps = orderedApps,
             availableApps = availableApps,
-            onLaunch = onLaunch,
+            onLaunch = { app ->
+                openFolderId = null
+                onLaunch(app)
+            },
             onRemove = { app -> onRemoveFromFolder(folder, app) },
             onAdd = { app -> onAddToFolder(folder, app) },
             onReorder = { packages -> onReorderFolder(folder.id, packages) },

@@ -42,11 +42,13 @@ class LauncherNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        connected.set(true)
         refresh()
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        connected.set(false)
         NotificationBadges.clear()
     }
 
@@ -63,7 +65,11 @@ class LauncherNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        private val connected = java.util.concurrent.atomic.AtomicBoolean(false)
+
         fun requestRebind(context: Context) {
+            // Avoid binder churn on every resume when the listener is already connected.
+            if (connected.get()) return
             runCatching {
                 val component = ComponentName(context, LauncherNotificationListener::class.java)
                 requestRebind(component)

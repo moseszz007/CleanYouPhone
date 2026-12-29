@@ -451,15 +451,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setSeniorHideOtherApps(hidden: Boolean) = updateSenior { it.copy(hideOtherApps = hidden) }
 
     fun goHome() {
-        _drawerOpen.value = false
-        _query.value = ""
-        _settingsOpen.value = false
-        _wallpapersOpen.value = false
-        _seniorSettingsOpen.value = false
-        _reorderMode.value = false
-        selectApp(null)
-        _folderPickerApp.value = null
-        _homeEpoch.value++
+        var changed = false
+        if (_drawerOpen.value) { _drawerOpen.value = false; changed = true }
+        if (_query.value.isNotEmpty()) { _query.value = ""; changed = true }
+        if (_settingsOpen.value) { _settingsOpen.value = false; changed = true }
+        if (_wallpapersOpen.value) { _wallpapersOpen.value = false; changed = true }
+        if (_seniorSettingsOpen.value) { _seniorSettingsOpen.value = false; changed = true }
+        if (_reorderMode.value) { _reorderMode.value = false; changed = true }
+        if (selectedApp.value != null) { selectApp(null); changed = true }
+        if (_folderPickerApp.value != null) { _folderPickerApp.value = null; changed = true }
+        // Only ask the home screen to reset transient state when something was actually open,
+        // so returning from an app does not recompose the whole launcher.
+        if (changed) _homeEpoch.value++
     }
     fun openWallpapers() {
         _wallpapersOpen.value = true
@@ -609,6 +612,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launch(app: AppInfo) {
+        // Settle the drawer before leaving, so coming back home shows a ready screen.
+        if (_drawerOpen.value) _drawerOpen.value = false
+        if (_query.value.isNotEmpty()) _query.value = ""
         val context = getApplication<Application>()
         val ok = runCatching {
             context.startActivity(PackageUtils.launchIntent(app.packageName, app.activityName))
@@ -1172,6 +1178,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun webSearch(query: String) {
+        if (_drawerOpen.value) _drawerOpen.value = false
+        if (_query.value.isNotEmpty()) _query.value = ""
         PackageUtils.openWebSearch(getApplication(), query)
     }
 

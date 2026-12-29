@@ -156,6 +156,30 @@ class MacrobenchmarkTest {
         }
     }
 
+    @Test
+    fun returnHomeFrames() {
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.DEFAULT,
+            startupMode = StartupMode.WARM,
+            iterations = 3,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), 5_000)
+                Thread.sleep(800)
+            }
+        ) {
+            // Leave to another app and come back with the HOME intent: measures the launcher
+            // re-appearing after the activity is resumed from the background.
+            device.executeShellCommand("am start -a android.settings.SETTINGS")
+            Thread.sleep(900)
+            device.executeShellCommand("am start -n $PACKAGE/.MainActivity")
+            Thread.sleep(900)
+        }
+    }
+
     private companion object {
         const val PACKAGE = "com.gathin.phonehome"
     }
