@@ -594,6 +594,12 @@
 - **`assembleDebug assembleRelease testDebugUnitTest lintDebug`** — BUILD SUCCESSFUL (92 юнит-теста, 0 failures, lint 0 errors / 0 warnings).
 - Версия `1.2.36` (versionCode 92).
 
+## Доработка 62 (29.12.2026) — baseline profile: вторая страница с полной высотой сетки
+- **`BaselineProfileGenerator`:** после свайпов страниц добавлен сценарий «долгое нажатие на пустое место → „Добавить страницу“ / „Add page“ → свайп назад на первую страницу»: профиль покрывает схлопывание блока виджета, расчёт `fullRows`/`pageRanges` для страниц 2+ и отрисовку сетки на всю высоту.
+- **Профиль перегенерирован** (`:app:generateReleaseBaselineProfile`, Realme RMX3474, анимации 0→1): **22 377 правил** (+797 / −628 к 22 208, 93,81% без изменений); `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` обновлены, release APK пересобран с `assets/dexopt/baseline.prof` + `.profm`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (92 юнит-теста, 0 failures, lint 0 errors / 0 warnings).
+- Версия `1.2.37` (versionCode 93).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59).

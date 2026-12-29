@@ -10,7 +10,8 @@ import org.junit.runner.RunWith
 
 /**
  * Generates the baseline profile for CleanYouPhone: cold start, home page swipe,
- * dashboard swipe, the app drawer (including search) and the launcher settings screen.
+ * adding a second page (collapsed widget, full-height grid), dashboard swipe,
+ * the app drawer (including search) and the launcher settings screen.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -30,6 +31,19 @@ class BaselineProfileGenerator {
 
             // Swipe to the next page and back.
             device.swipe(w * 3 / 4, h / 2, w / 4, h / 2, 20)
+            Thread.sleep(700)
+            device.swipe(w / 4, h / 2, w * 3 / 4, h / 2, 20)
+            Thread.sleep(700)
+
+            // Add a second page from the empty-space menu: the widget block collapses and the
+            // grid uses the full height there, then swipe back to the first page.
+            val emptyX = w / 2
+            val emptyY = (h * 0.78f).toInt()
+            device.swipe(emptyX, emptyY, emptyX, emptyY, 200)
+            Thread.sleep(500)
+            val addPage = device.findObject(By.text("Добавить страницу"))
+                ?: device.findObject(By.text("Add page"))
+            addPage?.click()
             Thread.sleep(700)
             device.swipe(w / 4, h / 2, w * 3 / 4, h / 2, 20)
             Thread.sleep(700)
