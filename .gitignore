@@ -17,3 +17,5 @@ _tmp/
 keystore.properties
 .DS_Store
 *.bak
+
+hs_err_pid*.log
