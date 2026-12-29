@@ -150,6 +150,9 @@
     <string name="settings_weather_cities_count">Города для погоды: %1$d</string>
     <string name="settings_weather_cities_title">Города для погоды</string>
     <string name="settings_weather_add_city">Добавить</string>
+    <string name="settings_weather_remove_city">Удалить город %1$s</string>
+    <string name="widget_clock_a11y">Часы: %1$s</string>
+    <string name="widget_weather_next_city">Следующий город</string>
     <string name="settings_selected">Выбрано</string>
     <string name="settings_dock_hint">До пяти приложений для нижней панели</string>
     <string name="settings_choose">Выбрать</string>

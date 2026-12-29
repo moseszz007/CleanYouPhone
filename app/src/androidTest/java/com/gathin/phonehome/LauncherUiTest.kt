@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,6 +28,8 @@ import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.ui.components.ClockWidget
+import com.gathin.phonehome.ui.components.IosClockTile
+import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.onboarding.OnboardingScreen
 import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
@@ -102,7 +106,8 @@ class LauncherUiTest {
         settings: LauncherSettings = LauncherSettings(),
         updateState: UpdateUiState = UpdateUiState.Idle,
         onCheckUpdates: () -> Unit = {},
-        onTheme: (ThemeMode) -> Unit = {}
+        onTheme: (ThemeMode) -> Unit = {},
+        onWeatherCities: (String, List<String>) -> Unit = { _, _ -> }
     ) {
         LauncherSettingsScreen(
             settings = settings,
@@ -131,6 +136,7 @@ class LauncherUiTest {
             onDrawerBlur = {},
             onWeather = {},
             onWeatherCity = {},
+            onWeatherCities = onWeatherCities,
             onHideLabels = {},
             onTwoLineLabels = {},
             onAutoLabelColor = {},
@@ -212,5 +218,46 @@ class LauncherUiTest {
         rule.onNodeWithText("Пенза").assertIsDisplayed()
         rule.onNodeWithText("-5°").assertIsDisplayed()
         rule.onNodeWithText("Ощущ. -9°").assertIsDisplayed()
+    }
+
+    @Test
+    fun analogClockTileHasAccessibilityDescription() {
+        rule.setContent { IosClockTile(active = false) }
+        rule.onNodeWithContentDescription("Часы:", substring = true).assertExists()
+    }
+
+    @Test
+    fun weatherTileClicksAndCyclesCity() {
+        var clicks = 0
+        rule.setContent {
+            IosWeatherTile(
+                weather = WeatherData(
+                    city = "Пенза",
+                    temperature = -5,
+                    code = 3,
+                    day = true,
+                    min = -10,
+                    max = -5,
+                    feelsLike = -9
+                ),
+                onWeatherClick = { clicks++ }
+            )
+        }
+        rule.onNodeWithText("Пенза").assertHasClickAction().performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun weatherCitiesDialogAddsCity() {
+        var saved: Pair<String, List<String>>? = null
+        rule.setContent {
+            SettingsContent(onWeatherCities = { active, cities -> saved = active to cities })
+        }
+        scrollToText("Города для погоды: 1")
+        rule.onNodeWithText("Города для погоды: 1").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("Москва")
+        rule.onNodeWithText("Добавить").performClick()
+        assertEquals("Москва", saved?.first)
+        assertEquals(listOf("Пенза", "Москва"), saved?.second)
     }
 }

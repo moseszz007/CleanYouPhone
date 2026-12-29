@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -232,9 +234,18 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
         }
     }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val clockContext = LocalContext.current
+    val clockIs24 = android.text.format.DateFormat.is24HourFormat(clockContext)
+    val clockLocale = LocalLocale.current.platformLocale
+    val clockTime = remember(nowMs, clockIs24, clockLocale) {
+        Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern(if (clockIs24) "HH:mm" else "h:mm", clockLocale))
+    }
+    val clockDescription = stringResource(R.string.widget_clock_a11y, clockTime)
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .semantics { contentDescription = clockDescription }
             .iosGlassSurface(cornerRadius = 30.dp, strong = true)
             .padding(12.dp),
         contentAlignment = Alignment.Center
@@ -340,6 +351,7 @@ fun IosWeatherTile(
         return
     }
     val gradient = widgetWeatherGradient(weather.code, weather.day)
+    val nextCityLabel = stringResource(R.string.widget_weather_next_city)
     Column(
         modifier = modifier
             .aspectRatio(1f)
@@ -347,7 +359,13 @@ fun IosWeatherTile(
             .background(Brush.linearGradient(gradient))
             .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
             .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
-            .then(if (onWeatherClick != null) Modifier.clickable(onClick = onWeatherClick) else Modifier)
+            .then(
+                if (onWeatherClick != null) {
+                    Modifier.clickable(onClickLabel = nextCityLabel, onClick = onWeatherClick)
+                } else {
+                    Modifier
+                }
+            )
             .padding(13.dp)
     ) {
         Row(

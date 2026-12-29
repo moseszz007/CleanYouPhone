@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -943,7 +944,10 @@ private fun WeatherCitiesDialog(
                         }
                         if (cities.size > 1) {
                             IconButton(onClick = { onRemove(city) }) {
-                                Text("×", style = MaterialTheme.typography.titleLarge)
+                                Icon(
+                                    Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.settings_weather_remove_city, city)
+                                )
                             }
                         }
                     }
@@ -1181,7 +1185,8 @@ private fun SwitchRow(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f)
         )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        // The whole row is the toggle; the switch itself is visual only to avoid a double focus.
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

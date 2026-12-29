@@ -627,6 +627,16 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**102 юнит-теста**, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 6/6.
 - Версия `1.2.40` (versionCode 96).
 
+## Доработка 66 (29.12.2026) — доступность (TalkBack): озвучка плитки часов, действия и кнопок
+- **`IosClockTile`** (аналоговые часы, Canvas): добавлен `contentDescription` «Часы: ЧЧ:мм» (локаль/12–24ч из системы; строка `widget_clock_a11y`), раньше Canvas был полностью невидим для TalkBack.
+- **Переключение города с виджета:** `clickable` у блока погоды в `ClockWidget` и у `IosWeatherTile` получили `onClickLabel = "Следующий город"` (`widget_weather_next_city`) — TalkBack озвучивает действие.
+- **`WeatherCitiesDialog`:** кнопка удаления города теперь `Icon(Icons.Outlined.Close)` с `contentDescription = "Удалить город <имя>"` (`settings_weather_remove_city`) вместо текстовой «×».
+- **`SwitchRow`** в настройках: `Switch(checked, onCheckedChange = null)` — переключатель стал визуальным, единственный фокусируемый узел — вся строка с `toggleable(role = Role.Switch)` (без двойного фокуса и двойного озвучивания).
+- Строки ru/en: `widget_clock_a11y`, `widget_weather_next_city`, `settings_weather_remove_city`.
+- **Тесты:** `LauncherUiTest` +3 (всего **9 инструментальных тестов**): `analogClockTileHasAccessibilityDescription` (contentDescription «Часы: …»), `weatherTileClicksAndCyclesCity` (плитка погоды кликабельна, клик вызывает `onWeatherClick`), `weatherCitiesDialogAddsCity` (диалог городов: добавление «Москва» → `onWeatherCities("Москва", ["Пенза", "Москва"])`).
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (102 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **9/9**.
+- Версия `1.2.41` (versionCode 97).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.

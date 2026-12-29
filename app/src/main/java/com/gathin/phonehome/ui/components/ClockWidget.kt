@@ -135,7 +135,10 @@ fun ClockWidget(
                             if (onWeatherClick != null) {
                                 Modifier
                                     .clip(RoundedCornerShape(16.dp))
-                                    .clickable(onClick = onWeatherClick)
+                                    .clickable(
+                                        onClickLabel = stringResource(R.string.widget_weather_next_city),
+                                        onClick = onWeatherClick
+                                    )
                             } else {
                                 Modifier
                             }
