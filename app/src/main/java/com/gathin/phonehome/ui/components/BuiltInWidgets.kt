@@ -103,14 +103,16 @@ fun BuiltInWidgetsColumn(
                             HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier, active = active)
                             else -> IosWeatherTile(weather = weather, modifier = tileModifier, onWeatherClick = onWeatherClick)
                         }
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(5.dp))
+                        // Same style as app icon labels on the home screen.
                         Text(
                             text = if (token == HomeWidgets.WEATHER_TILE) weatherLabel else clockLabel,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.2.sp,
-                            maxLines = 1
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = (11 * LocalLabelScale.current).sp
+                            ),
+                            color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

@@ -735,6 +735,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (105 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.53` (versionCode 109).
 
+## Доработка 79 (29.12.2026) — подписи под виджетами в одном стиле с подписями иконок
+- В `BuiltInWidgetsColumn` подписи «Часы»/«Погода» под плитками были 10sp Medium с прозрачностью 0.55 и трекингом 0.2 — теперь используют **тот же стиль, что подписи иконок приложений**: `MaterialTheme.typography.labelMedium.copy(fontSize = (11 * LocalLabelScale.current).sp)` (учитывает настройку размера подписей), цвет `LocalLabelColor.current ?: onBackground` (без полупрозрачности, с авто-цветом по обоям), без лишнего трекинга; отступ до подписи 4 → 5dp (как у иконок).
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (105 юнит-тестов, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15; release 1.2.54 установлен на Realme и обновлён на TECNO (оба — домашний экран CleanYouPhone).
+- Версия `1.2.54` (versionCode 110).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
