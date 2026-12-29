@@ -143,7 +143,8 @@ fun HomeScreen(
     onAddWidget: () -> Unit = {},
     onDeleteWidget: (HomeAppWidget) -> Unit = {},
     onWidgetResize: (HomeAppWidget, Int, Int) -> Unit = { _, _, _ -> },
-    onCycleWeatherCity: (() -> Unit)? = null,
+    onClockClick: () -> Unit = {},
+    onWeatherClick: (() -> Unit)? = null,
     showPageIndicator: Boolean = true
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
@@ -172,7 +173,6 @@ fun HomeScreen(
         label = "homeWidgetCollapse"
     )
     var widgetNaturalHeightPx by remember { mutableFloatStateOf(0f) }
-    val allAppsModeNow by rememberUpdatedState(allAppsMode)
     val openFolder = openFolderId?.let { id ->
         homeItems.filterIsInstance<HomeItem.Folder>().firstOrNull { it.folder.id == id }?.folder
     }
@@ -209,7 +209,7 @@ fun HomeScreen(
                 drag += delta
                 if (!fired && drag < -swipeThresholdPx) {
                     fired = true
-                    if (!allAppsModeNow) openDrawerNow()
+                    openDrawerNow()
                 } else if (!fired && drag > swipeThresholdPx) {
                     fired = true
                     expandNotificationsNow()
@@ -259,7 +259,7 @@ fun HomeScreen(
                     change.consume()
                     if (!firedVertical && verticalDrag < -swipeThresholdPx) {
                         firedVertical = true
-                        if (!allAppsModeNow) openDrawerNow()
+                        openDrawerNow()
                     } else if (!firedVertical && verticalDrag > swipeThresholdPx) {
                         firedVertical = true
                         expandNotificationsNow()
@@ -339,7 +339,7 @@ fun HomeScreen(
                                 val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
                                 val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
                                 alpha = p * r
-                                translationY = -(1f - p) * 30.dp.toPx() + (1f - r) * 18.dp.toPx()
+                                translationY = -(1f - p) * 30.dp.toPx()
                                 val s = 0.94f + 0.06f * r
                                 scaleX = s
                                 scaleY = s
@@ -356,20 +356,27 @@ fun HomeScreen(
                                 weather = landscapeClockWeather,
                                 compact = !widePanel,
                                 active = widgetVisible,
-                                onWeatherClick = onCycleWeatherCity
+                                onClockClick = { onClockClick() },
+                                onWeatherClick = onWeatherClick
                             )
                         } else if (HomeWidgets.CLOCK_TILE in homeWidgets) {
-                            IosClockTile(Modifier.size(panelTileSize), active = widgetVisible)
+                            IosClockTile(
+                                Modifier.size(panelTileSize),
+                                active = widgetVisible,
+                                onClick = { onClockClick() }
+                            )
                         } else if (HomeWidgets.CLOCK_DIGITAL in homeWidgets) {
                             IosDigitalClockTile(
                                 weather = landscapeClockWeather,
                                 modifier = Modifier.size(panelTileSize),
-                                active = widgetVisible
+                                active = widgetVisible,
+                                onClick = { onClockClick() }
                             )
                         } else if (HomeWidgets.WEATHER_TILE in homeWidgets) {
                             IosWeatherTile(
                                 weather = weather,
-                                modifier = Modifier.size(panelTileSize)
+                                modifier = Modifier.size(panelTileSize),
+                                onWeatherClick = onWeatherClick
                             )
                         }
                     }
@@ -442,7 +449,7 @@ fun HomeScreen(
                                 onDeleteFolder = onDeleteFolder,
                                 onReorder = onReorder,
                                 onDoneReorder = onDoneReorder,
-                                onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
+                                onSwipeUp = onOpenDrawer,
                                 onSwipeDown = onExpandNotifications,
                                 onOpenLeftPage = onOpenDashboard,
                                 onLeftDragProgress = onOpenLeftDragProgress,
@@ -516,7 +523,7 @@ fun HomeScreen(
                                 val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
                                 val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
                                 alpha = p * r
-                                translationY = -(1f - p) * 30.dp.toPx() + (1f - r) * 18.dp.toPx()
+                                translationY = -(1f - p) * 30.dp.toPx()
                                 val s = 0.94f + 0.06f * r
                                 scaleX = s
                                 scaleY = s
@@ -531,7 +538,8 @@ fun HomeScreen(
                             accent = accent,
                             modifier = Modifier.fillMaxWidth(),
                             active = widgetVisible,
-                            onWeatherClick = onCycleWeatherCity
+                            onClockClick = { onClockClick() },
+                            onWeatherClick = onWeatherClick
                         )
                     }
                 }
@@ -592,7 +600,7 @@ fun HomeScreen(
                             onDeleteFolder = onDeleteFolder,
                             onReorder = onReorder,
                             onDoneReorder = onDoneReorder,
-                            onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
+                            onSwipeUp = onOpenDrawer,
                             onSwipeDown = onExpandNotifications,
                             onOpenLeftPage = onOpenDashboard,
                             onLeftDragProgress = onOpenLeftDragProgress,

@@ -54,6 +54,7 @@ fun ClockWidget(
     weather: WeatherData? = null,
     compact: Boolean = false,
     active: Boolean = true,
+    onClockClick: (() -> Unit)? = null,
     onWeatherClick: (() -> Unit)? = null
 ) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -97,7 +98,22 @@ fun ClockWidget(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (onClockClick != null) {
+                            Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable(
+                                    onClickLabel = stringResource(R.string.widget_clock_open),
+                                    onClick = onClockClick
+                                )
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
                 Text(
                     text = now.format(timeFormatter),
                     style = MaterialTheme.typography.headlineLarge.copy(

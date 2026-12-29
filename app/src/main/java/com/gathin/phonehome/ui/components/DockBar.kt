@@ -227,7 +227,6 @@ fun DockBar(
                                     val ds = 0.78f + 0.22f * r
                                     scaleX = ds
                                     scaleY = ds
-                                    translationY = (1f - r) * 16.dp.toPx()
                                 }
                             }
                             .semantics {

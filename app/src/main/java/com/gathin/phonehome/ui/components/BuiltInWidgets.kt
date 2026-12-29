@@ -66,6 +66,7 @@ fun BuiltInWidgetsColumn(
     accent: Color?,
     modifier: Modifier = Modifier,
     active: Boolean = true,
+    onClockClick: (() -> Unit)? = null,
     onWeatherClick: (() -> Unit)? = null
 ) {
     val hasCard = HomeWidgets.CLOCK_WEATHER in widgets
@@ -84,6 +85,7 @@ fun BuiltInWidgetsColumn(
                 accent = accent,
                 weather = clockWeather,
                 active = active,
+                onClockClick = onClockClick,
                 onWeatherClick = onWeatherClick
             )
         }
@@ -99,8 +101,8 @@ fun BuiltInWidgetsColumn(
                     ) {
                         val tileModifier = Modifier.fillMaxWidth()
                         when (token) {
-                            HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier, active = active)
-                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier, active = active)
+                            HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier, active = active, onClick = onClockClick)
+                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier, active = active, onClick = onClockClick)
                             else -> IosWeatherTile(weather = weather, modifier = tileModifier, onWeatherClick = onWeatherClick)
                         }
                         Spacer(Modifier.height(5.dp))
@@ -124,7 +126,12 @@ fun BuiltInWidgetsColumn(
 
 /** Liquid-glass digital clock tile: date, big thin time, weather chip; no per-frame work. */
 @Composable
-fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier, active: Boolean = true) {
+fun IosDigitalClockTile(
+    weather: WeatherData?,
+    modifier: Modifier = Modifier,
+    active: Boolean = true,
+    onClick: (() -> Unit)? = null
+) {
     val nowMs by produceState(initialValue = System.currentTimeMillis(), active) {
         if (!active) return@produceState
         while (true) {
@@ -151,6 +158,16 @@ fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier, ac
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        onClickLabel = stringResource(R.string.widget_clock_open),
+                        onClick = onClick
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .iosGlassSurface(cornerRadius = 30.dp, strong = true)
             .widgetSheen(cornerRadius = 30.dp, glow = Color(0xFF7C8CFF), glowAlpha = 0.30f)
     ) {
@@ -224,7 +241,7 @@ fun IosDigitalClockTile(weather: WeatherData?, modifier: Modifier = Modifier, ac
 
 /** Analog clock tile with a soft gradient face and rounded hands. */
 @Composable
-fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
+fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true, onClick: (() -> Unit)? = null) {
     val effects = LocalEffectsEnabled.current
     val nowMs by produceState(initialValue = System.currentTimeMillis(), active) {
         if (!active) return@produceState
@@ -248,6 +265,16 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true) {
         modifier = modifier
             .aspectRatio(1f)
             .semantics { contentDescription = clockDescription }
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        onClickLabel = stringResource(R.string.widget_clock_open),
+                        onClick = onClick
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .iosGlassSurface(cornerRadius = 30.dp, strong = true)
             .padding(12.dp),
         contentAlignment = Alignment.Center
@@ -353,7 +380,7 @@ fun IosWeatherTile(
         return
     }
     val gradient = widgetWeatherGradient(weather.code, weather.day)
-    val nextCityLabel = stringResource(R.string.widget_weather_next_city)
+    val nextCityLabel = stringResource(R.string.widget_weather_details)
     Column(
         modifier = modifier
             .aspectRatio(1f)

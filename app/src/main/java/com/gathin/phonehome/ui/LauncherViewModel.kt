@@ -759,6 +759,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** Opens the system clock/alarm app (alarms list, falling back to alarm editor). */
+    fun openClock() {
+        val ctx = getApplication<Application>()
+        val intents = listOf(
+            Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
+            Intent("android.intent.action.SHOW_ALARMS"),
+            Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+        )
+        for (intent in intents) {
+            val ok = runCatching {
+                ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }.getOrDefault(false)
+            if (ok) return
+        }
+        _launchError.value = ctx.getString(R.string.clock_unavailable)
+    }
+
     fun openAppInfo(app: AppInfo) {
         PackageUtils.openAppInfo(getApplication(), app.packageName)
     }

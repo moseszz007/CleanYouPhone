@@ -81,6 +81,7 @@ import com.gathin.phonehome.ui.components.LocalLaunchReveal
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.components.RenameAppDialog
+import com.gathin.phonehome.ui.components.WeatherDetailDialog
 import com.gathin.phonehome.ui.components.rememberWindowWidthDp
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.ui.dashboard.DashboardScreen
@@ -190,6 +191,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         onDispose { runCatching { appWidgetHost.stopListening() } }
     }
     var showWidgetPicker by remember { mutableStateOf(false) }
+    var weatherDetailOpen by remember { mutableStateOf(false) }
     var pendingWidget by remember { mutableStateOf<HomeAppWidget?>(null) }
     var pendingWidgetConfigure by remember { mutableStateOf<ComponentName?>(null) }
     val configureWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -324,7 +326,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         drawerPrepared = true
     }
     LaunchedEffect(drawerOpen, allAppsMode, drawerPrepared, effectsOn) {
-        val open = drawerOpen && !allAppsMode
+        val open = drawerOpen
         if (open) {
             drawerMounted = true
             drawerAnim.animateTo(1f, tween(durationMillis = if (effectsOn) 200 else 0))
@@ -421,7 +423,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
     fun performGesture(action: String) {
-        if (allAppsMode && (action == GestureActions.DRAWER || action == GestureActions.SEARCH)) return
+        if (allAppsMode && (action == GestureActions.DRAWER || action == GestureActions.SEARCH)) {
+            // In "all apps on screens" mode there is no drawer, so swipe-up opens app search.
+            viewModel.openSearch()
+            return
+        }
         when (action) {
             GestureActions.DRAWER -> viewModel.openDrawer()
             GestureActions.SEARCH -> viewModel.openSearch()
@@ -515,7 +521,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var enterDone by remember { mutableStateOf(false) }
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
-        if (effectsOn) {
+        // Never play the entrance cascade while the keyguard is up: if the system restarted the
+        // launcher behind the lock screen, unlocking must show a static home without icons
+        // jumping/moving vertically.
+        val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
+        val locked = keyguard?.isKeyguardLocked == true || keyguard?.isDeviceLocked == true
+        if (effectsOn && !locked) {
             appear.snapTo(0f)
             launchReveal.progress = 0f
             coroutineScope {
@@ -686,7 +697,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .graphicsLayer { alpha = if (drawerOpen && !allAppsMode) 0f else 1f }
+                                .graphicsLayer { alpha = if (drawerOpen) 0f else 1f }
                         ) {
                         HomeScreen(
                     homeItems = homeItems,
@@ -741,15 +752,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         viewModel.updateHomeWidgetSize(widget.id, cols, rows)
                     },
                     onDoubleTapEmpty = doubleTapCallback,
-                    onCycleWeatherCity = if (settings.weatherEnabled && settings.weatherCities.size > 1) {
-                        viewModel::cycleWeatherCity
+                    onClockClick = viewModel::openClock,
+                    onWeatherClick = if (settings.weatherEnabled) {
+                        { weatherDetailOpen = true }
                     } else {
                         null
                     },
                     showPageIndicator = settings.showPageIndicator
                 )
                         }
-                if ((drawerPrepared || drawerMounted) && !allAppsMode) {
+                if (drawerPrepared || drawerMounted) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -973,6 +985,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 viewModel.requestUninstall(app)
                 viewModel.selectApp(null)
             }
+        )
+    }
+
+    if (weatherDetailOpen) {
+        WeatherDetailDialog(
+            weather = weather,
+            cities = settings.weatherCities,
+            activeCity = settings.weatherCity,
+            onSelectCity = { viewModel.setWeatherCity(it) },
+            onDismiss = { weatherDetailOpen = false }
         )
     }
 

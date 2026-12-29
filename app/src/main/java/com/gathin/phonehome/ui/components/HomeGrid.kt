@@ -1193,7 +1193,6 @@ private fun GridPageLayer(
                                         val s = pressScale * (0.80f + 0.20f * r)
                                         scaleX = s
                                         scaleY = s
-                                        translationY = (1f - r) * 14.dp.toPx()
                                     } else {
                                         alpha = baseAlpha
                                         scaleX = pressScale

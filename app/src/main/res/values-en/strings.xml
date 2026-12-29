@@ -384,4 +384,10 @@
     <string name="auto_folder_work">Work &amp; docs</string>
     <string name="auto_folder_internet">Internet</string>
     <string name="auto_folder_utilities">Utilities</string>
+    <string name="widget_clock_open">Open clock &amp; alarms</string>
+    <string name="widget_weather_details">Weather details</string>
+    <string name="weather_details_title">Weather details</string>
+    <string name="weather_forecast_title">Daily forecast</string>
+    <string name="weather_cities_title">Cities</string>
+    <string name="clock_unavailable">Couldn\'t open clock</string>
 </resources>

@@ -386,4 +386,10 @@
     <string name="auto_folder_work">Работа и документы</string>
     <string name="auto_folder_internet">Интернет</string>
     <string name="auto_folder_utilities">Инструменты</string>
+    <string name="widget_clock_open">Открыть часы и будильник</string>
+    <string name="widget_weather_details">Подробная погода</string>
+    <string name="weather_details_title">Подробная погода</string>
+    <string name="weather_forecast_title">Прогноз на дни</string>
+    <string name="weather_cities_title">Города</string>
+    <string name="clock_unavailable">Не удалось открыть часы</string>
 </resources>
