@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -45,10 +47,39 @@ class MainActivity : ComponentActivity() {
     private var firstResume = true
     private var paused = false
     private var screenTurnedOff = false
+    private var lastScreenOnAt = 0L
+    private var lastUserPresentAt = 0L
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_SCREEN_OFF) screenTurnedOff = true
+            val now = SystemClock.uptimeMillis()
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> screenTurnedOff = true
+                Intent.ACTION_SCREEN_ON -> lastScreenOnAt = now
+                Intent.ACTION_USER_PRESENT -> lastUserPresentAt = now
+            }
         }
+    }
+
+    /**
+     * True only when the launcher was really left for another app and the screen stayed on and
+     * unlocked. Unlock paths (screen on, keyguard dismissed, coming from the lock screen) must
+     * never play the return zoom animation, otherwise icons appear to jump on unlock.
+     */
+    private fun shouldPlayReturnAnimation(): Boolean {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        val power = getSystemService(PowerManager::class.java)
+        val now = SystemClock.uptimeMillis()
+        val skipped = screenTurnedOff ||
+            keyguard?.isKeyguardLocked == true ||
+            keyguard?.isDeviceLocked == true ||
+            power?.isInteractive == false ||
+            now - lastScreenOnAt < 1200L ||
+            now - lastUserPresentAt < 1200L
+        if (skipped) {
+            screenTurnedOff = false
+            return false
+        }
+        return true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,7 +93,11 @@ class MainActivity : ComponentActivity() {
             androidx.core.content.ContextCompat.registerReceiver(
                 this,
                 screenReceiver,
-                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                },
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
             )
         }
@@ -130,24 +165,27 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         paused = true
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        val power = getSystemService(PowerManager::class.java)
+        // Remember pauses caused by screen off / lock screen so the next resume is not treated
+        // as "return from app".
+        if (power?.isInteractive == false || keyguard?.isKeyguardLocked == true) {
+            screenTurnedOff = true
+        }
     }
 
     override fun onResume() {
         super.onResume()
         applyHighRefreshRate()
         LauncherNotificationListener.requestRebind(this)
-        // Unlocking the phone (screen was off / keyguard was showing) must NOT play the
-        // return-from-app zoom: it made icons "jump" on every unlock.
-        val keyguard = getSystemService(KeyguardManager::class.java)
-        val unlocking = screenTurnedOff || keyguard?.isKeyguardLocked == true
-        screenTurnedOff = false
         if (firstResume) {
             firstResume = false
             paused = false
+            screenTurnedOff = false
         } else {
             val wasPaused = paused
             paused = false
-            if (!unlocking && wasPaused) {
+            if (wasPaused && shouldPlayReturnAnimation()) {
                 // Returned from another app (or from our own settings/wallpaper screens): let the
                 // launcher play its smooth zoom/settle animation instead of popping in statically.
                 launcherViewModel.onLauncherResumed()
@@ -179,8 +217,7 @@ class MainActivity : ComponentActivity() {
             // The HOME intent arrives before onResume during app->home transitions (recent apps,
             // HOME button): start the settle animation right away so it overlaps the system
             // transition instead of playing after it. ViewModel debounces the duplicate onResume.
-            val keyguard = getSystemService(KeyguardManager::class.java)
-            if (paused && !screenTurnedOff && keyguard?.isKeyguardLocked != true) {
+            if (paused && shouldPlayReturnAnimation()) {
                 launcherViewModel.onLauncherResumed()
             }
         }

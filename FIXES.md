@@ -795,6 +795,20 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**117 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.61` (versionCode 117).
 
+## Доработка 87 (30.12.2026) — защита от «прыжка» при разблокировке, аудит глюков, R8 и детальное сравнение со стоком
+- **Оставшийся «прыжок» после разблокировки:** добавлена тройная защита в `MainActivity`: приёмник слушает `ACTION_SCREEN_OFF/SCREEN_ON/USER_PRESENT` (запоминает время включения экрана и снятия блокировки), `onPause` помечает паузу как «экран выключен/заблокирован» по `PowerManager.isInteractive`/`KeyguardManager.isKeyguardLocked`, а `shouldPlayReturnAnimation()` пропускает анимацию возврата, если экран только что включён/разблокирован (<1200 мс), keyguard/deviceLocked активны или экран не интерактивен. Раньше возможна была гонка, когда `isKeyguardLocked` уже false к моменту `onResume`.
+- **R8:** уже включён в release (`isMinifyEnabled = true`, `isShrinkResources = true`, `proguard-android-optimize.txt`) — APK 2.18 МБ уже после R8 (dex 2.13 + 1.15 МБ в сжатом APK, resources.arsc 273 КБ, baseline profile 9.8 КБ в `assets/dexopt/`). Эксперимент с `android.enableR8.fullMode=true` + `-repackageclasses 'o'` дал +12 байт (без выигрыша) — откатил. Вывод: R8 даёт размер (в 15–30 раз меньше стока) и небольшой выигрыш по загрузке классов/старту, но не скорость отрисовки; плавность даёт baseline profile (22 904 правила) и архитектура Compose.
+- **Аудит глюков:** crash-буферы на Realme и TECNO пусты, `FATAL`/ANR нет; проверены sleep/wake, Settings→HOME, шторка, свайпы страниц, авто-сортировка + Undo; новые функции (ленивые иконки, override-настройки, большие папки) ошибок не дали.
+- **Детальное сравнение со стоком (Realme `65b23150`, 1080×2412 @480dpi):**
+  - APK: **2.18 МБ** против OplusLauncher **65.25 МБ** (в 30 раз меньше); TECNO: 2.15 против TranssionLauncher **31.77 МБ** (в 15 раз).
+  - RAM (Realme, оба как домашний): наш PSS **93.7–98.4 МБ** (swap 0.2–0.3 МБ) против стока **113.7–126.7 МБ** + **24.6 МБ swap** → по PSS −16…−18%, с учётом swap **−32%**; Java Heap 8.2 против 17.8 МБ, Code 4.3 против 13.7 МБ; Native у нас выше (21.4 против 12.4 — Compose/Skia + кэш иконок), Graphics 47.6 против 38.7 МБ (оконные буферы/стекло).
+  - RAM TECNO: в текущем замере наш PSS **125.2 МБ** (swap 0.3) против TranssionLauncher **205.0 МБ** (swap 0.15) → **−39%** (в других состояниях 150–153 против 180 МБ, т.е. −15…−39% в зависимости от использования стока).
+  - Разрешения: **6** запрошенных против **64** (Realme) / **59** (TECNO); фоновых сервисов 0 против 2; alarm-записей 0 против 1.
+  - Кадры (`dumpsys gfxinfo`, шторка + флинг туда-обратно + HOME, Realme): у нас 355 кадров, janky **2.25%**, p50 11 мс, p90 19 мс, p99 29 мс, missed vsync 0; у стока 400 кадров, janky 1.25%, p50 9 мс, p90 11 мс, p99 44 мс, missed vsync 2. Вывод: сток чуть быстрее в среднем (меньше GPU-эффектов), у нас лучше p99; резерв — «Лёгкий режим» отключает стекло/градиенты.
+  - Холодный старт (Realme): **411 мс** (`am start -W`, COLD).
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**117 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.62` (versionCode 118).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
