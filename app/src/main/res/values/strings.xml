@@ -382,6 +382,7 @@
     <string name="auto_folder_travel">Путешествия</string>
     <string name="auto_folder_music">Музыка</string>
     <string name="auto_folder_photo">Фото и видео</string>
+    <string name="auto_folder_ai">Нейросети и AI</string>
     <string name="auto_folder_work">Работа и документы</string>
     <string name="auto_folder_internet">Интернет</string>
     <string name="auto_folder_utilities">Инструменты</string>

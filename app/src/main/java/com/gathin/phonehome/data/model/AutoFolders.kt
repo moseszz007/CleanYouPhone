@@ -12,9 +12,15 @@ enum class AutoFolderKind(val key: String) {
     TRAVEL("travel"),
     MUSIC("music"),
     PHOTO("photo"),
+    AI("ai"),
     WORK("work"),
     INTERNET("internet"),
-    UTILITIES("utilities")
+    UTILITIES("utilities");
+
+    companion object {
+        fun fromKey(key: String?): AutoFolderKind? =
+            entries.firstOrNull { it.key == key }
+    }
 }
 
 /** Minimal app description needed by [AutoFolders]; keeps the classifier free of Android types. */
@@ -47,6 +53,7 @@ object AutoFolders {
         AutoFolderKind.MUSIC,
         AutoFolderKind.PHOTO,
         AutoFolderKind.SOCIAL,
+        AutoFolderKind.AI,
         AutoFolderKind.WORK,
         AutoFolderKind.INTERNET,
         AutoFolderKind.UTILITIES
@@ -122,6 +129,11 @@ object AutoFolders {
             "соцсет", "знакомств", "tinder", "badoo", "pikabu", "пикабу", "reddit",
             "likee", "snapchat", "wechat", "imo", "sms", "смс", "сообщен", "чат"
         ),
+        AutoFolderKind.AI to listOf(
+            "chatgpt", "openai", "anthropic", "claude", "deepseek", "grok", "perplexity",
+            "copilot", "gemini", "нейросет", "ии-ассистент", "ai assistant", "qwen", "mistral",
+            "character.ai", "character ai", "midjourney", "stable diffusion"
+        ),
         AutoFolderKind.WORK to listOf(
             "docs", "документ", "word", "excel", "powerpoint", "office", "pdf", "заметк",
             "notes", "календар", "calendar", "translate", "переводчик", "почта", "mail",
@@ -156,6 +168,156 @@ object AutoFolders {
     private fun tokenize(normalized: String): Set<String> =
         normalized.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
 
+    /** Value stored in user overrides meaning "never auto-sort this app". */
+    const val OVERRIDE_NONE = "none"
+
+    /**
+     * Curated exact package ids for popular (mostly Russian and global) apps. Package lookup
+     * beats keyword matching, so tricky names ("Море карт", "Магнит", "Игры") never end up
+     * in the wrong folder. Keys are lowercase package names.
+     */
+    private val builtinKnown: Map<String, AutoFolderKind> = mapOf(
+        // Finance
+        "ru.sberbankmobile" to AutoFolderKind.FINANCE,
+        "com.idamob.tinkoff.android" to AutoFolderKind.FINANCE,
+        "ru.tinkoff.mb" to AutoFolderKind.FINANCE,
+        "ru.tinkoff.investing" to AutoFolderKind.FINANCE,
+        "ru.vtb24.mobilebanking.android" to AutoFolderKind.FINANCE,
+        "ru.alfabank.mobile.android" to AutoFolderKind.FINANCE,
+        "ru.sovcombank.halva" to AutoFolderKind.FINANCE,
+        "ru.nspk.mirpay" to AutoFolderKind.FINANCE,
+        "ru.ozon.fintech" to AutoFolderKind.FINANCE,
+        "ru.yandex.bank" to AutoFolderKind.FINANCE,
+        // Shopping
+        "ru.ozon.app.android" to AutoFolderKind.SHOPPING,
+        "ru.wildberries" to AutoFolderKind.SHOPPING,
+        "com.avito.android" to AutoFolderKind.SHOPPING,
+        "com.aliexpress.buyer" to AutoFolderKind.SHOPPING,
+        "ru.beru.android" to AutoFolderKind.SHOPPING,
+        "ru.yandex.market" to AutoFolderKind.SHOPPING,
+        // Social
+        "org.telegram.messenger" to AutoFolderKind.SOCIAL,
+        "org.telegram.messenger.web" to AutoFolderKind.SOCIAL,
+        "org.thunderdog.challegram" to AutoFolderKind.SOCIAL,
+        "tw.nekomimi.nekogram" to AutoFolderKind.SOCIAL,
+        "com.whatsapp" to AutoFolderKind.SOCIAL,
+        "com.whatsapp.w4b" to AutoFolderKind.SOCIAL,
+        "com.viber.voip" to AutoFolderKind.SOCIAL,
+        "org.thoughtcrime.securesms" to AutoFolderKind.SOCIAL,
+        "com.vkontakte.android" to AutoFolderKind.SOCIAL,
+        "ru.ok.android" to AutoFolderKind.SOCIAL,
+        "com.instagram.android" to AutoFolderKind.SOCIAL,
+        "com.zhiliaoapp.musically" to AutoFolderKind.SOCIAL,
+        "com.ss.android.ugc.trill" to AutoFolderKind.SOCIAL,
+        "com.facebook.katana" to AutoFolderKind.SOCIAL,
+        "com.facebook.orca" to AutoFolderKind.SOCIAL,
+        "com.discord" to AutoFolderKind.SOCIAL,
+        "com.twitter.android" to AutoFolderKind.SOCIAL,
+        "com.snapchat.android" to AutoFolderKind.SOCIAL,
+        "com.pinterest" to AutoFolderKind.SOCIAL,
+        "com.reddit.frontpage" to AutoFolderKind.SOCIAL,
+        // Games
+        "com.mojang.minecraftpe" to AutoFolderKind.GAMES,
+        "com.rockstargames.gtasa" to AutoFolderKind.GAMES,
+        "com.rockstargames.gtavc" to AutoFolderKind.GAMES,
+        "com.rockstargames.gta3" to AutoFolderKind.GAMES,
+        "com.playdigious.deadcells" to AutoFolderKind.GAMES,
+        "com.tencent.ig" to AutoFolderKind.GAMES,
+        "com.supercell.brawlstars" to AutoFolderKind.GAMES,
+        "com.supercell.clashofclans" to AutoFolderKind.GAMES,
+        "com.supercell.clashroyale" to AutoFolderKind.GAMES,
+        "com.mihoyo.genshinimpact" to AutoFolderKind.GAMES,
+        "com.axlebolt.standoff2" to AutoFolderKind.GAMES,
+        "com.roblox.client" to AutoFolderKind.GAMES,
+        "org.ppsspp.ppsspp" to AutoFolderKind.GAMES,
+        "org.ppsspp.ppssppgold" to AutoFolderKind.GAMES,
+        "com.github.stenzek.duckstation" to AutoFolderKind.GAMES,
+        "com.retroarch" to AutoFolderKind.GAMES,
+        "com.retroarch.aarch64" to AutoFolderKind.GAMES,
+        "org.dolphinemu.dolphinemu" to AutoFolderKind.GAMES,
+        "com.epsxe.epsxe" to AutoFolderKind.GAMES,
+        // Maps / transport
+        "ru.yandex.yambl" to AutoFolderKind.MAPS,
+        "ru.yandex.maps" to AutoFolderKind.MAPS,
+        "ru.yandex.taxi" to AutoFolderKind.MAPS,
+        "com.google.android.apps.maps" to AutoFolderKind.MAPS,
+        "com.navitel" to AutoFolderKind.MAPS,
+        "ru.dublgis.dgismobile" to AutoFolderKind.MAPS,
+        "net.osmand.plus" to AutoFolderKind.MAPS,
+        "net.osmand" to AutoFolderKind.MAPS,
+        // Health
+        "ru.apteka.plus" to AutoFolderKind.HEALTH,
+        // Food
+        "ru.yandex.eda" to AutoFolderKind.FOOD,
+        "ru.foodfox.client" to AutoFolderKind.FOOD,
+        "ru.dodopizza.app" to AutoFolderKind.FOOD,
+        // Music
+        "ru.yandex.music" to AutoFolderKind.MUSIC,
+        "com.aimp.player" to AutoFolderKind.MUSIC,
+        "com.shazam.android" to AutoFolderKind.MUSIC,
+        "com.spotify.music" to AutoFolderKind.MUSIC,
+        "com.soundcloud.android" to AutoFolderKind.MUSIC,
+        // Photo
+        "com.google.android.apps.photos" to AutoFolderKind.PHOTO,
+        "com.lemon.lvoverseas" to AutoFolderKind.PHOTO,
+        "com.lemon.lv" to AutoFolderKind.PHOTO,
+        "com.niksoftware.snapseed" to AutoFolderKind.PHOTO,
+        "com.adobe.lrmobile" to AutoFolderKind.PHOTO,
+        "com.picsart.studio" to AutoFolderKind.PHOTO,
+        // AI
+        "com.openai.chatgpt" to AutoFolderKind.AI,
+        "com.anthropic.claude" to AutoFolderKind.AI,
+        "com.deepseek.chat" to AutoFolderKind.AI,
+        "ai.x.grok" to AutoFolderKind.AI,
+        // Work
+        "com.google.android.gm" to AutoFolderKind.WORK,
+        "com.microsoft.office.word" to AutoFolderKind.WORK,
+        "com.microsoft.office.excel" to AutoFolderKind.WORK,
+        "com.microsoft.office.powerpoint" to AutoFolderKind.WORK,
+        "com.microsoft.office.outlook" to AutoFolderKind.WORK,
+        "com.google.android.apps.docs" to AutoFolderKind.WORK,
+        "ru.yandex.disk" to AutoFolderKind.WORK,
+        "com.google.android.calendar" to AutoFolderKind.WORK,
+        "com.google.android.keep" to AutoFolderKind.WORK,
+        "com.evernote" to AutoFolderKind.WORK,
+        "net.cozic.joplin" to AutoFolderKind.WORK,
+        "com.microsoft.teams" to AutoFolderKind.WORK,
+        "us.zoom.videomeetings" to AutoFolderKind.WORK,
+        "com.dropbox.android" to AutoFolderKind.WORK,
+        "ru.yandex.mail" to AutoFolderKind.WORK,
+        // Internet / browsers / VPN
+        "com.android.chrome" to AutoFolderKind.INTERNET,
+        "org.mozilla.firefox" to AutoFolderKind.INTERNET,
+        "com.opera.browser" to AutoFolderKind.INTERNET,
+        "com.opera.mini.native" to AutoFolderKind.INTERNET,
+        "com.microsoft.emmx" to AutoFolderKind.INTERNET,
+        "com.yandex.browser" to AutoFolderKind.INTERNET,
+        "com.duckduckgo.mobile.android" to AutoFolderKind.INTERNET,
+        "com.brave.browser" to AutoFolderKind.INTERNET,
+        "org.torproject.torbrowser" to AutoFolderKind.INTERNET,
+        "app.hiddify.com" to AutoFolderKind.INTERNET,
+        "io.nekohasekai.sagernet" to AutoFolderKind.INTERNET,
+        "com.wireguard.android" to AutoFolderKind.INTERNET,
+        "de.blinkt.openvpn" to AutoFolderKind.INTERNET,
+        // Utilities
+        "com.lonelycatgames.xplore" to AutoFolderKind.UTILITIES,
+        "ru.zdevs.zarchiver" to AutoFolderKind.UTILITIES,
+        "ru.zdevs.zarchiver.pro" to AutoFolderKind.UTILITIES,
+        "com.termux" to AutoFolderKind.UTILITIES,
+        "moe.shizuku.privileged.api" to AutoFolderKind.UTILITIES,
+        "com.adguard.android" to AutoFolderKind.UTILITIES,
+        "org.localsend.localsend_app" to AutoFolderKind.UTILITIES,
+        "org.kde.kdeconnect_tp" to AutoFolderKind.UTILITIES,
+        "com.yablio.sendfilestotv" to AutoFolderKind.UTILITIES,
+        "me.hackerchick.catima" to AutoFolderKind.UTILITIES,
+        "com.beemdevelopment.aegis" to AutoFolderKind.UTILITIES,
+        "com.kunzisoft.keepass.free" to AutoFolderKind.UTILITIES,
+        "com.kunzisoft.keepass.dx" to AutoFolderKind.UTILITIES,
+        "com.foxdebug.acodefree" to AutoFolderKind.UTILITIES,
+        "com.foxdebug.acode" to AutoFolderKind.UTILITIES,
+        "com.emanuelef.remote_capture" to AutoFolderKind.UTILITIES
+    )
+
     // Generic game words must match the app title only: package names of non-game apps often
     // contain "game" (e.g. com.lonelycatgames.Xplore -> X-plore, com.gamesir...).
     private val labelOnlyKeywords = setOf("game", "games", "игр", "игра", "игры")
@@ -174,8 +336,24 @@ object AutoFolders {
         return if (k.length <= 3) k in toks else hay.contains(k)
     }
 
-    /** Returns the folder for [app], or null when no rule matches confidently. */
-    fun classify(app: AutoFolderApp): AutoFolderKind? {
+    /**
+     * Returns the folder for [app], or null when no rule matches confidently.
+     * Precedence: [overrides] (user's manual choices, [OVERRIDE_NONE] = never sort) →
+     * built-in curated package map → [known] (loaded catalog, e.g. the bundled F-Droid index) →
+     * keyword rules → system game category as the last resort.
+     */
+    fun classify(
+        app: AutoFolderApp,
+        known: Map<String, AutoFolderKind> = emptyMap(),
+        overrides: Map<String, String> = emptyMap()
+    ): AutoFolderKind? {
+        val pkg = app.packageName.lowercase()
+        overrides[app.packageName]?.let { value ->
+            if (value == OVERRIDE_NONE) return null
+            AutoFolderKind.fromKey(value)?.let { return it }
+        }
+        builtinKnown[pkg]?.let { return it }
+        known[pkg]?.let { return it }
         val labelText = normalize(app.label)
         val text = labelText + " " + normalize(app.packageName)
         val tokens = tokenize(text)
@@ -194,18 +372,39 @@ object AutoFolders {
      * Groups [apps] by [classify], preserving input order inside every group and dropping
      * groups smaller than [minSize] (a folder with a single icon makes no sense).
      */
-    fun group(apps: List<AutoFolderApp>, minSize: Int = 2): Map<AutoFolderKind, List<String>> {
+    fun group(
+        apps: List<AutoFolderApp>,
+        minSize: Int = 2,
+        known: Map<String, AutoFolderKind> = emptyMap(),
+        overrides: Map<String, String> = emptyMap()
+    ): Map<AutoFolderKind, List<String>> {
         val buckets = LinkedHashMap<AutoFolderKind, MutableList<String>>()
         val seen = HashSet<String>()
         for (app in apps) {
             if (!seen.add(app.packageName)) continue
-            val kind = classify(app) ?: continue
+            val kind = classify(app, known, overrides) ?: continue
             buckets.getOrPut(kind) { mutableListOf() }.add(app.packageName)
         }
         val result = LinkedHashMap<AutoFolderKind, List<String>>()
         for (kind in kindsInOrder) {
             val list = buckets[kind] ?: continue
             if (list.size >= minSize) result[kind] = list
+        }
+        return result
+    }
+
+    /** Parses the bundled catalog asset (`<packageName> <kindKey>` per line, # comments). */
+    fun parseCatalog(lines: Sequence<String>): Map<String, AutoFolderKind> {
+        val result = HashMap<String, AutoFolderKind>()
+        for (raw in lines) {
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            val parts = line.split(' ', '\t', limit = 2)
+            if (parts.size != 2) continue
+            val pkg = parts[0].trim().lowercase()
+            if (pkg.isEmpty() || '.' !in pkg) continue
+            val kind = AutoFolderKind.fromKey(parts[1].trim()) ?: continue
+            result[pkg] = kind
         }
         return result
     }

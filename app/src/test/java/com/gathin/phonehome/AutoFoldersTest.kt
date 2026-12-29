@@ -52,14 +52,67 @@ class AutoFoldersTest {
     fun oemCategorySevenDoesNotPutUnrelatedAppsIntoMaps() {
         // TECNO Android 16 may report ApplicationInfo.category == 7 (MAPS) for arbitrary apps.
         val apps = listOf(
-            app("com.openai.chatgpt", "ChatGPT", category = 7),
-            app("com.anthropic.claude", "Claude", category = 7),
-            app("com.beemdevelopment.aegis", "Aegis", category = 7),
-            app("net.cozic.joplin", "Joplin", category = 7),
-            app("com.foxdebug.acodefree", "Acode", category = 7)
+            app("com.example.q1", "Alpha One", category = 7),
+            app("com.example.q2", "Beta Two", category = 7),
+            app("com.example.q3", "Gamma Three", category = 7)
         )
         for (a in apps) assertNull(AutoFolders.classify(a))
         assertEquals(emptyMap<AutoFolderKind, List<String>>(), AutoFolders.group(apps))
+    }
+
+    @Test
+    fun knownCatalogAndOverridesBeatKeywords() {
+        // "Море карт" would match the maps keyword, but the curated package map wins.
+        val morе = app("ru.example.unknown.cards", "Море карт")
+        assertEquals(
+            AutoFolderKind.FINANCE,
+            AutoFolders.classify(morе, overrides = mapOf("ru.example.unknown.cards" to "finance"))
+        )
+        // OVERRIDE_NONE keeps an app out of any folder even if keywords/known would match.
+        val sber = app("ru.sberbankmobile", "СберБанк")
+        assertEquals(AutoFolderKind.FINANCE, AutoFolders.classify(sber))
+        assertNull(AutoFolders.classify(sber, overrides = mapOf("ru.sberbankmobile" to AutoFolders.OVERRIDE_NONE)))
+        // Catalog (e.g. bundled F-Droid index) entries are used by exact package name.
+        val known = mapOf("org.example.somegame" to AutoFolderKind.GAMES)
+        assertEquals(
+            AutoFolderKind.GAMES,
+            AutoFolders.classify(app("org.example.somegame", "Some Game"), known = known)
+        )
+        // User override wins over the catalog too.
+        assertEquals(
+            AutoFolderKind.SOCIAL,
+            AutoFolders.classify(
+                app("org.example.somegame", "Some Game"),
+                known = known,
+                overrides = mapOf("org.example.somegame" to "social")
+            )
+        )
+    }
+
+    @Test
+    fun parsesCatalogAssetLines() {
+        val map = AutoFolders.parseCatalog(
+            sequenceOf(
+                "# comment",
+                "",
+                "com.termux utilities",
+                "net.example.app games",
+                "badline",
+                "com.example.bad unknownkind"
+            )
+        )
+        assertEquals(mapOf("com.termux" to AutoFolderKind.UTILITIES, "net.example.app" to AutoFolderKind.GAMES), map)
+    }
+
+    @Test
+    fun aiAppsHaveTheirOwnFolder() {
+        assertEquals(AutoFolderKind.AI, AutoFolders.classify(app("com.openai.chatgpt", "ChatGPT")))
+        assertEquals(AutoFolderKind.AI, AutoFolders.classify(app("com.anthropic.claude", "Claude")))
+        assertEquals(AutoFolderKind.AI, AutoFolders.classify(app("com.example.neuro", "Нейросеть")))
+        val groups = AutoFolders.group(
+            listOf(app("com.openai.chatgpt", "ChatGPT"), app("com.deepseek.chat", "DeepSeek"))
+        )
+        assertEquals(listOf("com.openai.chatgpt", "com.deepseek.chat"), groups[AutoFolderKind.AI])
     }
 
     @Test

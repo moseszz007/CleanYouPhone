@@ -380,6 +380,7 @@
     <string name="auto_folder_travel">Travel</string>
     <string name="auto_folder_music">Music</string>
     <string name="auto_folder_photo">Photo &amp; video</string>
+    <string name="auto_folder_ai">AI assistants</string>
     <string name="auto_folder_work">Work &amp; docs</string>
     <string name="auto_folder_internet">Internet</string>
     <string name="auto_folder_utilities">Utilities</string>

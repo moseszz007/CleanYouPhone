@@ -76,6 +76,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val weatherRepository = WeatherRepository()
     private val shortcutRepository = ShortcutRepository(application)
 
+    /** Exact package -> folder catalog loaded from the bundled F-Droid index asset. */
+    @Volatile
+    private var catalogKnown: Map<String, AutoFolderKind> = emptyMap()
+
     val apps: StateFlow<List<AppInfo>> = appRepository.apps
 
     private val _settingsLoaded = MutableStateFlow(false)
@@ -321,6 +325,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsRepository.settings.first()
             _settingsLoaded.value = true
+        }
+        viewModelScope.launch {
+            // Bundled package -> folder catalog (built from the open F-Droid index); tiny text
+            // asset, parsed off the main thread once and kept for exact package lookups.
+            val ctx = getApplication<Application>()
+            catalogKnown = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.assets.open("auto_folders_fdroid.txt").bufferedReader().useLines { lines ->
+                        AutoFolders.parseCatalog(lines)
+                    }
+                }.getOrDefault(emptyMap())
+            }
         }
         viewModelScope.launch {
             val loaded = apps.first { it.isNotEmpty() }
@@ -854,7 +870,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     .filter { it.packageName !in inUserFolders && it.packageName !in dock && it.packageName !in hidden }
                     .distinctBy { it.packageName }
                     .map { AutoFolderApp(it.packageName, it.label, it.category) }
-                val groups = AutoFolders.group(candidates)
+                val groups = AutoFolders.group(
+                    apps = candidates,
+                    known = catalogKnown,
+                    overrides = current.autoFolderOverrides
+                )
                 if (groups.isEmpty() && previousAuto.isEmpty()) return@withLock
                 val newFolders = groups.map { (kind, packages) ->
                     FolderData(
@@ -899,6 +919,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         AutoFolderKind.TRAVEL -> R.string.auto_folder_travel
         AutoFolderKind.MUSIC -> R.string.auto_folder_music
         AutoFolderKind.PHOTO -> R.string.auto_folder_photo
+        AutoFolderKind.AI -> R.string.auto_folder_ai
         AutoFolderKind.WORK -> R.string.auto_folder_work
         AutoFolderKind.INTERNET -> R.string.auto_folder_internet
         AutoFolderKind.UTILITIES -> R.string.auto_folder_utilities
@@ -920,11 +941,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** Folder kinds recognised by the generated auto-folder names (e.g. «Игры», «Финансы»). */
+    private fun autoKindForFolderName(name: String): AutoFolderKind? {
+        val app = getApplication<Application>()
+        return AutoFolderKind.entries.firstOrNull { app.getString(autoFolderNameRes(it)) == name }
+    }
+
     fun addToFolder(folderId: String, app: AppInfo) {
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
                 if (current.folders.any { app.packageName in it.packages }) return@withLock
+                val targetName = current.folders.firstOrNull { it.id == folderId }?.name
                 val updated = current.folders.map { folder ->
                     if (folder.id == folderId && app.packageName !in folder.packages) {
                         folder.copy(packages = folder.packages + app.packageName)
@@ -933,6 +961,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
                 settingsRepository.setFolders(updated)
+                // Remember the user's manual choice for future auto-sorts: moving an app into a
+                // themed auto-folder pins it there, into a custom folder keeps it out of auto-sort.
+                val kind = targetName?.let { autoKindForFolderName(it) }
+                settingsRepository.setAutoFolderOverride(
+                    app.packageName,
+                    kind?.key ?: AutoFolders.OVERRIDE_NONE
+                )
                 if (current.homeMode == HomeMode.ALL_APPS) {
                     settingsRepository.setScreenOrder(current.screenOrder - app.packageName)
                 } else {
@@ -959,6 +994,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
                 val folderRemoved = updated.none { it.id == folderId }
                 val folderToken = FOLDER_TOKEN_PREFIX + folderId
+                // Pulling an app out of a themed auto-folder means "keep it loose" for auto-sort.
+                val sourceName = current.folders.firstOrNull { it.id == folderId }?.name
+                if (sourceName != null && autoKindForFolderName(sourceName) != null) {
+                    settingsRepository.setAutoFolderOverride(packageName, AutoFolders.OVERRIDE_NONE)
+                }
                 if (current.homeMode == HomeMode.ALL_APPS) {
                     val base = current.screenOrder.filterNot { it == packageName || (folderRemoved && it == folderToken) }
                     val order = if (folderRemoved) {
@@ -991,6 +1031,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val current = settingsRepository.settings.first()
                 val folder = current.folders.firstOrNull { it.id == folderId } ?: return@withLock
                 recordUndo(R.string.undo_folder_deleted, current)
+                // Deleting a themed auto-folder means the user does not want it recreated.
+                if (autoKindForFolderName(folder.name) != null) {
+                    folder.packages.forEach { pkg ->
+                        settingsRepository.setAutoFolderOverride(pkg, AutoFolders.OVERRIDE_NONE)
+                    }
+                }
                 val folderToken = FOLDER_TOKEN_PREFIX + folderId
                 if (current.homeMode == HomeMode.ALL_APPS) {
                     val hadToken = folderToken in current.screenOrder

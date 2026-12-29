@@ -78,6 +78,7 @@ class SettingsRepository(context: Context) {
         val wallpaperCategory = stringPreferencesKey("wallpaper_category")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val folders = stringPreferencesKey("folders_json")
+        val autoFolderOverrides = stringSetPreferencesKey("auto_folder_overrides")
         val appWidgets = stringPreferencesKey("app_widgets_json")
         val senior = stringPreferencesKey("senior_json")
     }
@@ -146,6 +147,7 @@ class SettingsRepository(context: Context) {
                 lockedPackages = prefs[Keys.lockedPackages] ?: emptySet(),
                 appLockPinHash = prefs[Keys.appLockPinHash] ?: "",
                 folders = parseFolders(prefs[Keys.folders]),
+                autoFolderOverrides = parseAutoFolderOverrides(prefs[Keys.autoFolderOverrides]),
                 appWidgets = parseAppWidgets(prefs[Keys.appWidgets]),
                 wallpaperPath = prefs[Keys.wallpaperPath],
                 wallpaperCategory = prefs[Keys.wallpaperCategory] ?: "nature",
@@ -357,6 +359,35 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    /** Sets or clears (value == null) a learned auto-sort choice for [packageName]. */
+    suspend fun setAutoFolderOverride(packageName: String, value: String?) {
+        if (packageName.isBlank()) return
+        appContext.launcherDataStore.edit { prefs ->
+            val current = prefs[Keys.autoFolderOverrides] ?: emptySet()
+            val cleaned = current.filterNot { it.startsWith("$packageName=") }
+            prefs[Keys.autoFolderOverrides] = if (value == null) {
+                cleaned.toSet()
+            } else {
+                (cleaned + "$packageName=$value").toSet()
+            }
+        }
+    }
+
+    private fun parseAutoFolderOverrides(raw: Set<String>?): Map<String, String> {
+        if (raw.isNullOrEmpty()) return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        for (entry in raw) {
+            val idx = entry.indexOf('=')
+            if (idx <= 0 || idx == entry.length - 1) continue
+            val pkg = entry.substring(0, idx).trim()
+            val value = entry.substring(idx + 1).trim()
+            if (pkg.isNotEmpty() && value.isNotEmpty() && result.size < 5000) {
+                result[pkg] = value
+            }
+        }
+        return result
+    }
+
     suspend fun setSeniorConfig(config: SeniorModeConfig) {
         appContext.launcherDataStore.edit { prefs ->
             prefs[Keys.senior] = seniorToJson(config)
@@ -410,6 +441,9 @@ class SettingsRepository(context: Context) {
             payload.lockedPackages?.let { prefs[Keys.lockedPackages] = it }
             payload.appLockPinHash?.let { prefs[Keys.appLockPinHash] = it }
             payload.folders?.let { prefs[Keys.folders] = foldersToJson(it) }
+            payload.autoFolderOverrides?.let { overrides ->
+                prefs[Keys.autoFolderOverrides] = overrides.map { (k, v) -> "$k=$v" }.toSet()
+            }
             payload.appWidgets?.let { prefs[Keys.appWidgets] = appWidgetsToJson(it) }
             payload.customLabels?.let { prefs[Keys.customLabels] = customLabelsToJson(it) }
             if (payload.wallpaperPathPresent) {

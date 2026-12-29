@@ -52,6 +52,7 @@ data class BackupPayload(
     val lockedPackages: Set<String>? = null,
     val appLockPinHash: String? = null,
     val folders: List<FolderData>? = null,
+    val autoFolderOverrides: Map<String, String>? = null,
     val appWidgets: List<HomeAppWidget>? = null,
     val customLabels: Map<String, String>? = null,
     val wallpaperPath: String? = null,
@@ -103,6 +104,9 @@ object SettingsBackup {
         root.put("appLockPinHash", settings.appLockPinHash)
         root.put("wallpaperCategory", settings.wallpaperCategory)
         root.put("folders", foldersToJson(settings.folders))
+        if (settings.autoFolderOverrides.isNotEmpty()) {
+            root.put("autoFolderOverrides", JSONObject(settings.autoFolderOverrides))
+        }
         root.put("appWidgets", appWidgetsToJson(settings.appWidgets))
         root.put("customLabels", JSONObject(settings.customLabels))
         root.put("wallpaperPath", settings.wallpaperPath ?: JSONObject.NULL)
@@ -224,6 +228,9 @@ object SettingsBackup {
             } else null,
             appLockPinHash = if (root.has("appLockPinHash")) root.optString("appLockPinHash") else null,
             folders = if (root.has("folders")) parseFolders(root.optJSONArray("folders")) else null,
+            autoFolderOverrides = if (root.has("autoFolderOverrides")) {
+                parseAutoFolderOverrides(root.optJSONObject("autoFolderOverrides"))
+            } else null,
             appWidgets = if (root.has("appWidgets")) {
                 parseAppWidgets(root.optJSONArray("appWidgets")).takeIf { it.isNotEmpty() }
             } else null,
@@ -318,6 +325,18 @@ object SettingsBackup {
             array.put(item)
         }
         return array
+    }
+
+    private fun parseAutoFolderOverrides(json: JSONObject?): Map<String, String> {
+        if (json == null) return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        json.keys().forEach { pkg ->
+            if (pkg.isNotBlank() && result.size < 5000) {
+                val value = json.optString(pkg).trim()
+                if (value.isNotEmpty()) result[pkg] = value
+            }
+        }
+        return result
     }
 
     private fun parseCustomLabels(json: JSONObject?): Map<String, String> {

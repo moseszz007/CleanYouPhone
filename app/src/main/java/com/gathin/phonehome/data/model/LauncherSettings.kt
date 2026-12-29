@@ -44,6 +44,8 @@ data class LauncherSettings(
     val lockedPackages: Set<String> = emptySet(),
     val appLockPinHash: String = "",
     val folders: List<FolderData> = emptyList(),
+    /** packageName -> folder kind key for the auto-sort, or "none" to keep the app loose. */
+    val autoFolderOverrides: Map<String, String> = emptyMap(),
     val appWidgets: List<HomeAppWidget> = emptyList(),
     val wallpaperPath: String? = null,
     val wallpaperCategory: String = "nature",
