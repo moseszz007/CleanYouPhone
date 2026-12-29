@@ -68,6 +68,7 @@ fun DockBar(
     if (list.isEmpty()) return
     val full = list.size >= DockRules.MAX_APPS
     val effects = LocalEffectsEnabled.current
+    val launchReveal = LocalLaunchReveal.current
     val slotBounds = remember { mutableStateMapOf<String, Rect>() }
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
     var pendingOrder by remember { mutableStateOf<List<String>?>(null) }
@@ -195,7 +196,7 @@ fun DockBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            displayed.forEach { app ->
+            displayed.forEachIndexed { index, app ->
                 val dragging = draggingKey == app.packageName
                 key(app.packageName) {
                     Box(
@@ -210,6 +211,7 @@ fun DockBar(
                                 }
                             }
                             .graphicsLayer {
+                                val launch = launchReveal
                                 if (dragging) {
                                     val b = slotBounds[app.packageName]
                                     if (b != null) {
@@ -218,6 +220,14 @@ fun DockBar(
                                     val lift = if (effects) 1.14f else 1.06f
                                     scaleX = lift
                                     scaleY = lift
+                                    alpha = 1f
+                                } else if (launch != null) {
+                                    val r = launch.fraction(0.34f + 0.03f * index.coerceAtMost(4), 0.36f)
+                                    alpha = r
+                                    val ds = 0.78f + 0.22f * r
+                                    scaleX = ds
+                                    scaleY = ds
+                                    translationY = (1f - r) * 16.dp.toPx()
                                 }
                             }
                             .semantics {

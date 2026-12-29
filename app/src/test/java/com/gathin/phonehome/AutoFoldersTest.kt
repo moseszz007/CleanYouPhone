@@ -27,10 +27,39 @@ class AutoFoldersTest {
     }
 
     @Test
-    fun categoryHintWinsForGamesAndMedia() {
-        assertEquals(AutoFolderKind.GAMES, AutoFolders.classify(app("com.pubg.krmobile", "PUBG", category = 2)))
-        assertEquals(AutoFolderKind.MUSIC, AutoFolders.classify(app("com.example.player", "Player", category = 1)))
-        assertEquals(AutoFolderKind.PHOTO, AutoFolders.classify(app("com.example.edit", "Edit", category = 4)))
+    fun recognisesStudioAppsAndUtilities() {
+        assertEquals(AutoFolderKind.GAMES, AutoFolders.classify(app("com.playdigious.deadcells", "Dead Cells")))
+        assertEquals(AutoFolderKind.GAMES, AutoFolders.classify(app("com.rockstar.maxpayne", "Max Payne")))
+        assertEquals(AutoFolderKind.SHOPPING, AutoFolders.classify(app("ru.fixprice.app", "FixPrice")))
+        assertEquals(AutoFolderKind.FINANCE, AutoFolders.classify(app("ru.mts.mtspay", "Mir Pay")))
+        assertEquals(AutoFolderKind.MAPS, AutoFolders.classify(app("net.osmand.plus", "OsmAnd")))
+        assertEquals(AutoFolderKind.UTILITIES, AutoFolders.classify(app("com.lonelycatgames.Xplore", "X-plore")))
+        assertEquals(AutoFolderKind.UTILITIES, AutoFolders.classify(app("ru.zdevs.zarchiver", "ZArchiver")))
+        assertEquals(AutoFolderKind.UTILITIES, AutoFolders.classify(app("com.termux", "Termux")))
+        assertEquals(AutoFolderKind.INTERNET, AutoFolders.classify(app("app.hiddify.com", "Hiddify")))
+    }
+
+    @Test
+    fun gameCategoryIsFallbackOnlyForUnrecognisedGames() {
+        assertEquals(AutoFolderKind.GAMES, AutoFolders.classify(app("com.example.puzzle", "Puzzle Quest", category = 2)))
+        // A keyword match wins over the category (TECNO reports category 7 for many apps).
+        assertEquals(AutoFolderKind.GAMES, AutoFolders.classify(app("com.gamesir.hunter", "GameSir", category = 7)))
+        assertEquals(AutoFolderKind.UTILITIES, AutoFolders.classify(app("com.emanuelef.remote_capture", "PCAPdroid", category = 7)))
+        assertEquals(AutoFolderKind.GAMES, AutoFolders.classify(app("com.example.arcade", "Arcade", category = 2)))
+    }
+
+    @Test
+    fun oemCategorySevenDoesNotPutUnrelatedAppsIntoMaps() {
+        // TECNO Android 16 may report ApplicationInfo.category == 7 (MAPS) for arbitrary apps.
+        val apps = listOf(
+            app("com.openai.chatgpt", "ChatGPT", category = 7),
+            app("com.anthropic.claude", "Claude", category = 7),
+            app("com.beemdevelopment.aegis", "Aegis", category = 7),
+            app("net.cozic.joplin", "Joplin", category = 7),
+            app("com.foxdebug.acodefree", "Acode", category = 7)
+        )
+        for (a in apps) assertNull(AutoFolders.classify(a))
+        assertEquals(emptyMap<AutoFolderKind, List<String>>(), AutoFolders.group(apps))
     }
 
     @Test

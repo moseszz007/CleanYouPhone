@@ -51,3 +51,22 @@ val LocalLabelColor = compositionLocalOf<androidx.compose.ui.graphics.Color?> { 
 /** packageName -> active notification count. Empty when dots are disabled or no access. */
 val LocalNotificationBadges = compositionLocalOf { emptyMap<String, Int>() }
 val LocalLockedPackages = compositionLocalOf { emptySet<String>() }
+
+/**
+ * Launch reveal animation (0..1). Tiles, dock icons and the widget block compute their staggered
+ * eased progress via [fraction] inside graphicsLayer lambdas, so the entrance animation costs
+ * no recompositions per frame. `progress == 1f` means "no animation" (steady state).
+ */
+class LaunchRevealState {
+    var progress by mutableFloatStateOf(1f)
+
+    fun fraction(delay: Float, duration: Float): Float {
+        val p = progress
+        if (p >= 1f) return 1f
+        val raw = ((p - delay) / duration.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+        val inv = 1f - raw
+        return 1f - inv * inv * inv
+    }
+}
+
+val LocalLaunchReveal = compositionLocalOf<LaunchRevealState?> { null }

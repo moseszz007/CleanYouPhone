@@ -827,42 +827,62 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Sorts loose apps on the home screen into themed folders (Финансы, Магазины, Игры ...)
-     * using [AutoFolders]. Existing folders and the dock are left untouched; apps that do not
-     * match any category stay where they are. Can be reverted from the snackbar (Undo).
+     * using [AutoFolders]. Folders created by a previous run of this action (recognised by
+     * their generated names) are re-sorted instead of being duplicated, so tapping it again
+     * repairs/refreshes the auto folders. User folders and the dock are never touched; apps
+     * that match nothing stay on the screens. Revertible from the snackbar (Undo).
      */
     fun autoSortIntoFolders() {
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
+                val app = getApplication<Application>()
                 val allMode = current.homeMode == HomeMode.ALL_APPS
                 val dock = dockForSettings(current).toSet()
-                val inFolders = current.folders.flatMap { it.packages }.toSet()
                 val hidden = current.hiddenPackages
-                val loose = homeItems.value
+                val byPackage = apps.value.associateBy { it.packageName }
+                val autoNames = AutoFolderKind.values().associateWith { app.getString(autoFolderNameRes(it)) }
+                val autoNameSet = autoNames.values.toSet()
+                val previousAuto = current.folders.filter { it.name in autoNameSet }
+                val userFolders = current.folders.filter { it.name !in autoNameSet }
+                val inUserFolders = userFolders.flatMap { it.packages }.toSet()
+                val previousAutoPackages = previousAuto.flatMap { it.packages }
+                val looseApps = homeItems.value
                     .filterIsInstance<HomeItem.App>()
                     .map { it.app }
-                    .filter { it.packageName !in inFolders && it.packageName !in dock && it.packageName !in hidden }
+                val candidates = (looseApps + previousAutoPackages.mapNotNull { byPackage[it] })
+                    .filter { it.packageName !in inUserFolders && it.packageName !in dock && it.packageName !in hidden }
+                    .distinctBy { it.packageName }
                     .map { AutoFolderApp(it.packageName, it.label, it.category) }
-                val groups = AutoFolders.group(loose)
-                if (groups.isEmpty()) return@withLock
-                val app = getApplication<Application>()
+                val groups = AutoFolders.group(candidates)
+                if (groups.isEmpty() && previousAuto.isEmpty()) return@withLock
                 val newFolders = groups.map { (kind, packages) ->
                     FolderData(
                         id = UUID.randomUUID().toString(),
-                        name = app.getString(autoFolderNameRes(kind)),
+                        name = autoNames.getValue(kind),
                         packages = packages,
                         large = false
                     )
                 }
                 val tokens = newFolders.map { FOLDER_TOKEN_PREFIX + it.id }
                 val moved = groups.values.flatten().toSet()
+                val oldAutoTokens = previousAuto.map { FOLDER_TOKEN_PREFIX + it.id }.toSet()
+                // Apps released from a dissolved auto folder that no longer match anything come back.
+                val restored = previousAutoPackages.filter {
+                    it !in moved && it !in inUserFolders && it !in dock && it !in hidden
+                }
                 recordUndo(R.string.undo_auto_folder, current)
-                settingsRepository.setFolders(current.folders + newFolders)
+                settingsRepository.setFolders(userFolders + newFolders)
                 if (allMode) {
-                    settingsRepository.setScreenOrder(current.screenOrder.filterNot { it in moved } + tokens)
+                    val order = current.screenOrder
+                        .filterNot { it in moved || it in oldAutoTokens } + tokens
+                    settingsRepository.setScreenOrder(order)
                 } else {
-                    settingsRepository.setFavorites(current.favoritePackages - moved)
-                    settingsRepository.setFavoriteOrder(current.favoriteOrder.filterNot { it in moved } + tokens)
+                    val favorites = (current.favoritePackages - moved) + restored
+                    val order = current.favoriteOrder
+                        .filterNot { it in moved || it in oldAutoTokens } + tokens + restored
+                    settingsRepository.setFavorites(favorites)
+                    settingsRepository.setFavoriteOrder(order)
                 }
             }
         }

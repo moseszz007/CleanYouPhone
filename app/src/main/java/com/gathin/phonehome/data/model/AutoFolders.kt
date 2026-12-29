@@ -31,14 +31,10 @@ data class AutoFolderApp(
  * everything else stays on the home screen untouched.
  */
 object AutoFolders {
-    // ApplicationInfo.CATEGORY_* values (stable since API 26).
-    private const val CAT_AUDIO = 1
+    // ApplicationInfo.CATEGORY_GAME (stable since API 26). Other category values are not
+    // trusted: some OEM builds (seen on TECNO Android 16) report CATEGORY_MAPS (7) for many
+    // unrelated apps, which used to dump them into the maps folder.
     private const val CAT_GAME = 2
-    private const val CAT_VIDEO = 3
-    private const val CAT_IMAGE = 4
-    private const val CAT_SOCIAL = 5
-    private const val CAT_MAPS = 7
-    private const val CAT_PRODUCTIVITY = 8
 
     private val kindsInOrder = listOf(
         AutoFolderKind.GAMES,
@@ -61,7 +57,11 @@ object AutoFolders {
             "game", "games", "игр", "игра", "игры", "minecraft", "майнкрафт", "gta", "pubg",
             "brawl", "clash", "genshin", "standoff", "roblox", "terraria", "among us",
             "monopoly", "монополия", "steam", "xbox", "playstation", "эмулятор", "emulator",
-            "retro", "nintendo", "sega", "solitare", "косынка", "пасьянс", "шахмат"
+            "retro", "nintendo", "sega", "solitare", "косынка", "пасьянс", "шахмат",
+            "dead cells", "max payne", "tmnt", "pascal", "sx2", "armsx", "ppsspp",
+            "duckstation", "retroarch", "dolphin", "epsxe", "yuzu", "cemu", "winlator",
+            "exagear", "mobox", "aether", "citra", "desmume", "flycast", "dosbox", "vkquake",
+            "doom", "quake", "half-life", "сапёр", "saper", "2048", "sudoku", "судоку"
         ),
         AutoFolderKind.FINANCE to listOf(
             "банк", "bank", "сбер", "sber", "тинькофф", "tinkoff", "tbank", "втб", "vtb",
@@ -70,7 +70,7 @@ object AutoFolders {
             "псб", "psb", "pochtabank", "почтабанк", "юmoney", "юмани", "yumani", "wallet",
             "кошел", "halva", "халва", "credit", "кредит", "ипотек", "вклад", "инвест",
             "брокер", "finam", "финам", "binance", "bybit", "crypto", "крипт", "страхов",
-            "insure", "тинькофф страхование", "сравни"
+            "insure", "тинькофф страхование", "сравни", "mir pay", "mirpay", "ozon банк"
         ),
         AutoFolderKind.HEALTH to listOf(
             "аптек", "apteka", "aptek", "здоров", "health", "фитнес", "fitness", "шагомер",
@@ -89,13 +89,14 @@ object AutoFolders {
             "пятёроч", "перекрест", "перекрёст", "dns", "mvideo", "мвидео", "detmir",
             "детмир", "magnit", "магнит", "ашан", "auchan", "sbermarket", "сбермаркет",
             "купер", "lavka", "лавка", "заказ", "dostavka", "доставка", "сдэк", "cdek",
-            "boxberry", "почта"
+            "boxberry", "почта", "fixprice", "fix price", "ozon", "перекрёсток", "верный"
         ),
         AutoFolderKind.MAPS to listOf(
             "карт", "maps", "навигатор", "нави", "navi", "2гис", "2gis", "gps", "такси",
             "taxi", "транспорт", "transport", "метро", "metro", "ржд", "rzd", "uber",
             "ситимобил", "citymobil", "делимобил", "delimobil", "каршеринг", "bus", "автобус",
-            "самокат", "whoosh", "юrent", "urent", "поехали", "везет", "везёт"
+            "самокат", "whoosh", "юrent", "urent", "поехали", "везет", "везёт", "osmand",
+            "organic maps", "organicmaps", "maps.me", "mapy", "навигация"
         ),
         AutoFolderKind.TRAVEL to listOf(
             "travel", "путеш", "booking", "ostrovok", "островок", "airbnb", "tripadvisor",
@@ -130,7 +131,8 @@ object AutoFolders {
         AutoFolderKind.INTERNET to listOf(
             "browser", "браузер", "chrome", "firefox", "opera", "edge", "яндекс", "yandex",
             "duckduckgo", "safari", "tor", "vpn", "proxy", "wireguard", "openvpn", "internet",
-            "интернет", "http", "dns"
+            "интернет", "http", "dns", "hiddify", "nekobox", "byebyedpi", "warp", "xray",
+            "v2ray", "shadowsocks", "clash"
         ),
         AutoFolderKind.UTILITIES to listOf(
             "файл", "file", "проводник", "калькулятор", "calculator", "часы", "clock",
@@ -139,7 +141,12 @@ object AutoFolders {
             "диктофон", "voice", "compass", "компас", "flashlight", "фонар", "level",
             "уровень", "ruler", "линейк", "widget", "виджет", "launcher", "лаунчер",
             "clone", "клон", "parallel", "двойник", "activity", "запуск", "nfc", "ir",
-            "пульт", "remote", "термометр", "шумомер", "люксметр", "сканер qr"
+            "пульт", "remote", "термометр", "шумомер", "люксметр", "сканер qr", "x-plore",
+            "xplore", "zarchiver", "archiver", "архиватор", "shizuku", "termux", "adguard",
+            "adguard", "torrent", "localsend", "send files", "kde connect", "apk", "installer",
+            "appcontrol", "adb", "reappzuku", "obtainx", "catima", "keepass", "aladdin",
+            "2fa", "droidocr", "ocr", "system panel", "devcheck", "device info",
+            "сведения об устройстве", "cpu-z", "aida64"
         )
     )
 
@@ -149,27 +156,37 @@ object AutoFolders {
     private fun tokenize(normalized: String): Set<String> =
         normalized.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
 
-    private fun matches(text: String, tokens: Set<String>, keyword: String): Boolean {
+    // Generic game words must match the app title only: package names of non-game apps often
+    // contain "game" (e.g. com.lonelycatgames.Xplore -> X-plore, com.gamesir...).
+    private val labelOnlyKeywords = setOf("game", "games", "игр", "игра", "игры")
+
+    private fun matches(
+        labelText: String,
+        labelTokens: Set<String>,
+        text: String,
+        tokens: Set<String>,
+        keyword: String
+    ): Boolean {
         val k = normalize(keyword)
-        return if (k.length <= 3) k in tokens else text.contains(k)
+        val labelOnly = k in labelOnlyKeywords
+        val hay = if (labelOnly) labelText else text
+        val toks = if (labelOnly) labelTokens else tokens
+        return if (k.length <= 3) k in toks else hay.contains(k)
     }
 
     /** Returns the folder for [app], or null when no rule matches confidently. */
     fun classify(app: AutoFolderApp): AutoFolderKind? {
-        when (app.category) {
-            CAT_GAME -> return AutoFolderKind.GAMES
-            CAT_MAPS -> return AutoFolderKind.MAPS
-            CAT_AUDIO -> return AutoFolderKind.MUSIC
-            CAT_VIDEO, CAT_IMAGE -> return AutoFolderKind.PHOTO
-            CAT_SOCIAL -> return AutoFolderKind.SOCIAL
-            CAT_PRODUCTIVITY -> return AutoFolderKind.WORK
-        }
-        val text = normalize(app.label) + " " + normalize(app.packageName)
+        val labelText = normalize(app.label)
+        val text = labelText + " " + normalize(app.packageName)
         val tokens = tokenize(text)
+        val labelTokens = tokenize(labelText)
         for (kind in kindsInOrder) {
             val words = keywords[kind] ?: continue
-            if (words.any { matches(text, tokens, it) }) return kind
+            if (words.any { matches(labelText, labelTokens, text, tokens, it) }) return kind
         }
+        // Keyword rules win; the system game category is only a fallback for games whose
+        // title/package has no recognisable word.
+        if (app.category == CAT_GAME) return AutoFolderKind.GAMES
         return null
     }
 

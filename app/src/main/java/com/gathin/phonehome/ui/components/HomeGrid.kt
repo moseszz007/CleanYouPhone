@@ -1105,6 +1105,7 @@ private fun GridPageLayer(
 ) {
     val density = LocalDensity.current
     val boundsSink = rememberUpdatedState(onBounds)
+    val launchReveal = LocalLaunchReveal.current
     val paired = remember(items, placements) {
         placements.mapNotNull { p -> items.getOrNull(p.index)?.let { p to it } }
     }
@@ -1183,9 +1184,21 @@ private fun GridPageLayer(
                                     }
                                 )
                                 .graphicsLayer {
-                                    alpha = if (dragActive() && draggingKey() == entry.key) 0f else 1f
-                                    scaleX = pressScale
-                                    scaleY = pressScale
+                                    val baseAlpha = if (dragActive() && draggingKey() == entry.key) 0f else 1f
+                                    val launch = launchReveal
+                                    if (launch != null) {
+                                        val order = (p.row * columns + p.column).coerceIn(0, 12)
+                                        val r = launch.fraction(0.10f + 0.028f * order, 0.42f)
+                                        alpha = baseAlpha * r
+                                        val s = pressScale * (0.80f + 0.20f * r)
+                                        scaleX = s
+                                        scaleY = s
+                                        translationY = (1f - r) * 14.dp.toPx()
+                                    } else {
+                                        alpha = baseAlpha
+                                        scaleX = pressScale
+                                        scaleY = pressScale
+                                    }
                                 }
                         ) {
                             ItemContent(

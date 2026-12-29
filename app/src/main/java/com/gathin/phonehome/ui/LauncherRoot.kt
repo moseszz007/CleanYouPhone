@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,6 +56,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
@@ -74,7 +78,9 @@ import com.gathin.phonehome.ui.components.AppDrawer
 import com.gathin.phonehome.ui.components.FolderPickerPopup
 import com.gathin.phonehome.ui.components.HomePageParallaxState
 import com.gathin.phonehome.ui.components.HomeWidgetPickerDialog
+import com.gathin.phonehome.ui.components.LaunchRevealState
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
+import com.gathin.phonehome.ui.components.LocalLaunchReveal
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.components.RenameAppDialog
@@ -92,6 +98,7 @@ import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
 import com.gathin.phonehome.ui.wallpapers.WallpaperScreen
 import com.gathin.phonehome.util.StatusBarUtils
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -292,6 +299,34 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerPrepared by remember { mutableStateOf(false) }
     val drawerAnim = remember { Animatable(0f) }
     val ready by viewModel.ready.collectAsStateWithLifecycle()
+    // Returning from another app (ON_START after the launcher was stopped): play a short
+    // zoom-out settle so the home screen appears smoothly instead of popping in.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val returnScope = rememberCoroutineScope()
+    val returnAnim = remember { Animatable(1f) }
+    var returning by remember { mutableStateOf(false) }
+    var firstStart by remember { mutableStateOf(true) }
+    DisposableEffect(lifecycleOwner, effectsOn) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) {
+                if (firstStart) {
+                    firstStart = false
+                } else if (effectsOn) {
+                    returnScope.launch {
+                        returning = true
+                        returnAnim.snapTo(0f)
+                        returnAnim.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                        )
+                        returning = false
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(ready) {
         // Compose the app drawer offscreen once home has settled (after the entrance
         // animation), so opening it only moves an existing layer instead of composing the
@@ -484,23 +519,43 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
 
     val glassBackdrop = LocalGlassBackdrop.current
     // Wait for stored settings + the first app scan before composing the home screen: this
-    // avoids flashing onboarding/empty grid and makes the launcher appear as one smooth block.
+    // avoids flashing onboarding/empty grid. Then play a stock-like launch animation: wallpaper
+    // and content fade in quickly while the widget, home tiles and dock icons appear with a
+    // staggered scale/fade cascade (drawn in graphicsLayer lambdas, no per-frame recomposition).
     val appear = remember { Animatable(0f) }
+    val launchReveal = remember { LaunchRevealState() }
     var enterDone by remember { mutableStateOf(false) }
     LaunchedEffect(ready) {
-        if (ready) {
-            if (effectsOn) {
-                appear.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
-                )
-            } else {
-                appear.snapTo(1f)
+        if (!ready) return@LaunchedEffect
+        if (effectsOn) {
+            appear.snapTo(0f)
+            launchReveal.progress = 0f
+            coroutineScope {
+                launch {
+                    appear.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+                    )
+                }
+                launch {
+                    animate(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 660, easing = FastOutSlowInEasing)
+                    ) { value, _ ->
+                        launchReveal.progress = value
+                    }
+                }
             }
-            // Drop the full-screen animation layer once the entrance is finished so the GPU
-            // buffer it allocated is released instead of staying alive for the whole session.
-            enterDone = true
+            launchReveal.progress = 1f
+            appear.snapTo(1f)
+        } else {
+            launchReveal.progress = 1f
+            appear.snapTo(1f)
         }
+        // Drop the full-screen fade layer once the entrance is finished so the GPU buffer it
+        // allocated is released instead of staying alive for the whole session.
+        enterDone = true
     }
     Box(
         modifier = Modifier
@@ -514,21 +569,23 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     ) {
         if (ready) {
         Box(
-            modifier = if (enterDone) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier
+            modifier = when {
+                !enterDone -> Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = appear.value }
+                returning -> Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        val a = appear.value
-                        alpha = a
-                        val s = 0.985f + 0.015f * a
+                        val r = returnAnim.value
+                        alpha = 0.86f + 0.14f * r
+                        val s = 1.045f - 0.045f * r
                         scaleX = s
                         scaleY = s
-                        translationY = (1f - a) * 16.dp.toPx()
                     }
+                else -> Modifier.fillMaxSize()
             }
         ) {
+        CompositionLocalProvider(LocalLaunchReveal provides launchReveal) {
         when {
             currentWallpaper != null -> {
                 Image(
@@ -809,6 +866,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 96.dp)
         )
+        }
         }
         }
     }

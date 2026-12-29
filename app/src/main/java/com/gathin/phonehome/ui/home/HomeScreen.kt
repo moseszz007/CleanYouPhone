@@ -89,6 +89,7 @@ import com.gathin.phonehome.ui.components.IosDigitalClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
+import com.gathin.phonehome.ui.components.LocalLaunchReveal
 import com.gathin.phonehome.ui.components.LocalTwoLineLabels
 import com.gathin.phonehome.ui.components.rememberWideWindow
 import kotlin.math.abs
@@ -159,6 +160,7 @@ fun HomeScreen(
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableIntStateOf(0) }
     val pageParallax = LocalHomePageParallax.current
+    val launchReveal = LocalLaunchReveal.current
     var gridPageCount by remember { mutableIntStateOf(1) }
     var neededPagesCount by remember { mutableIntStateOf(1) }
     var widgetWidthPx by remember { mutableFloatStateOf(0f) }
@@ -335,8 +337,12 @@ fun HomeScreen(
                             .graphicsLayer {
                                 // Follows the page drag continuously (fades/slides with the finger).
                                 val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
-                                alpha = p
-                                translationY = -(1f - p) * 30.dp.toPx()
+                                val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
+                                alpha = p * r
+                                translationY = -(1f - p) * 30.dp.toPx() + (1f - r) * 18.dp.toPx()
+                                val s = 0.94f + 0.06f * r
+                                scaleX = s
+                                scaleY = s
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(widgetGestureModifier)
@@ -508,8 +514,12 @@ fun HomeScreen(
                             .graphicsLayer {
                                 // Follows the page drag continuously (fades/slides with the finger).
                                 val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
-                                alpha = p
-                                translationY = -(1f - p) * 30.dp.toPx()
+                                val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
+                                alpha = p * r
+                                translationY = -(1f - p) * 30.dp.toPx() + (1f - r) * 18.dp.toPx()
+                                val s = 0.94f + 0.06f * r
+                                scaleX = s
+                                scaleY = s
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(widgetGestureModifier)
