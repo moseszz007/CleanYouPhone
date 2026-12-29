@@ -307,7 +307,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             returnAnim.snapTo(0f)
             returnAnim.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+                animationSpec = tween(
+                    durationMillis = 340,
+                    easing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 0.84f, 0.28f, 1f)
+                )
             )
             returning = false
         }
@@ -562,8 +565,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     .fillMaxSize()
                     .graphicsLayer {
                         val r = returnAnim.value
-                        alpha = 0.55f + 0.45f * r
-                        val s = 1.09f - 0.09f * r
+                        alpha = 0.60f + 0.40f * r
+                        val s = 1.07f - 0.07f * r
                         scaleX = s
                         scaleY = s
                     }

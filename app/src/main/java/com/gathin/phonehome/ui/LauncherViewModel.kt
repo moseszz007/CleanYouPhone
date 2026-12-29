@@ -182,8 +182,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _launcherResumeTick = MutableStateFlow(0)
     val launcherResumeTick: StateFlow<Int> = _launcherResumeTick.asStateFlow()
 
-    /** Called from MainActivity.onResume (except the very first launch). */
+    private var lastLauncherResumeAt = 0L
+
+    /**
+     * Called from MainActivity on return from another app (onNewIntent HOME and/or onResume).
+     * Debounced so the two callbacks of one transition produce a single animation.
+     */
     fun onLauncherResumed() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastLauncherResumeAt < 500L) return
+        lastLauncherResumeAt = now
         _launcherResumeTick.value += 1
     }
     private val _folderPickerApp = MutableStateFlow<AppInfo?>(null)

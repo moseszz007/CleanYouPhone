@@ -1,6 +1,10 @@
 package com.gathin.phonehome
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,6 +42,14 @@ import com.gathin.phonehome.ui.theme.CleanPhoneTheme
 
 class MainActivity : ComponentActivity() {
     private val launcherViewModel: LauncherViewModel by viewModels()
+    private var firstResume = true
+    private var paused = false
+    private var screenTurnedOff = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) screenTurnedOff = true
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +57,14 @@ class MainActivity : ComponentActivity() {
         applyHighRefreshRate()
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
+        }
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                screenReceiver,
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
         }
         setContent {
             val settings by launcherViewModel.settings.collectAsStateWithLifecycle()
@@ -107,19 +127,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var firstResume = true
+    override fun onPause() {
+        super.onPause()
+        paused = true
+    }
 
     override fun onResume() {
         super.onResume()
         applyHighRefreshRate()
         LauncherNotificationListener.requestRebind(this)
+        // Unlocking the phone (screen was off / keyguard was showing) must NOT play the
+        // return-from-app zoom: it made icons "jump" on every unlock.
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        val unlocking = screenTurnedOff || keyguard?.isKeyguardLocked == true
+        screenTurnedOff = false
         if (firstResume) {
             firstResume = false
+            paused = false
         } else {
-            // Returned from another app (or from our own settings/wallpaper screens): let the
-            // launcher play its smooth zoom/settle animation instead of popping in statically.
-            launcherViewModel.onLauncherResumed()
+            val wasPaused = paused
+            paused = false
+            if (!unlocking && wasPaused) {
+                // Returned from another app (or from our own settings/wallpaper screens): let the
+                // launcher play its smooth zoom/settle animation instead of popping in statically.
+                launcherViewModel.onLauncherResumed()
+            }
         }
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(screenReceiver) }
+        super.onDestroy()
     }
 
     @Suppress("DEPRECATION")
@@ -138,6 +176,13 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             launcherViewModel.goHome()
+            // The HOME intent arrives before onResume during app->home transitions (recent apps,
+            // HOME button): start the settle animation right away so it overlaps the system
+            // transition instead of playing after it. ViewModel debounces the duplicate onResume.
+            val keyguard = getSystemService(KeyguardManager::class.java)
+            if (paused && !screenTurnedOff && keyguard?.isKeyguardLocked != true) {
+                launcherViewModel.onLauncherResumed()
+            }
         }
     }
 }
