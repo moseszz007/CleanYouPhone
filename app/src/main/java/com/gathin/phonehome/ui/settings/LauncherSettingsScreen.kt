@@ -74,6 +74,7 @@ import com.gathin.phonehome.data.model.DrawerBlur
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
+import com.gathin.phonehome.data.model.IconShapeOption
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
@@ -96,6 +97,7 @@ fun LauncherSettingsScreen(
     onEffects: (Boolean) -> Unit,
     onLightMode: (Boolean) -> Unit,
     onIconSize: (Int) -> Unit,
+    onIconShape: (String) -> Unit = {},
     onLabelSize: (Int) -> Unit,
     onNotificationDots: (Boolean) -> Unit,
     onSwipeUp: (String) -> Unit,
@@ -243,6 +245,13 @@ fun LauncherSettingsScreen(
                         ),
                         selected = settings.labelSize == size,
                         onClick = { onLabelSize(size) }
+                    )
+                }
+                items(IconShapeOption.ALL) { option ->
+                    SettingsRow(
+                        title = iconShapeLabel(option),
+                        selected = IconShapeOption.fromKey(settings.iconShape) == option,
+                        onClick = { onIconShape(option.key) }
                     )
                 }
                 item { SectionTitle(stringResource(R.string.settings_section_home)) }
@@ -1203,6 +1212,15 @@ private fun isAccessibilityServiceEnabled(context: Context): Boolean {
         false
     }
 }
+
+@Composable
+private fun iconShapeLabel(option: IconShapeOption): String = stringResource(
+    when (option) {
+        IconShapeOption.ROUNDED -> R.string.settings_icon_shape_rounded
+        IconShapeOption.CIRCLE -> R.string.settings_icon_shape_circle
+        IconShapeOption.SQUARE -> R.string.settings_icon_shape_square
+    }
+)
 
 @Composable
 private fun themeLabel(mode: ThemeMode): String = when (mode) {

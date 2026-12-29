@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gathin.phonehome.data.model.IconShapeOption
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.LauncherRoot
@@ -23,6 +24,7 @@ import com.gathin.phonehome.ui.components.GlassBackdropState
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.LocalIconScale
+import com.gathin.phonehome.ui.components.LocalIconShape
 import com.gathin.phonehome.ui.components.LocalLabelColor
 import com.gathin.phonehome.ui.components.LocalLabelScale
 import com.gathin.phonehome.ui.components.LocalLockedPackages
@@ -92,6 +94,7 @@ class MainActivity : ComponentActivity() {
                     LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode),
                     LocalGlassBackdrop provides backdrop,
                     LocalIconScale provides (settings.iconSize / 100f),
+                    LocalIconShape provides IconShapeOption.fromKey(settings.iconShape),
                     LocalLabelScale provides (settings.labelSize / 100f),
                     LocalTwoLineLabels provides settings.twoLineLabels,
                     LocalLabelColor provides labelOverride,

@@ -1398,7 +1398,7 @@ private fun TileContent(
                 contentDescription = null,
                 modifier = Modifier
                     .size((56 * iconScale).dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(iconShapeFor(LocalIconShape.current, (56 * iconScale).dp))
             )
             if (badgeCount > 0) {
                 NotificationBadge(

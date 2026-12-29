@@ -976,6 +976,7 @@ private fun LauncherSettingsLayer(
         onEffects = viewModel::setEffectsEnabled,
         onLightMode = viewModel::setLightMode,
         onIconSize = viewModel::setIconSize,
+        onIconShape = viewModel::setIconShape,
         onLabelSize = viewModel::setLabelSize,
         onNotificationDots = viewModel::setNotificationDots,
         onSwipeUp = viewModel::setSwipeUpAction,

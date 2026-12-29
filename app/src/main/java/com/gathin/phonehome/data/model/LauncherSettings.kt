@@ -12,6 +12,7 @@ data class LauncherSettings(
     val effectsEnabled: Boolean = true,
     val lightMode: Boolean = false,
     val iconSize: Int = 100,
+    val iconShape: String = IconShapeOption.ROUNDED.key,
     val labelSize: Int = 100,
     val notificationDots: Boolean = true,
     val swipeUpAction: String = GestureActions.DRAWER,

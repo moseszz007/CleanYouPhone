@@ -107,7 +107,8 @@ class LauncherUiTest {
         updateState: UpdateUiState = UpdateUiState.Idle,
         onCheckUpdates: () -> Unit = {},
         onTheme: (ThemeMode) -> Unit = {},
-        onWeatherCities: (String, List<String>) -> Unit = { _, _ -> }
+        onWeatherCities: (String, List<String>) -> Unit = { _, _ -> },
+        onIconShape: (String) -> Unit = {}
     ) {
         LauncherSettingsScreen(
             settings = settings,
@@ -121,6 +122,7 @@ class LauncherUiTest {
             onEffects = {},
             onLightMode = {},
             onIconSize = {},
+            onIconShape = onIconShape,
             onLabelSize = {},
             onNotificationDots = {},
             onSwipeUp = {},
@@ -156,6 +158,18 @@ class LauncherUiTest {
 
     private fun scrollToText(text: String) {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun settingsIconShapeSelectionInvokesCallback() {
+        var chosen: String? = null
+        rule.setContent { SettingsContent(onIconShape = { chosen = it }) }
+        scrollToText("Круглые")
+        rule.onNodeWithText("Круглые").performClick()
+        assertEquals("circle", chosen)
+        scrollToText("Квадратные")
+        rule.onNodeWithText("Квадратные").performClick()
+        assertEquals("square", chosen)
     }
 
     @Test

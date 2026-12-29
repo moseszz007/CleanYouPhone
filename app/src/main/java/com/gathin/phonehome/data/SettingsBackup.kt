@@ -39,6 +39,7 @@ data class BackupPayload(
     val seasonChoice: String? = null,
     val glassEffect: Boolean? = null,
     val drawerBlur: Int? = null,
+    val iconShape: String? = null,
     val weatherEnabled: Boolean? = null,
     val weatherCity: String? = null,
     val weatherCities: List<String>? = null,
@@ -87,6 +88,7 @@ object SettingsBackup {
         root.put("seasonChoice", settings.seasonChoice)
         root.put("glassEffect", settings.glassEffect)
         if (settings.drawerBlur != DrawerBlur.DEFAULT) root.put("drawerBlur", settings.drawerBlur)
+        root.put("iconShape", settings.iconShape)
         root.put("weatherEnabled", settings.weatherEnabled)
         root.put("weatherCity", settings.weatherCity)
         root.put("weatherCities", JSONArray(settings.weatherCities))
@@ -184,6 +186,11 @@ object SettingsBackup {
             drawerBlur = if (root.has("drawerBlur")) {
                 root.optInt("drawerBlur", DrawerBlur.DEFAULT)
                     .takeIf { it in DrawerBlur.MIN..DrawerBlur.MAX }
+            } else null,
+            iconShape = if (root.has("iconShape")) {
+                root.optString("iconShape").takeIf { value ->
+                    com.gathin.phonehome.data.model.IconShapeOption.ALL.any { it.key == value }
+                }
             } else null,
             weatherEnabled = if (root.has("weatherEnabled")) {
                 root.optBoolean("weatherEnabled", true)

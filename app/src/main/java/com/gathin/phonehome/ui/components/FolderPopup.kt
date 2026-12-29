@@ -456,7 +456,7 @@ private fun FolderAppCell(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size((46 * iconScale).dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(iconShapeFor(LocalIconShape.current, (46 * iconScale).dp))
         )
         Text(
             text = app.label,

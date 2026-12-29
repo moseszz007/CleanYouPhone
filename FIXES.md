@@ -644,6 +644,16 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (102 юнит-теста, 0 failures, lint 0 errors / 0 warnings).
 - Версия `1.2.42` (versionCode 98).
 
+## Доработка 68 (29.12.2026) — форма иконок приложений (скруглённые / круглые / квадратные)
+- **`data/model/IconShapeOption.kt`** (+ `IconShapeOptionTest`, 2 теста): `ROUNDED`/`CIRCLE`/`SQUARE`, `fromKey` с фолбэком на `ROUNDED`, `ALL`.
+- **`ui/components/IconShape.kt`**: `LocalIconShape` (CompositionLocal, провайдится в `MainActivity` из настроек) и `iconShapeFor(option, size)` — скруглённые `size·0.32`, круг `CircleShape`, квадратные `size·0.07`.
+- Применено ко всем иконкам приложений: `AppTile` (главный экран и шторка), `HomeGrid.TileContent` (сетка/перетаскивание), `DockBar` (док), `FolderTile` (мини-превью папок, размер `mini`), `FolderPopup` (ячейка приложения), `AppActionsDialog` (заголовок).
+- **Настройки:** в секции сетки после размеров подписей — три строки «Скруглённые / Круглые / Квадратные» (`settings_icon_shape_*` ru/en), выбор сохраняется в DataStore (`icon_shape`), участвует в бэкапе (`SettingsBackup.iconShape`); `LauncherViewModel.setIconShape`.
+- **Тесты:** `IconShapeOptionTest` (2) → всего **104 юнит-теста**; `LauncherUiTest` +1 (`settingsIconShapeSelectionInvokesCallback`: «Круглые» → `circle`, «Квадратные» → `square`) → **10 инструментальных тестов**.
+- Проверено на устройстве (Realme, debug): настройки → «Круглые» → главный экран и док с круглыми иконками (скриншот), без `FATAL`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 10/10.
+- Версия `1.2.43` (versionCode 99).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.

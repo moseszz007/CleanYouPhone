@@ -512,6 +512,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setIconShape(shape: String) {
+        viewModelScope.launch {
+            settingsMutex.withLock {
+                settingsRepository.setIconShape(shape)
+            }
+        }
+    }
+
     fun setLabelSize(size: Int) {
         viewModelScope.launch {
             settingsMutex.withLock {

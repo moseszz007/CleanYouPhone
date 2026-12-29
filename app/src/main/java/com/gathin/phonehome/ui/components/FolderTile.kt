@@ -131,7 +131,7 @@ fun FolderTile(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(mini)
-                                            .clip(RoundedCornerShape(mini / 4))
+                                            .clip(iconShapeFor(LocalIconShape.current, mini))
                                     )
                                 }
                                 repeat(cols - row.size) { Spacer(Modifier.size(mini)) }

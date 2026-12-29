@@ -14,6 +14,7 @@ import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
+import com.gathin.phonehome.data.model.IconShapeOption
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
@@ -42,6 +43,7 @@ class SettingsRepository(context: Context) {
         val effectsEnabled = booleanPreferencesKey("effects_enabled")
         val lightMode = booleanPreferencesKey("light_mode")
         val iconSize = intPreferencesKey("icon_size")
+        val iconShape = stringPreferencesKey("icon_shape")
         val labelSize = intPreferencesKey("label_size")
         val notificationDots = booleanPreferencesKey("notification_dots")
         val swipeUpAction = stringPreferencesKey("swipe_up_action")
@@ -99,6 +101,7 @@ class SettingsRepository(context: Context) {
                 effectsEnabled = prefs[Keys.effectsEnabled] ?: true,
                 lightMode = prefs[Keys.lightMode] ?: false,
                 iconSize = (prefs[Keys.iconSize] ?: 100).coerceIn(80, 120),
+                iconShape = IconShapeOption.fromKey(prefs[Keys.iconShape]).key,
                 labelSize = (prefs[Keys.labelSize] ?: 100).coerceIn(80, 120),
                 notificationDots = prefs[Keys.notificationDots] ?: true,
                 swipeUpAction = GestureActions.normalize(prefs[Keys.swipeUpAction], GestureActions.DRAWER),
@@ -182,6 +185,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setIconSize(size: Int) {
         appContext.launcherDataStore.edit { it[Keys.iconSize] = size.coerceIn(80, 120) }
+    }
+
+    suspend fun setIconShape(value: String) {
+        appContext.launcherDataStore.edit { it[Keys.iconShape] = IconShapeOption.fromKey(value).key }
     }
 
     suspend fun setLabelSize(size: Int) {
@@ -377,6 +384,7 @@ class SettingsRepository(context: Context) {
             payload.seasonChoice?.let { prefs[Keys.season] = it }
             payload.glassEffect?.let { prefs[Keys.glass] = it }
             payload.drawerBlur?.let { prefs[Keys.drawerBlur] = DrawerBlur.normalize(it) }
+            payload.iconShape?.let { prefs[Keys.iconShape] = IconShapeOption.fromKey(it).key }
             payload.weatherEnabled?.let { prefs[Keys.weatherEnabled] = it }
             payload.weatherCity?.let { prefs[Keys.weatherCity] = it }
             payload.weatherCities?.let {

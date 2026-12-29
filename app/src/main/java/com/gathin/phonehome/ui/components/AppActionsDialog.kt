@@ -118,7 +118,7 @@ fun AppActionsDialog(
                         contentDescription = null,
                         modifier = Modifier
                             .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
+                            .clip(iconShapeFor(LocalIconShape.current, 30.dp))
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(

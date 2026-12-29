@@ -79,7 +79,7 @@ fun AppTile(
                 contentDescription = if (showLabel) null else app.label,
                 modifier = Modifier
                     .size((56 * iconScale).dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(iconShapeFor(LocalIconShape.current, (56 * iconScale).dp))
             )
             if (badgeCount > 0) {
                 NotificationBadge(
