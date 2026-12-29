@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -309,10 +312,24 @@ fun HomeScreen(
             }
         }
     }
+    // Stable system-bar insets: while the lock screen is up, OEMs sometimes report 0 insets for
+    // a frame and then the real values on unlock, which shifted the whole home vertically.
+    // Keep the last non-zero values so unlocking never moves icons up/down.
+    val insetDensity = LocalDensity.current
+    val topInsetNow = WindowInsets.systemBars.getTop(insetDensity)
+    val bottomInsetNow = WindowInsets.systemBars.getBottom(insetDensity)
+    val stableTopInset = remember { mutableIntStateOf(topInsetNow) }
+    val stableBottomInset = remember { mutableIntStateOf(bottomInsetNow) }
+    SideEffect {
+        if (topInsetNow > 0 && topInsetNow != stableTopInset.intValue) stableTopInset.intValue = topInsetNow
+        if (bottomInsetNow > 0 && bottomInsetNow != stableBottomInset.intValue) stableBottomInset.intValue = bottomInsetNow
+    }
     val base = Modifier
         .fillMaxSize()
-        .statusBarsPadding()
-        .navigationBarsPadding()
+        .padding(
+            top = with(insetDensity) { stableTopInset.intValue.toDp() },
+            bottom = with(insetDensity) { stableBottomInset.intValue.toDp() }
+        )
         .padding(horizontal = 26.dp)
 
     val wideWindow = rememberWideWindow()

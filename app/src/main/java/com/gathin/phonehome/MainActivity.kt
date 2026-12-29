@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
                     addAction(Intent.ACTION_SCREEN_ON)
                     addAction(Intent.ACTION_USER_PRESENT)
                 },
-                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
             )
         }
         setContent {

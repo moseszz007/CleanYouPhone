@@ -939,20 +939,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     .sortedWith { a, b -> collator.compare(a.name, b.name) }
                     .map { FOLDER_TOKEN_PREFIX + it.id }
                 recordUndo(R.string.dialog_menu_auto_arrange, current)
+                // Folders are sorted together with apps by their visible name, like the stock launcher.
+                fun buildOrdered(loose: List<String>): List<String> {
+                    val entries = ArrayList<Pair<String, String>>(loose.size + current.folders.size)
+                    loose.forEach { entries += labelOf(it) to it }
+                    current.folders.forEach { entries += it.name to (FOLDER_TOKEN_PREFIX + it.id) }
+                    return entries.sortedWith { a, b -> collator.compare(a.first, b.first) }.map { it.second }
+                }
                 if (current.homeMode == HomeMode.ALL_APPS) {
                     val loose = (current.screenOrder + apps.value.map { it.packageName })
                         .filter { it in byPkg && it !in inFolders && it !in dock && it !in hidden }
                         .distinct()
-                        .sortedWith { a, b -> collator.compare(labelOf(a), labelOf(b)) }
-                    settingsRepository.setScreenOrder(loose + folderTokens)
+                    settingsRepository.setScreenOrder(buildOrdered(loose))
                 } else {
                     val source = current.favoritePackages + current.favoriteOrder +
                         apps.value.filter { it.packageName in current.favoritePackages }.map { it.packageName }
                     val loose = source
                         .filter { it in byPkg && it !in inFolders && it !in dock && it !in hidden }
                         .distinct()
-                        .sortedWith { a, b -> collator.compare(labelOf(a), labelOf(b)) }
-                    settingsRepository.setFavoriteOrder(loose + folderTokens)
+                    settingsRepository.setFavoriteOrder(buildOrdered(loose))
                 }
                 if (app.packageName.isEmpty()) return@withLock
             }

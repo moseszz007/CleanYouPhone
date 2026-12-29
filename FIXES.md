@@ -840,6 +840,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**117 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.66` (versionCode 122).
 
+## Доработка 92 (30.12.2026) — причина вертикального прыжка при разблокировке и «Разложить иконки» как в стоке
+- **Причина прыжка найдена (2 фактора):** (1) системные broadcast-приёмники `SCREEN_OFF/SCREEN_ON/USER_PRESENT` были зарегистрированы с `RECEIVER_NOT_EXPORTED` — на ColorOS/TECNO они могли не доставляться, поэтому `suppressNextReturn` не выставлялся и анимация возврата (масштаб 1.07→1 вокруг центра, визуально «прыжок» по вертикали) всё же запускалась при разблокировке. Теперь приёмник зарегистрирован с `RECEIVER_EXPORTED` (системные broadcast'ы доставляются всегда). (2) `HomeScreen` использовал динамические `statusBarsPadding()/navigationBarsPadding()`: при разблокировке OEM на кадр отдаёт нулевые инсеты, и весь экран прыгал вверх/вниз. Теперь верхний/нижний инсет **стабилизирован** (запоминается последнее ненулевое значение через `WindowInsets.systemBars.getTop/getBottom` + `SideEffect`) — при разблокировке позиции иконок не меняются.
+- **«Разложить иконки»:** теперь сортирует **папки вместе с приложениями по алфавиту** (по видимым названиям, с учётом переименований), а не выносит папки в конец — как в стоковом лаунчере; пустые ячейки убираются. Проверено на Realme (классический режим): порядок стал алфавитным, папка встала в алфавитную позицию.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**117 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.67` (versionCode 123).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
