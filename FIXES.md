@@ -663,6 +663,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **13/13**.
 - Версия `1.2.44` (versionCode 100).
 
+## Доработка 70 (29.12.2026) — baseline profile: переключение формы иконок
+- **`BaselineProfileGenerator`:** сразу после открытия экрана настроек добавлены клики «Круглые» → «Скруглённые» (en: Circle → Rounded) — профиль покрывает `iconShapeFor`, переключение `LocalIconShape` и перерисовку иконок главного экрана/дока/шторки; затем сценарий продолжается как раньше (города погоды, тапы по виджету, прокрутка и т.д.).
+- **Профиль перегенерирован** (`:app:generateReleaseBaselineProfile`, Realme RMX3474, анимации 0→1): **22 654 правила** (+486 / −470 к 22 638, 95,87% без изменений); `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` обновлены, release APK содержит `assets/dexopt/baseline.prof` + `.profm`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (104 юнит-теста, 0 failures, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 13/13.
+- Версия `1.2.45` (versionCode 101).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве (правила покрыты JVM-тестами, на Android 14 проверено вживую).
 - Опционально: предкомпоновочный подход для тяжёлых диалогов/поповеров; обновление AGP/Kotlin по мере выхода новых версий; «Профили» — исключены пользователем. Предкомпоновка шторки, дашборда и экрана настроек сделана (доработки 53, 58–59). Авто-тема по времени — пропущена пользователем.

@@ -67,6 +67,13 @@ class BaselineProfileGenerator {
                 ?: device.findObject(By.text("Launcher settings"))
             settingsRow?.click()
             Thread.sleep(900)
+            // Switch the app icon shape to circles and back (grid section near the top).
+            val circleShape = device.findObject(By.text("Круглые")) ?: device.findObject(By.text("Circle"))
+            runCatching { circleShape?.click() }
+            Thread.sleep(400)
+            val roundedShape = device.findObject(By.text("Скруглённые")) ?: device.findObject(By.text("Rounded"))
+            runCatching { roundedShape?.click() }
+            Thread.sleep(400)
             repeat(2) {
                 device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 15)
                 Thread.sleep(300)
