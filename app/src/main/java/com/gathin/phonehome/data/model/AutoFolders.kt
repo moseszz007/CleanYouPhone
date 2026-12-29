@@ -96,7 +96,8 @@ object AutoFolders {
             "пятёроч", "перекрест", "перекрёст", "dns", "mvideo", "мвидео", "detmir",
             "детмир", "magnit", "магнит", "ашан", "auchan", "sbermarket", "сбермаркет",
             "купер", "lavka", "лавка", "заказ", "dostavka", "доставка", "сдэк", "cdek",
-            "boxberry", "почта", "fixprice", "fix price", "ozon", "перекрёсток", "верный"
+            "boxberry", "почта", "fixprice", "fix price", "ozon", "перекрёсток", "верный",
+            "google play", "play store"
         ),
         AutoFolderKind.MAPS to listOf(
             "карт", "maps", "навигатор", "нави", "navi", "2гис", "2gis", "gps", "такси",
@@ -114,7 +115,7 @@ object AutoFolders {
         AutoFolderKind.MUSIC to listOf(
             "music", "музык", "spotify", "soundcloud", "плеер", "player", "podcast",
             "подкаст", "радио", "radio", "аудио", "audio", "boom", "бум",
-            "shazam", "song", "песн"
+            "shazam", "song", "песн", "fmplay", "aimp"
         ),
         AutoFolderKind.PHOTO to listOf(
             "gallery", "галерея", "photo", "фото", "video", "видео", "камера", "camera",
@@ -127,16 +128,16 @@ object AutoFolders {
             "вконтакте", "vkontakte", "instagram", "инстаграм", "tiktok", "тикток",
             "одноклассник", "threads", "discord", "facebook", "messenger", "мессенджер",
             "соцсет", "знакомств", "tinder", "badoo", "pikabu", "пикабу", "reddit",
-            "likee", "snapchat", "wechat", "imo", "sms", "смс", "сообщен", "чат"
+            "likee", "snapchat", "wechat", "imo", "sms", "смс", "сообщен", "чат", "max"
         ),
         AutoFolderKind.AI to listOf(
             "chatgpt", "openai", "anthropic", "claude", "deepseek", "grok", "perplexity",
             "copilot", "gemini", "нейросет", "ии-ассистент", "ai assistant", "qwen", "mistral",
-            "character.ai", "character ai", "midjourney", "stable diffusion"
+            "character.ai", "character ai", "midjourney", "stable diffusion", "suno", "udio"
         ),
         AutoFolderKind.WORK to listOf(
             "docs", "документ", "word", "excel", "powerpoint", "office", "pdf", "заметк",
-            "notes", "календар", "calendar", "translate", "переводчик", "почта", "mail",
+            "notes", "to do", "todo", "календар", "calendar", "translate", "переводчик", "почта", "mail",
             "gmail", "cloud", "облако", "диск", "drive", "dropbox", "360", "zoom", "teams",
             "slack", "skype", "meet", "сканер"
         ),
@@ -144,7 +145,7 @@ object AutoFolders {
             "browser", "браузер", "chrome", "firefox", "opera", "edge", "яндекс", "yandex",
             "duckduckgo", "safari", "tor", "vpn", "proxy", "wireguard", "openvpn", "internet",
             "интернет", "http", "dns", "hiddify", "nekobox", "byebyedpi", "warp", "xray",
-            "v2ray", "shadowsocks", "clash"
+            "v2ray", "shadowsocks", "clash", "zerotier", "tailscale", "cloudflare"
         ),
         AutoFolderKind.UTILITIES to listOf(
             "файл", "file", "проводник", "калькулятор", "calculator", "часы", "clock",
@@ -158,7 +159,8 @@ object AutoFolders {
             "adguard", "torrent", "localsend", "send files", "kde connect", "apk", "installer",
             "appcontrol", "adb", "reappzuku", "obtainx", "catima", "keepass", "aladdin",
             "2fa", "droidocr", "ocr", "system panel", "devcheck", "device info",
-            "сведения об устройстве", "cpu-z", "aida64"
+            "сведения об устройстве", "cpu-z", "aida64", "wifi", "wi-fi", "анализатор",
+            "fdm", "download manager", "smart home", "smarthome", "tracemeister", "умный дом"
         )
     )
 

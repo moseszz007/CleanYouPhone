@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -79,10 +80,13 @@ fun FolderTile(
         folder.packages.size
     )
     if (wide) {
+        // Large folders fill the whole 2x2 grid zone (166x204dp on phones, not a square), so the
+        // preview gets the full height: 2-column icons can grow to the column width and the gap
+        // between them stays small instead of a large hole.
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
+                .fillMaxHeight()
                 .clip(RoundedCornerShape(26.dp))
                 .iosGlassSurface(cornerRadius = 26.dp)
                 .then(clickModifier)
@@ -118,13 +122,16 @@ fun FolderTile(
                     // icons grow up to the column width so two icons never leave a huge hole in
                     // the middle, and rows keep the same small gap as the columns.
                     val mini = minOf(cellW, cellH, 72.dp).coerceAtLeast(14.dp)
+                    // 3-column folders with two rows spread the rows evenly over the taller tile;
+                    // 2-column folders keep the normal small row gap (icons already fill the width).
+                    val spacedEvenly = cols == 3 && rows == 2
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = if (spacedEvenly) Arrangement.SpaceEvenly else Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         preview.chunked(cols).forEachIndexed { index, row ->
-                            if (index > 0) Spacer(Modifier.height(gap))
+                            if (index > 0 && !spacedEvenly) Spacer(Modifier.height(gap))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,

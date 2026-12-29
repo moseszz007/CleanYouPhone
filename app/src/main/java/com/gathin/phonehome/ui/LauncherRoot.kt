@@ -56,9 +56,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
@@ -299,33 +296,21 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerPrepared by remember { mutableStateOf(false) }
     val drawerAnim = remember { Animatable(0f) }
     val ready by viewModel.ready.collectAsStateWithLifecycle()
-    // Returning from another app (ON_START after the launcher was stopped): play a short
-    // zoom-out settle so the home screen appears smoothly instead of popping in.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val returnScope = rememberCoroutineScope()
+    // Returning from another app (MainActivity.onResume after the first launch): play a
+    // noticeable zoom/fade settle so the home screen appears smoothly instead of popping in.
+    val resumeTick by viewModel.launcherResumeTick.collectAsStateWithLifecycle()
     val returnAnim = remember { Animatable(1f) }
     var returning by remember { mutableStateOf(false) }
-    var firstStart by remember { mutableStateOf(true) }
-    DisposableEffect(lifecycleOwner, effectsOn) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) {
-                if (firstStart) {
-                    firstStart = false
-                } else if (effectsOn) {
-                    returnScope.launch {
-                        returning = true
-                        returnAnim.snapTo(0f)
-                        returnAnim.animateTo(
-                            targetValue = 1f,
-                            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
-                        )
-                        returning = false
-                    }
-                }
-            }
+    LaunchedEffect(resumeTick) {
+        if (resumeTick > 0 && ready && effectsOn) {
+            returning = true
+            returnAnim.snapTo(0f)
+            returnAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+            )
+            returning = false
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(ready) {
         // Compose the app drawer offscreen once home has settled (after the entrance
@@ -577,8 +562,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     .fillMaxSize()
                     .graphicsLayer {
                         val r = returnAnim.value
-                        alpha = 0.86f + 0.14f * r
-                        val s = 1.045f - 0.045f * r
+                        alpha = 0.55f + 0.45f * r
+                        val s = 1.09f - 0.09f * r
                         scaleX = s
                         scaleY = s
                     }

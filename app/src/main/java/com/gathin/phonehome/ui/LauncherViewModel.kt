@@ -179,6 +179,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var defaultDockCache: List<String>? = null
     private val _homeEpoch = MutableStateFlow(0)
     val homeEpoch: StateFlow<Int> = _homeEpoch.asStateFlow()
+    private val _launcherResumeTick = MutableStateFlow(0)
+    val launcherResumeTick: StateFlow<Int> = _launcherResumeTick.asStateFlow()
+
+    /** Called from MainActivity.onResume (except the very first launch). */
+    fun onLauncherResumed() {
+        _launcherResumeTick.value += 1
+    }
     private val _folderPickerApp = MutableStateFlow<AppInfo?>(null)
     val folderPickerApp: StateFlow<AppInfo?> = _folderPickerApp.asStateFlow()
     private val _launchError = MutableStateFlow<String?>(null)

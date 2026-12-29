@@ -107,10 +107,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var firstResume = true
+
     override fun onResume() {
         super.onResume()
         applyHighRefreshRate()
         LauncherNotificationListener.requestRebind(this)
+        if (firstResume) {
+            firstResume = false
+        } else {
+            // Returned from another app (or from our own settings/wallpaper screens): let the
+            // launcher play its smooth zoom/settle animation instead of popping in statically.
+            launcherViewModel.onLauncherResumed()
+        }
     }
 
     @Suppress("DEPRECATION")
