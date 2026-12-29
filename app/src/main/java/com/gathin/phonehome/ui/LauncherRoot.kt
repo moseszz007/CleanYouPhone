@@ -326,7 +326,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         drawerPrepared = true
     }
     LaunchedEffect(drawerOpen, allAppsMode, drawerPrepared, effectsOn) {
-        val open = drawerOpen
+        val open = drawerOpen && !allAppsMode
         if (open) {
             drawerMounted = true
             drawerAnim.animateTo(1f, tween(durationMillis = if (effectsOn) 200 else 0))
@@ -423,11 +423,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
     fun performGesture(action: String) {
-        if (allAppsMode && (action == GestureActions.DRAWER || action == GestureActions.SEARCH)) {
-            // In "all apps on screens" mode there is no drawer, so swipe-up opens app search.
-            viewModel.openSearch()
-            return
-        }
+        if (allAppsMode && (action == GestureActions.DRAWER || action == GestureActions.SEARCH)) return
         when (action) {
             GestureActions.DRAWER -> viewModel.openDrawer()
             GestureActions.SEARCH -> viewModel.openSearch()
@@ -697,7 +693,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .graphicsLayer { alpha = if (drawerOpen) 0f else 1f }
+                                .graphicsLayer { alpha = if (drawerOpen && !allAppsMode) 0f else 1f }
                         ) {
                         HomeScreen(
                     homeItems = homeItems,
@@ -761,7 +757,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     showPageIndicator = settings.showPageIndicator
                 )
                         }
-                if (drawerPrepared || drawerMounted) {
+                if ((drawerPrepared || drawerMounted) && !allAppsMode) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1104,6 +1100,7 @@ private fun LauncherSettingsLayer(
         onSeasonal = viewModel::setSeasonalBackdrop,
         onSeason = viewModel::setSeasonChoice,
         onGlass = viewModel::setGlassEffect,
+        onShadeGlass = viewModel::setShadeGlass,
         onDrawerBlur = viewModel::setDrawerBlur,
         onWeather = viewModel::setWeatherEnabled,
         onWeatherCity = viewModel::setWeatherCity,

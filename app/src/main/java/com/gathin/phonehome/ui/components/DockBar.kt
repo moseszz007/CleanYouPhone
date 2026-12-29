@@ -88,7 +88,10 @@ fun DockBar(
     val slotsSink = rememberUpdatedState(onSlotsChanged)
     val haptic = LocalHapticFeedback.current
 
-    val base = if (glass) {
+    val shadeGlass = LocalShadeGlass.current
+    val base = if (shadeGlass) {
+        modifier.shadeGlassSurface(cornerRadius = 30.dp, accent = accent)
+    } else if (glass) {
         modifier.iosGlassSurface(cornerRadius = 30.dp, accent = accent)
     } else {
         modifier

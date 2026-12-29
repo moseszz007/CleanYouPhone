@@ -3,6 +3,7 @@ package com.gathin.phonehome.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -142,6 +147,31 @@ fun AppActionsDialog(
                         }
                     }
                 }
+                // Quick action buttons right under the app title, so "About" and "Uninstall"
+                // are reachable with one tap after a long press (like stock launchers).
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    QuickActionButton(
+                        icon = Icons.Outlined.Info,
+                        label = stringResource(R.string.dialog_about_app),
+                        onClick = onInfo,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (canUninstall) {
+                        QuickActionButton(
+                            icon = Icons.Outlined.Delete,
+                            label = stringResource(R.string.dialog_uninstall),
+                            onClick = onUninstall,
+                            danger = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
                 if (shortcuts.isNotEmpty()) {
                     Spacer(Modifier.height(2.dp))
                     shortcuts.forEach { shortcut ->
@@ -209,14 +239,40 @@ fun AppActionsDialog(
                 if (onHide != null) {
                     DialogAction(stringResource(R.string.dialog_hide_app), onHide)
                 }
-                DialogAction(stringResource(R.string.dialog_about_app), onInfo)
-                if (canUninstall) {
-                    DialogAction(stringResource(R.string.dialog_uninstall), onUninstall, color = Color(0xFFFF8A80))
-                }
                 Spacer(Modifier.height(2.dp))
                 DialogAction(stringResource(R.string.dialog_close), onDismiss, color = Color(0xFFB0B7C0))
             }
         }
+    }
+}
+
+@Composable
+private fun QuickActionButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    danger: Boolean = false
+) {
+    val tint = if (danger) Color(0xFFFF8A80) else Color.White
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.12f))
+            .clickable(role = Role.Button, onClickLabel = label) { onClick() }
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            color = tint,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

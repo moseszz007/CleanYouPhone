@@ -110,6 +110,7 @@
     <string name="settings_section_appearance">ОФОРМЛЕНИЕ</string>
     <string name="settings_seasonal_backdrop">Сезонный фон</string>
     <string name="settings_glass_effect">Эффект стекла</string>
+    <string name="settings_shade_glass">Стекло папок и дока</string>
     <string name="settings_drawer_blur">Сила размытия шторки</string>
     <string name="settings_drawer_blur_weak">Слабое</string>
     <string name="settings_drawer_blur_medium">Среднее</string>

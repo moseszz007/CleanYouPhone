@@ -162,6 +162,7 @@ fun HomeScreen(
     var page by remember { mutableIntStateOf(0) }
     val pageParallax = LocalHomePageParallax.current
     val launchReveal = LocalLaunchReveal.current
+    val allAppsModeNow by rememberUpdatedState(allAppsMode)
     var gridPageCount by remember { mutableIntStateOf(1) }
     var neededPagesCount by remember { mutableIntStateOf(1) }
     var widgetWidthPx by remember { mutableFloatStateOf(0f) }
@@ -209,7 +210,7 @@ fun HomeScreen(
                 drag += delta
                 if (!fired && drag < -swipeThresholdPx) {
                     fired = true
-                    openDrawerNow()
+                    if (!allAppsModeNow) openDrawerNow()
                 } else if (!fired && drag > swipeThresholdPx) {
                     fired = true
                     expandNotificationsNow()
@@ -259,7 +260,7 @@ fun HomeScreen(
                     change.consume()
                     if (!firedVertical && verticalDrag < -swipeThresholdPx) {
                         firedVertical = true
-                        openDrawerNow()
+                        if (!allAppsModeNow) openDrawerNow()
                     } else if (!firedVertical && verticalDrag > swipeThresholdPx) {
                         firedVertical = true
                         expandNotificationsNow()
@@ -449,7 +450,7 @@ fun HomeScreen(
                                 onDeleteFolder = onDeleteFolder,
                                 onReorder = onReorder,
                                 onDoneReorder = onDoneReorder,
-                                onSwipeUp = onOpenDrawer,
+                                onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
                                 onSwipeDown = onExpandNotifications,
                                 onOpenLeftPage = onOpenDashboard,
                                 onLeftDragProgress = onOpenLeftDragProgress,
@@ -600,7 +601,7 @@ fun HomeScreen(
                             onDeleteFolder = onDeleteFolder,
                             onReorder = onReorder,
                             onDoneReorder = onDoneReorder,
-                            onSwipeUp = onOpenDrawer,
+                            onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
                             onSwipeDown = onExpandNotifications,
                             onOpenLeftPage = onOpenDashboard,
                             onLeftDragProgress = onOpenLeftDragProgress,

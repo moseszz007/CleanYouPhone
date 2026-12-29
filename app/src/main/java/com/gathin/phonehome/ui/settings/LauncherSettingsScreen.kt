@@ -112,6 +112,7 @@ fun LauncherSettingsScreen(
     onSeasonal: (Boolean) -> Unit,
     onSeason: (String) -> Unit,
     onGlass: (Boolean) -> Unit,
+    onShadeGlass: (Boolean) -> Unit = {},
     onDrawerBlur: (Int) -> Unit,
     onWeather: (Boolean) -> Unit,
     onWeatherCity: (String) -> Unit,
@@ -503,6 +504,13 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_glass_effect),
                         checked = settings.glassEffect,
                         onCheckedChange = onGlass
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_shade_glass),
+                        checked = settings.shadeGlass,
+                        onCheckedChange = onShadeGlass
                     )
                 }
                 item {

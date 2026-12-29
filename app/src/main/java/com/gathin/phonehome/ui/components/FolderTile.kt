@@ -67,6 +67,7 @@ fun FolderTile(
     val large = previewSpec.columns > 2
     val iconScale = LocalIconScale.current
     val labelScale = LocalLabelScale.current
+    val shadeGlass = LocalShadeGlass.current
     val badges = LocalNotificationBadges.current
     val badgeCount = remember(folder.packages, badges) { folder.packages.sumOf { badges[it] ?: 0 } }
     val clickModifier = if (interactive) {
@@ -88,7 +89,10 @@ fun FolderTile(
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(26.dp))
-                .iosGlassSurface(cornerRadius = 26.dp)
+                .then(
+                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = 26.dp)
+                    else Modifier.iosGlassSurface(cornerRadius = 26.dp)
+                )
                 .then(clickModifier)
                 .padding(10.dp)
                 .semantics(mergeDescendants = true) {
@@ -191,7 +195,10 @@ fun FolderTile(
         Box(
             modifier = Modifier
                 .size((56 * iconScale).dp)
-                .iosGlassSurface(cornerRadius = 18.dp)
+                .then(
+                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = 18.dp)
+                    else Modifier.iosGlassSurface(cornerRadius = 18.dp)
+                )
                 .padding(6.dp),
             contentAlignment = Alignment.Center
         ) {

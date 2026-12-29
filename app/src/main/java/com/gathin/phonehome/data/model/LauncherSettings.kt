@@ -31,6 +31,7 @@ data class LauncherSettings(
     val seasonalBackdrop: Boolean = false,
     val seasonChoice: String = "auto",
     val glassEffect: Boolean = true,
+    val shadeGlass: Boolean = false,
     val drawerBlur: Int = DrawerBlur.DEFAULT,
     val weatherEnabled: Boolean = true,
     val weatherCity: String = "Пенза",

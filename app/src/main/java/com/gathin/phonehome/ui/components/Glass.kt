@@ -272,6 +272,58 @@ fun Modifier.iosGlassSurface(
         }
 }
 
+@Composable
+fun Modifier.shadeGlassSurface(
+    cornerRadius: Dp = 24.dp,
+    accent: Color? = null
+): Modifier {
+    val backdrop = LocalGlassBackdrop.current
+    val shape = RoundedCornerShape(cornerRadius)
+    val bounds = remember { mutableStateOf(Rect.Zero) }
+    return this
+        .onGloballyPositioned { bounds.value = it.boundsInRoot() }
+        .clip(shape)
+        .drawWithCache {
+            val radius = cornerRadius.toPx()
+            val image = backdrop.image
+            val rootSize = backdrop.rootSize
+            val crop = if (backdrop.enabled && image != null && rootSize.width > 0 && rootSize.height > 0) {
+                computeBackdropCrop(image, rootSize, bounds.value)
+            } else {
+                null
+            }
+            val fill = Brush.verticalGradient(
+                colors = listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.10f)),
+                startY = 0f,
+                endY = size.height
+            )
+            onDrawBehind {
+                if (crop != null && image != null) {
+                    drawImage(
+                        image = image,
+                        srcOffset = IntOffset(crop.left, crop.top),
+                        srcSize = IntSize(crop.width, crop.height),
+                        dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                        filterQuality = FilterQuality.Low
+                    )
+                }
+                drawRoundRect(brush = fill, cornerRadius = CornerRadius(radius))
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.42f),
+                    cornerRadius = CornerRadius(radius),
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+                if (accent != null) {
+                    drawRoundRect(
+                        color = accent.copy(alpha = 0.35f),
+                        cornerRadius = CornerRadius(radius),
+                        style = Stroke(width = 1.2.dp.toPx())
+                    )
+                }
+            }
+        }
+}
+
 internal fun computeBackdropCrop(
     image: ImageBitmap,
     rootSize: IntSize,

@@ -166,7 +166,8 @@ class MainActivity : ComponentActivity() {
                     LocalTwoLineLabels provides settings.twoLineLabels,
                     LocalLabelColor provides labelOverride,
                     LocalNotificationBadges provides (if (settings.notificationDots) badges else emptyMap()),
-                    LocalLockedPackages provides settings.lockedPackages
+                    LocalLockedPackages provides settings.lockedPackages,
+                    com.gathin.phonehome.ui.components.LocalShadeGlass provides (settings.shadeGlass && effectsOn)
                 ) {
                     LauncherRoot(launcherViewModel)
                 }

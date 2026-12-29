@@ -70,3 +70,6 @@ class LaunchRevealState {
 }
 
 val LocalLaunchReveal = compositionLocalOf<LaunchRevealState?> { null }
+
+/** Optional brighter "frosted shade" glass for folders and the dock (like TECNO notification shade). */
+val LocalShadeGlass = compositionLocalOf { false }
