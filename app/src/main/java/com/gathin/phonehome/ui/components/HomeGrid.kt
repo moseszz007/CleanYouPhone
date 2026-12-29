@@ -428,7 +428,9 @@ fun HomeGrid(
         var movedDistance = if (startActive) Float.MAX_VALUE else 0f
         val slop = viewConfiguration.touchSlop
         itemGestureActive = true
-        dragActive = startActive
+        // The picked-up icon is lifted right away (haptic + overlay) so the gesture feels grabbed;
+        // `moved` still tells the release handler whether this was a drag or just a long press.
+        dragActive = true
         reorderDirty = false
         pressedKey = null
         draggingKey = item.key
@@ -454,10 +456,7 @@ fun HomeGrid(
                 change.consume()
                 if (delta != Offset.Zero) {
                     movedDistance += delta.getDistance()
-                    if (movedDistance > slop) {
-                        moved = true
-                        if (!dragActive) dragActive = true
-                    }
+                    if (movedDistance > slop) moved = true
                     pointerRoot += delta
                     dragLocal = dragBase + (pointerRoot - startPointerRoot)
                     val myGlobal = order.indexOfFirst { it.key == item.key }
@@ -465,21 +464,16 @@ fun HomeGrid(
                     val entry = slot?.let { g -> order.getOrNull(g) }
                     val folderKey = if (item is HomeItem.App && entry is HomeItem.Folder) entry.key else null
                     if (folderKey != hoverFolderKey) hoverFolderKey = folderKey
-                    val appKey = if (item is HomeItem.App && entry is HomeItem.App && entry.key != item.key) {
-                        entry.key
-                    } else {
-                        null
-                    }
-                    if (appKey != combineKey) {
-                        combineKey = appKey
-                        combineArmed = false
-                    }
-                    if (dragActive && slot != null && slot != myGlobal && myGlobal >= 0) {
+                    // Live reorder: as soon as the finger touches another icon the two swap
+                    // places (folders stay drop targets for adding an app). No dwell waiting.
+                    if (moved && slot != null && slot != myGlobal && myGlobal >= 0) {
                         val target = order.getOrNull(slot)
                         if (target != null && target !is HomeItem.Gap) {
                             val overFolder = item is HomeItem.App && target is HomeItem.Folder
-                            val waitingForCombine = item is HomeItem.App && target is HomeItem.App
-                            if (!overFolder && !waitingForCombine) swapSlots(myGlobal, slot)
+                            if (!overFolder) {
+                                swapSlots(myGlobal, slot)
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
                         }
                     }
                     val overDock = item is HomeItem.App && dockRect?.invoke()?.contains(pointerRoot) == true
@@ -682,7 +676,10 @@ fun HomeGrid(
                             }
                         }
                     }
-                    val longPressTimeout = viewConfiguration.longPressTimeoutMillis
+                    // A real finger jitters while holding: keep a forgiving movement tolerance
+                    // before the hold turns into a page swipe, and pick the icon up sooner.
+                    val longPressTimeout = minOf(viewConfiguration.longPressTimeoutMillis, 320L)
+                    val holdSlop = max(slop, 18.dp.toPx())
                     var totalX = 0f
                     var totalY = 0f
                     val early = withTimeoutOrNull(longPressTimeout) {
@@ -693,7 +690,7 @@ fun HomeGrid(
                             if (change.isConsumed) return@withTimeoutOrNull "consumed"
                             totalX += change.position.x - change.previousPosition.x
                             totalY += change.position.y - change.previousPosition.y
-                            if (abs(totalX) > slop || abs(totalY) > slop) {
+                            if (abs(totalX) > holdSlop || abs(totalY) > holdSlop) {
                                 return@withTimeoutOrNull if (abs(totalX) > abs(totalY)) "swipe" else "vertical"
                             }
                         }

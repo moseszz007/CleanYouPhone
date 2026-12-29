@@ -105,7 +105,10 @@ fun DockBar(
             .pointerInput(reorderable) {
                 if (!reorderable) return@pointerInput
                 val slop = viewConfiguration.touchSlop
-                val longPressMs = viewConfiguration.longPressTimeoutMillis
+                // Same finger-friendly pickup as the home grid: shorter hold and a forgiving
+                // movement tolerance so holding a dock icon does not abort on tiny jitter.
+                val longPressMs = minOf(viewConfiguration.longPressTimeoutMillis, 320L)
+                val holdSlop = maxOf(slop, 18.dp.toPx())
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val pointerId = down.id
@@ -127,7 +130,7 @@ fun DockBar(
                                 change.position.x - change.previousPosition.x,
                                 change.position.y - change.previousPosition.y
                             )
-                            if (total.getDistance() > slop) return@withTimeoutOrNull "move"
+                            if (total.getDistance() > holdSlop) return@withTimeoutOrNull "move"
                         }
                         @Suppress("UNREACHABLE_CODE") "timeout"
                     }
