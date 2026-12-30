@@ -1038,6 +1038,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 20/20.
 - Версия `1.2.94` (versionCode 150).
 
+## Доработка 120 (30.12.2026) — «Что нового», диагностика, облегчённый resume (P2-часть)
+- **«Что нового»:** новый диалог `WhatsNewDialog` (RU/EN) со списком ключевых изменений; показывается **один раз после обновления** (сравнение `versionName` с `ui_hints/whats_new_seen` в `LauncherRoot` после онбординга) и доступен вручную в Настройках → раздел «О программе» → «Что нового».
+- **Диагностика:** в разделе «О программе» строка «Отправить диагностику» — формирует текст (версия, устройство/Android/SDK, локаль, режим дома, число приложений/папок/избранного, включены ли спец. возможности и watchdog) и открывает системный chooser `ACTION_SEND` (без файлов/разрешений).
+- **P1-5 доработка:** `applyImportedLayoutIfAny()` перенесён на `Dispatchers.IO` (проверка/чтение файла импорта не на главном потоке); `MainActivity.onResume` больше не создаёт поток для чтения `ANIMATOR_DURATION_SCALE` (значение читается в `onCreate`). Контрольный `Macrobenchmark returnHomeFrames` после P1-5 до этой правки: 1 кадр, CPU P50 31 мс / P99 35,2 мс (единичный кадр; финальный перезамер после этой правки не выполнялся).
+- **P1-проверки:** добавлен инструментальный тест `FolderPopupUiTest.folderControlsSurviveLargeFontScaleAndSwipeDownOnBackgroundCloses` — папка из 8 приложений при `fontScale = 1.5` сохраняет на экране название, карандаш и нижние кнопки, а свайп вниз по пустому фону (между сеткой и нижней панелью) закрывает папку. Тест закрывает и P1-3 (свайп-закрытие), и P1-4 (крупный шрифт) на устройстве.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **21/21**.
+- Версия `1.2.95` (versionCode 151).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

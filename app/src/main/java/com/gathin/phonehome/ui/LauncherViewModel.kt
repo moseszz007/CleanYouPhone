@@ -681,13 +681,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var layoutImportInProgress = false
 
     fun applyImportedLayoutIfAny() {
-        val ctx = getApplication<Application>()
         if (layoutImportInProgress) return
-        if (!com.gathin.phonehome.access.LayoutImport.hasResult(ctx)) return
-        val result = com.gathin.phonehome.access.LayoutImport.peekResult(ctx) ?: return
         layoutImportInProgress = true
+        val ctx = getApplication<Application>()
         viewModelScope.launch {
             try {
+                // Filesystem check/read off the main thread: this runs on every resume right
+                // before the frame shown when returning home.
+                val result = withContext(Dispatchers.IO) {
+                    if (!com.gathin.phonehome.access.LayoutImport.hasResult(ctx)) null
+                    else com.gathin.phonehome.access.LayoutImport.peekResult(ctx)
+                } ?: return@launch
                 // The app list may still be loading (e.g. the accessibility service started the
                 // activity in a fresh process after copying the stock layout). Wait for it instead
                 // of consuming and silently dropping the captured layout.

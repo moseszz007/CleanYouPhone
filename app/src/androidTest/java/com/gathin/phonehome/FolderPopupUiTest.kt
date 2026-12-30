@@ -1,6 +1,9 @@
 package com.gathin.phonehome
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
@@ -11,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.Density
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -110,5 +115,43 @@ class FolderPopupUiTest {
         rule.onNodeWithContentDescription("App C").performClick()
         rule.waitForIdle()
         assertEquals("App C", added)
+    }
+
+    @Test
+    fun folderControlsSurviveLargeFontScaleAndSwipeDownOnBackgroundCloses() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        var dismissed = false
+        val apps = (1..8).map { AppInfo("pkg.$it", ".A$it", "App $it", false) }
+        val folder = FolderData("f1", "Folder", apps.map { it.packageName })
+        rule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(base.density, fontScale = 1.5f)
+            ) {
+                FolderPopup(
+                    folder = folder,
+                    apps = apps,
+                    availableApps = apps,
+                    onLaunch = {},
+                    onRemove = {},
+                    onDelete = {},
+                    onRename = {},
+                    onDismiss = { dismissed = true }
+                )
+            }
+        }
+        rule.waitForIdle()
+        // At fontScale 1.5 the header, rename pencil and bottom bar stay on screen.
+        rule.onNodeWithText("Folder").assertIsDisplayed()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.folder_rename)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.folder_add_app)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.folder_delete)).assertIsDisplayed()
+
+        // Swipe down on the empty background (between grid and bottom bar) closes the folder.
+        rule.onNode(isDialog()).performTouchInput {
+            swipeDown(startY = height * 0.66f, endY = height * 0.80f)
+        }
+        rule.waitForIdle()
+        assertTrue(dismissed)
     }
 }

@@ -104,6 +104,7 @@ import com.gathin.phonehome.ui.senior.SeniorSettingsScreen
 import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
 import com.gathin.phonehome.ui.wallpapers.WallpaperScreen
 import com.gathin.phonehome.util.StatusBarUtils
+import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -617,6 +618,21 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         // allocated is released instead of staying alive for the whole session.
         enterDone = true
     }
+    var showWhatsNewAuto by remember { mutableStateOf(false) }
+    val appVersionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull().orEmpty()
+    }
+    LaunchedEffect(ready, settings.onboardingDone) {
+        if (!ready || !settings.onboardingDone || appVersionName.isEmpty()) return@LaunchedEffect
+        val prefs = context.getSharedPreferences("ui_hints", android.content.Context.MODE_PRIVATE)
+        val seen = prefs.getString("whats_new_seen", null)
+        if (seen != appVersionName) {
+            prefs.edit { putString("whats_new_seen", appVersionName) }
+            showWhatsNewAuto = true
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -627,6 +643,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 if (rootWidthPx != size.width.toFloat()) rootWidthPx = size.width.toFloat()
             }
     ) {
+        if (showWhatsNewAuto) {
+            com.gathin.phonehome.ui.components.WhatsNewDialog(onDismiss = { showWhatsNewAuto = false })
+        }
         if (ready) {
         Box(
             modifier = if (!enterDone) {

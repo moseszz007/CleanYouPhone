@@ -294,6 +294,18 @@
     <string name="layout_import_report_base">Скопировано: страниц %1$d, папок %2$d, приложений %3$d</string>
     <string name="layout_import_report_skipped">Не перенесено: %1$s</string>
     <string name="layout_import_no_widgets">Виджеты из стока не переносятся.</string>
+    <string name="settings_section_about">О программе</string>
+    <string name="settings_whats_new">Что нового</string>
+    <string name="settings_whats_new_title">Что нового</string>
+    <string name="settings_export_diagnostics">Отправить диагностику</string>
+    <string name="diagnostics_share_title">Диагностика CleanYouPhone</string>
+    <string name="whats_new_body">• Полноэкранные папки: название над иконками, поиск приложений, Undo
+• Поиск приложений в режиме «Все приложения на экранах»
+• Плавное перелистывание страниц без фриза
+• Индикатор и подсказка «Защиты рабочего стола»
+• Импорт раскладки: прогресс и отчёт (что перенесено, что нет)
+• Свайп вниз закрывает папку
+• Улучшены стабильность, стекло и бейджи уведомлений</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_view_tile">Плитка</string>
     <string name="folder_view_icon">Иконка</string>

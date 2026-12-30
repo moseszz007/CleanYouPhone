@@ -149,6 +149,7 @@ fun LauncherSettingsScreen(
         }
     }
     var showCityDialog by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
     var showCitiesDialog by remember { mutableStateOf(false) }
     var showHiddenDialog by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -156,6 +157,7 @@ fun LauncherSettingsScreen(
     var confirmClearFavorites by remember { mutableStateOf(false) }
     var confirmClearWallpaper by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val diagnosticsTitle = stringResource(R.string.diagnostics_share_title)
     val appVersion = remember {
         runCatching {
             @Suppress("DEPRECATION")
@@ -779,9 +781,48 @@ fun LauncherSettingsScreen(
                         }
                     }
                 }
+                item { SectionTitle(stringResource(R.string.settings_section_about)) }
+                item {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_whats_new),
+                        selected = false,
+                        onClick = { showWhatsNew = true }
+                    )
+                }
+                item {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_export_diagnostics),
+                        selected = false,
+                        onClick = {
+                            val text = buildString {
+                                appendLine("CleanYouPhone ${appVersion.ifEmpty { "?" }}")
+                                appendLine("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
+                                appendLine("Locale: ${java.util.Locale.getDefault()}")
+                                appendLine("Mode: ${settings.homeMode}")
+                                appendLine("Apps: ${apps.size}, folders: ${settings.folders.size}, favorites: ${settings.favoritePackages.size}")
+                                appendLine("Accessibility service: ${com.gathin.phonehome.access.LayoutImport.isAccessibilityEnabled(context)}")
+                                appendLine("Ensure default home: ${settings.ensureDefaultHome}")
+                            }
+                            runCatching {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, diagnosticsTitle)
+                                    putExtra(Intent.EXTRA_TEXT, text)
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(send, diagnosticsTitle)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        }
+                    )
+                }
                 item { Spacer(Modifier.height(24.dp)) }
             }
         }
+    }
+    if (showWhatsNew) {
+        com.gathin.phonehome.ui.components.WhatsNewDialog(onDismiss = { showWhatsNew = false })
     }
     if (showCityDialog) {
         WeatherCityDialog(
