@@ -84,3 +84,9 @@ val LocalHomeQuickActions = compositionLocalOf { HomeQuickActions() }
 
 /** Two-finger pinch-in on the home screen opens edit mode (like stock HiOS/TECNO). */
 val LocalHomePinchEdit = compositionLocalOf<(() -> Unit)?> { null }
+
+/**
+ * Height of the page-0 widget block (px). Page 0's grid layer is translated down by this value
+ * (animated inside graphicsLayer, no layout changes) while the widget overlay fades/slides.
+ */
+val LocalHomeWidgetShiftPx = compositionLocalOf { androidx.compose.runtime.mutableFloatStateOf(0f) }

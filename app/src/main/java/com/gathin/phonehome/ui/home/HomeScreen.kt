@@ -2,6 +2,7 @@
 
 import android.appwidget.AppWidgetHost
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -107,6 +109,7 @@ import com.gathin.phonehome.ui.components.IosDigitalClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
+import com.gathin.phonehome.ui.components.LocalHomeWidgetShiftPx
 import com.gathin.phonehome.ui.components.LocalLaunchReveal
 import com.gathin.phonehome.ui.components.LocalTwoLineLabels
 import com.gathin.phonehome.ui.components.rememberWideWindow
@@ -187,12 +190,6 @@ fun HomeScreen(
     var neededPagesCount by remember { mutableIntStateOf(1) }
     var widgetWidthPx by remember { mutableFloatStateOf(0f) }
     val widgetVisible = page == 0
-    // Portrait: on other pages the widget block is hidden instantly. Animating its height for
-    // 110 ms forced a relayout/recomposition storm of the whole home (including the incoming
-    // page's icons) on every frame — that was the freeze when swiping to the second page.
-    // The widget already fades/slides with the finger via pageParallax, so no height animation
-    // is needed; the grid gets the full height in one frame.
-    val widgetCollapse = if (widgetVisible) 1f else 0f
     var widgetNaturalHeightPx by remember { mutableFloatStateOf(0f) }
     val openFolder = openFolderId?.let { id ->
         homeItems.filterIsInstance<HomeItem.Folder>().firstOrNull { it.folder.id == id }?.folder
@@ -524,185 +521,182 @@ fun HomeScreen(
             }
         }
     } else {
-        Column(modifier = base) {
-            Spacer(Modifier.height(20.dp))
-            val portraitDensity = LocalDensity.current
-            val widgetGapPx = with(portraitDensity) { 14.dp.toPx() }
-            val widgetBlockPx = widgetNaturalHeightPx + widgetGapPx
-            // While the widget block is collapsing (page change) it is clipped to an animated
-            // height; on page 0 it simply wraps its content, so the grid can never overlap the
-            // captions even if the measured height lags one frame behind.
-            val collapsing = widgetCollapse < 0.999f
-            Box(
-                modifier = Modifier
-                    .then(if (wideWindow) Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally) else Modifier)
-                    .fillMaxWidth()
-                    .then(
-                        if (collapsing) {
-                            Modifier
-                                .height(with(portraitDensity) { (widgetNaturalHeightPx * widgetCollapse).toDp() })
-                                .clipToBounds()
-                        } else {
-                            Modifier
-                        }
-                    )
-            ) {
-                Column(
+        val portraitDensity = LocalDensity.current
+        val widgetGapPx = with(portraitDensity) { 14.dp.toPx() }
+        val widgetBlockPx = widgetNaturalHeightPx + widgetGapPx
+        val widgetBlockDp = with(portraitDensity) { widgetBlockPx.toDp() }
+        val widgetShiftState = remember { mutableFloatStateOf(0f) }
+        SideEffect { widgetShiftState.floatValue = widgetBlockPx }
+        // The grid area is ALWAYS full height. The widget is an overlay above page 0; page 0's
+        // grid layer is shifted down by the widget height inside graphicsLayer, and the shift
+        // animates with pageParallax (no per-frame layout/recomposition, no jump at page settle).
+        CompositionLocalProvider(LocalHomeWidgetShiftPx provides widgetShiftState) {
+            Column(modifier = base) {
+                Spacer(Modifier.height(20.dp))
+                Box(
                     modifier = Modifier
+                        .then(if (wideWindow) Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally) else Modifier)
                         .fillMaxWidth()
-                        .wrapContentHeight(Alignment.Top, unbounded = true)
+                        .weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { widgetNaturalHeightPx = it.height.toFloat() }
-                            .onGloballyPositioned {
-                                val r = it.boundsInRoot()
-                                clockOrigin = r.topLeft
-                                widgetWidthPx = r.width
-                            }
-                            .graphicsLayer {
-                                // Follows the page drag continuously (fades/slides with the finger).
-                                val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
-                                val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
-                                alpha = p * r
-                                translationY = -(1f - p) * 30.dp.toPx()
-                                val s = 0.94f + 0.06f * r
-                                scaleX = s
-                                scaleY = s
-                            }
-                            .then(if (widgetVisible) clockMenuModifier else Modifier)
-                            .then(widgetGestureModifier)
-                    ) {
-                        BuiltInWidgetsColumn(
-                            widgets = homeWidgets,
-                            weather = weather,
-                            glass = glass,
-                            accent = accent,
-                            modifier = Modifier.fillMaxWidth(),
-                            active = widgetVisible,
-                            onClockClick = { onClockClick() },
-                            onWeatherClick = onWeatherClick
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val rowStep = when {
+                            !showLabels -> 78.dp
+                            LocalTwoLineLabels.current -> 110.dp
+                            else -> 98.dp
+                        }
+                        // Reserve the 18dp page indicator plus a small breathing gap, and count the
+                        // 8dp gap between rows (HomeGrid spacingPx) when deciding how many rows fit.
+                        val indicatorReserve = 24.dp
+                        val fullContentHeight = maxHeight.coerceAtLeast(1.dp)
+                        val fullRows = GridPaging.fitRows(
+                            (fullContentHeight - indicatorReserve).value.coerceAtLeast(1f),
+                            rowStep.value,
+                            8f
                         )
+                        val firstPageHeight = (fullContentHeight - widgetBlockDp - indicatorReserve).coerceAtLeast(1.dp)
+                        val fitRows = GridPaging.fitRows(firstPageHeight.value, rowStep.value, 8f)
+                        val safeFullRows = fullRows.coerceAtLeast(fitRows)
+                        val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows, safeFullRows).size.coerceAtLeast(1)
+                        val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
+                        LaunchedEffect(pageCount, neededPages) {
+                            gridPageCount = pageCount
+                            neededPagesCount = neededPages
+                            if (page > pageCount - 1) page = pageCount - 1
+                        }
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                HomeGrid(
+                                    items = homeItems,
+                                    allApps = allApps,
+                                    columns = columns,
+                                    rows = fitRows,
+                                    fullRows = safeFullRows,
+                                    page = page,
+                                    pageCount = pageCount,
+                                    showLabels = showLabels,
+                                    editingLocked = editingLocked,
+                                    reorderMode = reorderMode,
+                                    allAppsMode = allAppsMode,
+                                    onLaunch = onLaunch,
+                                    onLongPress = onLongPress,
+                                    onRemove = onRemove,
+                                    onOpenFolder = { openFolderId = it.id },
+                                    onDeleteFolder = onDeleteFolder,
+                                    onReorder = onReorder,
+                                    onDoneReorder = onDoneReorder,
+                                    onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
+                                    onSwipeDown = onExpandNotifications,
+                                    onOpenLeftPage = onOpenDashboard,
+                                    onLeftDragProgress = onOpenLeftDragProgress,
+                                    onLeftDragEnd = onOpenLeftDragEnd,
+                                    onDoubleTapEmpty = onDoubleTapEmpty,
+                                    onEmptyLongPress = { pos -> menuAnchor = pos },
+                                    onPageChange = { page = it },
+                                    onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
+                                    dockDropRect = dockRectProvider,
+                                    dockSlots = dockSlotsProvider,
+                                    appWidgetHost = appWidgetHost,
+                                    widgetActions = HomeWidgetActions(
+                                        onDelete = onDeleteWidget,
+                                        onLongPress = { widget, _ -> widgetMenu = widget },
+                                        onResize = { widget, cols, rows -> onWidgetResize(widget, cols, rows) }
+                                    ),
+                                    onDockHover = { over -> dockHighlight = over },
+                                    onDropToDock = onMoveToDock,
+                                    onDropToFolder = onDropToFolder,
+                                    onCombineToFolder = onCombineToFolder,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            if (showPageIndicator) {
+                                PageIndicator(page = page, pageCount = pageCount)
+                            }
+                        }
+                    }
+                    // Widget overlay above page 0. It is only composed while page 0 is current so
+                    // it can never intercept taps on icons of other pages; leaving page 0 fades it
+                    // with the finger via pageParallax, returning to page 0 fades it in smoothly.
+                    if (widgetVisible) {
+                        val widgetEffects = LocalEffectsEnabled.current
+                        val widgetEnter = remember { Animatable(1f) }
+                        LaunchedEffect(Unit) {
+                            widgetEnter.snapTo(0f)
+                            widgetEnter.animateTo(1f, tween(durationMillis = if (widgetEffects) 170 else 0))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .then(if (wideWindow) Modifier.widthIn(max = 640.dp) else Modifier)
+                                .fillMaxWidth()
+                                .then(clockMenuModifier)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onSizeChanged { widgetNaturalHeightPx = it.height.toFloat() }
+                                    .onGloballyPositioned {
+                                        val r = it.boundsInRoot()
+                                        clockOrigin = r.topLeft
+                                        widgetWidthPx = r.width
+                                    }
+                                    .graphicsLayer {
+                                        val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+                                        val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
+                                        alpha = p * r * widgetEnter.value
+                                        translationY = -(1f - p) * 30.dp.toPx()
+                                        val s = 0.94f + 0.06f * r
+                                        scaleX = s
+                                        scaleY = s
+                                    }
+                                    .then(widgetGestureModifier)
+                            ) {
+                                BuiltInWidgetsColumn(
+                                    widgets = homeWidgets,
+                                    weather = weather,
+                                    glass = glass,
+                                    accent = accent,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    active = true,
+                                    onClockClick = { onClockClick() },
+                                    onWeatherClick = onWeatherClick
+                                )
+                            }
+                        }
                     }
                 }
-            }
-            // Gap between the widget block (and its captions) and the grid; scales with the collapse animation.
-            Spacer(Modifier.height(with(portraitDensity) { (widgetGapPx * widgetCollapse).toDp() }))
-            BoxWithConstraints(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                val rowStep = when {
-                    !showLabels -> 78.dp
-                    LocalTwoLineLabels.current -> 110.dp
-                    else -> 98.dp
-                }
-                // The grid area grows when the widget block collapses on other pages, so derive
-                // both row counts from the stable full height (grid + widget block):
-                // the first page keeps the widget above the grid, later pages use the whole height.
-                val widgetBlockDp = with(portraitDensity) { widgetBlockPx.toDp() }
-                // Reserve the 18dp page indicator plus a small breathing gap, and count the
-                // 8dp gap between rows (HomeGrid spacingPx) when deciding how many rows fit.
-                val indicatorReserve = 24.dp
-                val fullContentHeight = (maxHeight + widgetBlockDp * widgetCollapse).coerceAtLeast(1.dp)
-                val fullRows = GridPaging.fitRows(
-                    (fullContentHeight - indicatorReserve).value.coerceAtLeast(1f),
-                    rowStep.value,
-                    8f
-                )
-                val firstPageHeight = (fullContentHeight - widgetBlockDp - indicatorReserve).coerceAtLeast(1.dp)
-                val fitRows = GridPaging.fitRows(firstPageHeight.value, rowStep.value, 8f)
-                val safeFullRows = fullRows.coerceAtLeast(fitRows)
-                val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows, safeFullRows).size.coerceAtLeast(1)
-                val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
-                LaunchedEffect(pageCount, neededPages) {
-                    gridPageCount = pageCount
-                    neededPagesCount = neededPages
-                    if (page > pageCount - 1) page = pageCount - 1
-                }
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        HomeGrid(
-                            items = homeItems,
-                            allApps = allApps,
-                            columns = columns,
-                            rows = fitRows,
-                            fullRows = safeFullRows,
-                            page = page,
-                            pageCount = pageCount,
-                            showLabels = showLabels,
-                            editingLocked = editingLocked,
-                            reorderMode = reorderMode,
-                            allAppsMode = allAppsMode,
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .then(if (wideWindow) Modifier.widthIn(max = 560.dp).align(Alignment.CenterHorizontally) else Modifier)
+                        .fillMaxWidth()
+                        .onGloballyPositioned { if (!reorderMode) dockBounds = it.boundsInRoot() }
+                        .then(if (reorderMode) Modifier else swipeModifier)
+                ) {
+                    if (!reorderMode) {
+                        DockBar(
+                            apps = dockApps,
                             onLaunch = onLaunch,
                             onLongPress = onLongPress,
-                            onRemove = onRemove,
-                            onOpenFolder = { openFolderId = it.id },
-                            onDeleteFolder = onDeleteFolder,
-                            onReorder = onReorder,
-                            onDoneReorder = onDoneReorder,
-                            onSwipeUp = { if (!allAppsMode) onOpenDrawer() },
-                            onSwipeDown = onExpandNotifications,
-                            onOpenLeftPage = onOpenDashboard,
-                            onLeftDragProgress = onOpenLeftDragProgress,
-                            onLeftDragEnd = onOpenLeftDragEnd,
-                            onDoubleTapEmpty = onDoubleTapEmpty,
-                            onEmptyLongPress = { pos -> menuAnchor = pos },
-                            onPageChange = { page = it },
-                            onAddPage = { if (pageCount < 6) onSetHomePages(pageCount + 1) },
-                            dockDropRect = dockRectProvider,
-                                dockSlots = dockSlotsProvider,
-                                appWidgetHost = appWidgetHost,
-                                widgetActions = HomeWidgetActions(
-                                    onDelete = onDeleteWidget,
-                                    onLongPress = { widget, _ -> widgetMenu = widget },
-                                    onResize = { widget, cols, rows -> onWidgetResize(widget, cols, rows) }
-                                ),
-                            onDockHover = { over -> dockHighlight = over },
-                            onDropToDock = onMoveToDock,
-                            onDropToFolder = onDropToFolder,
-                            onCombineToFolder = onCombineToFolder,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxWidth(),
+                            glass = glass,
+                            accent = accent,
+                            highlight = dockHighlight,
+                            onReorder = { app, index -> onMoveToDock(app, index) },
+                            onSlotsChanged = onDockSlotsChanged
                         )
                     }
-                    if (showPageIndicator) {
-                        PageIndicator(page = page, pageCount = pageCount)
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .then(if (wideWindow) Modifier.widthIn(max = 560.dp).align(Alignment.CenterHorizontally) else Modifier)
-                    .fillMaxWidth()
-                    .onGloballyPositioned { if (!reorderMode) dockBounds = it.boundsInRoot() }
-                    .then(if (reorderMode) Modifier else swipeModifier)
-            ) {
-                if (!reorderMode) {
-                    DockBar(
-                        apps = dockApps,
-                        onLaunch = onLaunch,
-                        onLongPress = onLongPress,
-                        modifier = Modifier.fillMaxWidth(),
-                        glass = glass,
-                        accent = accent,
-                        highlight = dockHighlight,
-                        onReorder = { app, index -> onMoveToDock(app, index) },
-                        onSlotsChanged = onDockSlotsChanged
+                    // Stock-like bottom edit panel, slides in smoothly when edit mode opens.
+                    AnimatedEditPanel(
+                        visible = reorderMode,
+                        onWallpapers = onOpenWallpapers,
+                        onWidgets = onAddWidget,
+                        onSettings = onOpenSettings,
+                        onDone = onDoneReorder
                     )
                 }
-                // Stock-like bottom edit panel, slides in smoothly when edit mode opens.
-                AnimatedEditPanel(
-                    visible = reorderMode,
-                    onWallpapers = onOpenWallpapers,
-                    onWidgets = onAddWidget,
-                    onSettings = onOpenSettings,
-                    onDone = onDoneReorder
-                )
+                Spacer(Modifier.height(14.dp))
             }
-            Spacer(Modifier.height(14.dp))
         }
     }
     if (menuAnchor != null) {

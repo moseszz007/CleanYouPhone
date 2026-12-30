@@ -185,6 +185,7 @@ fun HomeGrid(
     var lastEmptyTapAt by remember { mutableLongStateOf(0L) }
     val effects = LocalEffectsEnabled.current
     val parallax = LocalHomePageParallax.current
+    val widgetShiftPx = LocalHomeWidgetShiftPx.current
     val slotBounds = remember { HashMap<Int, Rect>() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dirSign = if (rtl) -1f else 1f
@@ -1346,6 +1347,13 @@ fun HomeGrid(
                                     val base = (layer.page - page) * containerSize.width.toFloat() * dirSign
                                     translationX = base + swipeDrag
                                     alpha = if (isCurrent || swipeDrag != 0f) 1f else 0f
+                                    // Page 0 keeps the widget offset in layout; as the pages slide
+                                    // (parallax position 0..1) it smoothly glides up to the final
+                                    // full-height grid position instead of jumping at page settle.
+                                    if (layer.page == 0) {
+                                        val p = parallax.position.coerceIn(0f, 1f)
+                                        translationY = widgetShiftPx.floatValue * (1f - p)
+                                    }
                                 }
                         )
                     }
