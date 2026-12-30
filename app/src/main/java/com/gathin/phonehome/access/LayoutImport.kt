@@ -138,11 +138,21 @@ object LayoutImport {
 
     /** Returns the saved import result (and deletes the file) or null. */
     fun takeResult(context: Context): LayoutImportResult? {
+        val result = peekResult(context)
+        clearResult(context)
+        return result
+    }
+
+    /** Reads the saved import result WITHOUT deleting it (so a not-yet-ready launcher can retry). */
+    fun peekResult(context: Context): LayoutImportResult? {
         val file = File(context.applicationContext.filesDir, RESULT_FILE)
         if (!file.exists()) return null
-        val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
-        runCatching { file.delete() }
-        return text?.let { LayoutImportResult.fromJson(it) }
+        val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+        return LayoutImportResult.fromJson(text)
+    }
+
+    fun clearResult(context: Context) {
+        runCatching { File(context.applicationContext.filesDir, RESULT_FILE).delete() }
     }
 
     fun discardResult(context: Context) {

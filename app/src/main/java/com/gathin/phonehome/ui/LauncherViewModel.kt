@@ -68,6 +68,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -672,15 +673,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * row/column order, folders and dock. Called on every launcher resume; no-op when no
      * captured result file exists.
      */
+    private var layoutImportInProgress = false
+
     fun applyImportedLayoutIfAny() {
         val ctx = getApplication<Application>()
+        if (layoutImportInProgress) return
         if (!com.gathin.phonehome.access.LayoutImport.hasResult(ctx)) return
-        val result = com.gathin.phonehome.access.LayoutImport.takeResult(ctx) ?: return
+        val result = com.gathin.phonehome.access.LayoutImport.peekResult(ctx) ?: return
+        layoutImportInProgress = true
         viewModelScope.launch {
-            settingsMutex.withLock {
+            try {
+                // The app list may still be loading (e.g. the accessibility service started the
+                // activity in a fresh process after copying the stock layout). Wait for it instead
+                // of consuming and silently dropping the captured layout.
+                val installed = if (apps.value.isNotEmpty()) {
+                    apps.value
+                } else {
+                    withTimeoutOrNull(8000L) { apps.first { it.isNotEmpty() } } ?: emptyList()
+                }
+                if (installed.isEmpty()) return@launch
+                settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
-                val installed = apps.value
-                if (installed.isEmpty()) return@withLock
                 fun norm(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.normalizeLabel(s)
                 fun core(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.coreLabel(s)
                 val byLabel = installed.groupBy { norm(it.label) }
@@ -770,6 +783,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (dockPkgs.isNotEmpty()) settingsRepository.setDock(dockPkgs)
                 _launcherResumeTick.value += 1
+                }
+                // Consumed only after the layout was actually applied (or rejected as empty);
+                // if the app list was not ready, the result file stays for the next resume.
+                com.gathin.phonehome.access.LayoutImport.clearResult(ctx)
+            } finally {
+                layoutImportInProgress = false
             }
         }
     }

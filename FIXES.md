@@ -888,6 +888,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.71` (versionCode 127).
 
+## Доработка 97 (30.12.2026) — импорт в «Все приложения на экранах» больше не теряется
+- Найдена причина, почему импорт мог «не сработать» в режиме «Все приложения на экранах»: файл результата импорта удалялся сразу при чтении, а если список установленных приложений ещё не успел загрузиться (процесс лаунчера перезапускался, пока домашним был сток), `applyImportedLayoutIfAny()` выходил и результат терялся.
+- Теперь результат **не удаляется** до фактического применения: `LayoutImport.peekResult/clearResult`, ожидание загрузки списка приложений до 8 с (`apps.first { it.isNotEmpty() }`), защита от повторного параллельного применения (`layoutImportInProgress`). Если приложения так и не загрузились — файл остаётся до следующего resume.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.72` (versionCode 128).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
