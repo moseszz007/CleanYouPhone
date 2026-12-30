@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -139,107 +140,68 @@ fun FolderPopup(
                     .fillMaxSize()
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                // Clean full-screen header: folder name + pencil (rename), no extra captions/buttons.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // Swallow taps on the header (empty spaces around title/buttons) so they
-                        // don't close the folder.
-                        .pointerInput(Unit) { detectTapGestures { } },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Spacer(Modifier.size(44.dp))
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = folder.name,
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        IconButton(
-                            onClick = {
-                                draft = folder.name
-                                renaming = true
-                            },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
-                                contentDescription = stringResource(R.string.folder_rename),
-                                tint = Color.White.copy(alpha = 0.78f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.dialog_close),
-                            tint = Color.White
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
                 if (pickerOpen) {
-                    Box(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (availableApps.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.folder_picker_no_apps),
-                                color = Color(0xFFB0B7C0),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(vertical = 24.dp)
-                            )
-                        } else {
-                            val pickerApps = availableApps.distinctBy { it.packageName }
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .widthIn(max = 520.dp)
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(vertical = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                pickerApps.chunked(4).forEach { rowApps ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        rowApps.forEach { app ->
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .clickable(role = Role.Button) {
-                                                        onAdd(app)
-                                                        pickerOpen = false
-                                                    }
-                                                    .semantics { contentDescription = app.label }
-                                            ) {
-                                                FolderAppCell(app = app, modifier = Modifier.fillMaxWidth())
+                        val maxContentHeight = (maxHeight - 56.dp).coerceAtLeast(80.dp)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            FolderNameRow(name = folder.name, showRename = false, onRename = {})
+                            Spacer(Modifier.height(8.dp))
+                            if (availableApps.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.folder_picker_no_apps),
+                                    color = Color(0xFFB0B7C0),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(vertical = 24.dp)
+                                )
+                            } else {
+                                val pickerApps = availableApps.distinctBy { it.packageName }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .widthIn(max = 520.dp)
+                                        .heightIn(max = maxContentHeight)
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    pickerApps.chunked(4).forEach { rowApps ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            rowApps.forEach { app ->
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .clickable(role = Role.Button) {
+                                                            onAdd(app)
+                                                            pickerOpen = false
+                                                        }
+                                                        .semantics { contentDescription = app.label }
+                                                ) {
+                                                    FolderAppCell(app = app, modifier = Modifier.fillMaxWidth())
+                                                }
                                             }
+                                            repeat(4 - rowApps.size) { Spacer(Modifier.weight(1f)) }
                                         }
-                                        repeat(4 - rowApps.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pointerInput(Unit) { detectTapGestures { } },
                         horizontalArrangement = Arrangement.Center
                     ) {
                         IconButton(onClick = { pickerOpen = false }) {
@@ -251,6 +213,26 @@ fun FolderPopup(
                         }
                     }
                 } else {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                    val maxContentHeight = (maxHeight - 56.dp).coerceAtLeast(80.dp)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        FolderNameRow(
+                            name = folder.name,
+                            showRename = true,
+                            onRename = {
+                                draft = folder.name
+                                renaming = true
+                            }
+                        )
+                        Spacer(Modifier.height(8.dp))
                     if (orderedApps.isEmpty()) {
                         Text(
                             text = stringResource(R.string.folder_empty),
@@ -259,18 +241,13 @@ fun FolderPopup(
                             modifier = Modifier.padding(vertical = 24.dp)
                         )
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 520.dp)
+                                .heightIn(max = maxContentHeight)
                                 .verticalScroll(rememberScrollState())
-                                .padding(vertical = 16.dp)
+                                .padding(vertical = 8.dp)
                                 .onGloballyPositioned { gridRect = it.boundsInRoot() },
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
@@ -382,12 +359,15 @@ fun FolderPopup(
                                 } // Row
                             } // chunked
                         }
-                        }
+                    }
+                    }
                     }
                     Spacer(Modifier.height(6.dp))
                     // Icon-only bottom bar: add, toggle large/small folder, delete.
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pointerInput(Unit) { detectTapGestures { } },
                         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -509,6 +489,45 @@ fun FolderPopup(
             confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.folder_delete_action)) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.settings_cancel)) } }
         )
+    }
+}
+
+/**
+ * Folder name shown directly above the icons (not pinned to the screen top) with a small pencil
+ * rename button. Taps on the title row are swallowed so they don't close the folder.
+ */
+@Composable
+private fun FolderNameRow(
+    name: String,
+    showRename: Boolean,
+    onRename: () -> Unit
+) {
+    Row(
+        modifier = Modifier.pointerInput(Unit) { detectTapGestures { } },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = name,
+            color = Color.White,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 240.dp)
+        )
+        if (showRename) {
+            IconButton(
+                onClick = onRename,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = stringResource(R.string.folder_rename),
+                    tint = Color.White.copy(alpha = 0.78f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }
 

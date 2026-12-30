@@ -9,7 +9,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.ui.components.FolderPopup
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,9 +20,8 @@ class FolderPopupUiTest {
     val rule = createComposeRule()
 
     @Test
-    fun folderPopupHasPencilRenameCloseAndIconOnlyActions() {
+    fun folderPopupHasNamePencilAndIconOnlyActionsWithoutCloseButton() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        var dismissed = false
         val apps = listOf(
             AppInfo("pkg.a", ".A", "App A", false),
             AppInfo("pkg.b", ".B", "App B", false)
@@ -37,13 +35,16 @@ class FolderPopupUiTest {
                 onRemove = {},
                 onDelete = {},
                 onRename = {},
-                onDismiss = { dismissed = true },
+                onDismiss = {},
                 availableApps = apps
             )
         }
         rule.waitForIdle()
+        rule.onNodeWithText("Folder").assertExists()
         rule.onNodeWithContentDescription(ctx.getString(R.string.folder_rename)).assertExists()
-        rule.onNodeWithContentDescription(ctx.getString(R.string.dialog_close)).assertExists()
+        // The corner X close button was removed: the folder is closed by tapping the empty
+        // background / back.
+        rule.onNodeWithContentDescription(ctx.getString(R.string.dialog_close)).assertDoesNotExist()
         rule.onNodeWithContentDescription(ctx.getString(R.string.folder_add_app)).assertExists()
         rule.onNodeWithContentDescription(ctx.getString(R.string.folder_delete)).assertExists()
 
@@ -53,9 +54,6 @@ class FolderPopupUiTest {
         rule.onNodeWithText(ctx.getString(R.string.folder_name_title)).assertExists()
         rule.onNodeWithText(ctx.getString(R.string.settings_cancel)).performClick()
         rule.waitForIdle()
-
-        rule.onNodeWithContentDescription(ctx.getString(R.string.dialog_close)).performClick()
-        rule.waitForIdle()
-        assertTrue(dismissed)
+        rule.onNodeWithText("Folder").assertExists()
     }
 }
