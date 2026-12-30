@@ -50,7 +50,8 @@ class LockAccessibilityService : AccessibilityService() {
         scope.launch {
             try {
                 captureLayout(pkg)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e(TAG, "layout capture failed for $pkg", e)
                 LayoutImport.setActive(this@LockAccessibilityService, false)
             } finally {
                 capturing = false
@@ -111,62 +112,89 @@ class LockAccessibilityService : AccessibilityService() {
                     Toast.LENGTH_SHORT
                 ).show()
             }
-            val root = rootInActiveWindow ?: break
-            if (root.packageName?.toString() != stockPackage) break
-
-            val raw = collectPageNodes(root, stockPackage, sw, sh, installedLabels)
-            if (raw.isEmpty()) break
-            val sig = raw.joinToString("|") { item ->
-                item.label + ":" + item.folderApps.sorted().joinToString(",")
-            }
-            if (sig in signatures) break
-            signatures += sig
-
-            val dock = raw.filter { it.centerY > sh * 0.84f }
-            val pageGrid = raw.filter { it.centerY <= sh * 0.84f }
-            dock.forEach { d ->
-                if (d.label.isNotBlank() && d.label !in dockLabels) dockLabels += d.label
+            val root = rootInActiveWindow ?: run {
+                android.util.Log.i(TAG, "page ${pageIndex + 1}: no active window, stop")
+                null
+            } ?: break
+            if (root.packageName?.toString() != stockPackage) {
+                android.util.Log.i(TAG, "page ${pageIndex + 1}: active window ${root.packageName}, stop")
+                break
             }
 
-            // Open only folders whose content is not fully exposed in the home preview.
-            for (item in pageGrid) {
-                if (!item.isFolder) continue
-                val hint = item.countHint
-                if (item.needOpen || item.folderApps.isEmpty() ||
-                    (hint != null && item.folderApps.size < hint)
-                ) {
-                    val inside = captureFolderApps(item, stockPackage, sw, sh, installedLabels)
-                    if (inside.isNotEmpty()) {
-                        item.folderApps.clear()
-                        item.folderApps.addAll(inside)
+            // A single bad page or folder must never abort the whole capture: keep what we have
+            // and log the failure (capture used to fail silently and drop all pages).
+            try {
+                val raw = collectPageNodes(root, stockPackage, sw, sh, installedLabels)
+                android.util.Log.i(TAG, "page ${pageIndex + 1}: ${raw.size} items")
+                if (raw.isEmpty()) break
+                val sig = raw.joinToString("|") { item ->
+                    item.label + ":" + item.folderApps.sorted().joinToString(",")
+                }
+                if (sig in signatures) break
+                signatures += sig
+
+                val dock = raw.filter { it.centerY > sh * 0.84f }
+                val pageGrid = raw.filter { it.centerY <= sh * 0.84f }
+                dock.forEach { d ->
+                    if (d.label.isNotBlank() && d.label !in dockLabels) dockLabels += d.label
+                }
+
+                // Open only folders whose content is not fully exposed in the home preview.
+                for (item in pageGrid) {
+                    if (!item.isFolder) continue
+                    val hint = item.countHint
+                    if (item.needOpen || item.folderApps.isEmpty() ||
+                        (hint != null && item.folderApps.size < hint)
+                    ) {
+                        val inside = try {
+                            captureFolderApps(item, stockPackage, sw, sh, installedLabels)
+                        } catch (e: Exception) {
+                            android.util.Log.e(TAG, "folder '${item.label}' failed", e)
+                            // Close a possibly opened folder before continuing with the page.
+                            runCatching { performGlobalAction(GLOBAL_ACTION_BACK) }
+                            delay(400)
+                            emptyList()
+                        }
+                        android.util.Log.i(
+                            TAG,
+                            "folder '${item.label}': mini=${item.folderApps.size} hint=$hint inside=${inside.size}"
+                        )
+                        if (inside.isNotEmpty()) {
+                            item.folderApps.clear()
+                            item.folderApps.addAll(inside)
+                        }
                     }
                 }
-            }
 
-            if (pageGrid.isNotEmpty()) {
-                val parsed = pageGrid.map { item ->
-                    LayoutImportParsing.ParsedItem(
-                        kind = if (item.isFolder) "folder" else "app",
-                        label = item.label,
-                        packages = item.folderApps.toList(),
-                        box = item.box
-                    )
+                if (pageGrid.isNotEmpty()) {
+                    val parsed = pageGrid.map { item ->
+                        LayoutImportParsing.ParsedItem(
+                            kind = if (item.isFolder) "folder" else "app",
+                            label = item.label,
+                            packages = item.folderApps.toList(),
+                            box = item.box
+                        )
+                    }
+                    val parsedPage = LayoutImportParsing.buildPage(parsed)
+                    if (parsedPage.cells.isNotEmpty()) {
+                        pages += LayoutImportPage(
+                            rows = parsedPage.rows,
+                            cols = parsedPage.cols,
+                            items = parsedPage.cells.map { cell ->
+                                LayoutImportItem(
+                                    kind = cell.kind,
+                                    label = cell.label,
+                                    packages = cell.packages,
+                                    large = cell.large
+                                )
+                            }
+                        )
+                    }
                 }
-                val parsedPage = LayoutImportParsing.buildPage(parsed)
-                if (parsedPage.cells.isNotEmpty()) {
-                    pages += LayoutImportPage(
-                        rows = parsedPage.rows,
-                        cols = parsedPage.cols,
-                        items = parsedPage.cells.map { cell ->
-                            LayoutImportItem(
-                                kind = cell.kind,
-                                label = cell.label,
-                                packages = cell.packages,
-                                large = cell.large
-                            )
-                        }
-                    )
-                }
+            } catch (e: Exception) {
+                android.util.Log.e(TAG, "page ${pageIndex + 1} failed", e)
+                runCatching { performGlobalAction(GLOBAL_ACTION_BACK) }
+                delay(400)
             }
             if (pageIndex < 7) {
                 swipeLeft(sw, sh)
@@ -175,9 +203,11 @@ class LockAccessibilityService : AccessibilityService() {
         }
 
         if (pages.isEmpty()) {
+            android.util.Log.i(TAG, "no pages captured, abort")
             LayoutImport.setActive(this, false)
             return
         }
+        android.util.Log.i(TAG, "captured ${pages.size} pages, dock=${dockLabels.size}")
         LayoutImport.saveResult(
             this,
             LayoutImportResult(
@@ -187,13 +217,14 @@ class LockAccessibilityService : AccessibilityService() {
             )
         )
         // Bring CleanYouPhone to the front so the imported layout is applied immediately.
-        runCatching {
+        val started = runCatching {
             startActivity(
                 Intent(this, MainActivity::class.java).addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 )
             )
         }
+        android.util.Log.i(TAG, "bring launcher to front: ${started.isSuccess}")
     }
 
     private fun installedAppLabels(): Set<String> {
@@ -472,6 +503,8 @@ class LockAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val TAG = "CYPImport"
+
         @Volatile
         private var instance: LockAccessibilityService? = null
 
