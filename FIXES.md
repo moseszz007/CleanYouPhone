@@ -960,6 +960,17 @@
 - `connectedDebugAndroidTest` — **17/17** (AutoBackup 2, HomeGridUiTest 2, LauncherUiTest 13); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
 - Версия `1.2.83` (versionCode 139).
 
+## Доработка 109 (30.12.2026) — полный набор macrobenchmark-сценариев (Realme)
+- Прогнаны `MacrobenchmarkTest.homeUiFrames / dashboardFrames / drawerScrollFrames / settingsFrames / returnHomeFrames` на Realme RMX3474 (Android 14, benchmarkRelease; для свайпа страниц добавлена 2-я страница на Realme):
+  - **homeUiFrames**: кадров median 134, frameDurationCpu P50 5.0 / P90 6.2 / P95 6.6 / P99 8.0 мс, frameOverrun P90 +0.2 / P99 +2.8 мс;
+  - **dashboardFrames**: P50 3.9 / P90 5.8 / P95 6.2 / P99 7.0 мс, overrun P99 +1.3;
+  - **drawerScrollFrames**: P50 4.1 / P90 5.2 / P95 5.9 / P99 8.4 мс, overrun P99 +3.3;
+  - **settingsFrames**: P50 4.1 / P90 5.6 / P95 6.2 / P99 9.3 мс, overrun P99 +3.7;
+  - **returnHomeFrames**: P50 3.1 / P90 4.4 / P95 6.0 / P99 23.1 мс, overrun P90 −1.7 / P99 +21.4 (единичный кадр при возврате).
+  - Трейсы/JSON — в `baselineprofile/build/outputs/connected_android_test_additional_output/benchmarkRelease/...`.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **17/17**.
+- Версия `1.2.84` (versionCode 140).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
