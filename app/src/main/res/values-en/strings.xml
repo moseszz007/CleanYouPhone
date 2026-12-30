@@ -375,6 +375,7 @@
     <string name="wallpaper_source_reddit">Reddit</string>
     <string name="undo_action">Undo</string>
     <string name="undo_removed_from_home">App removed from screen</string>
+    <string name="undo_moved">Icons moved</string>
     <string name="undo_removed_from_folder">App removed from folder</string>
     <string name="undo_folder_deleted">Folder deleted</string>
     <string name="undo_auto_folder">Apps sorted into folders</string>

@@ -912,6 +912,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.75` (versionCode 131).
 
+## Доработка 101 (30.12.2026) — отмена перестановки иконок (в т.ч. в редакторе)
+- `LauncherViewModel.reorderHome()` теперь записывает `UndoSnapshot` («Иконки перемещены») при изменении порядка — после любого swap/переноса в обычном режиме и в режиме редактирования можно нажать «Отменить» в снекбаре и вернуть прежний порядок/папки/режим.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.76` (versionCode 132).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

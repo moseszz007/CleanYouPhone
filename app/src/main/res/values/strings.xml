@@ -377,6 +377,7 @@
     <string name="wallpaper_source_reddit">Reddit</string>
     <string name="undo_action">Отменить</string>
     <string name="undo_removed_from_home">Приложение убрано с экрана</string>
+    <string name="undo_moved">Иконки перемещены</string>
     <string name="undo_removed_from_folder">Приложение убрано из папки</string>
     <string name="undo_folder_deleted">Папка удалена</string>
     <string name="undo_auto_folder">Приложения разложены по папкам</string>

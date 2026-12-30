@@ -623,7 +623,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             settingsMutex.withLock {
                 val current = settingsRepository.settings.first()
-                if (current.homeMode == HomeMode.ALL_APPS) {
+                val isAll = current.homeMode == HomeMode.ALL_APPS
+                val oldOrder = if (isAll) current.screenOrder else current.favoriteOrder
+                if (oldOrder == packages) return@withLock
+                // Drag/reorder can be undone from the snackbar, including moves in edit mode.
+                recordUndo(R.string.undo_moved, current)
+                if (isAll) {
                     settingsRepository.setScreenOrder(packages)
                 } else {
                     settingsRepository.setFavoriteOrder(packages)
