@@ -995,6 +995,12 @@
 - `connectedDebugAndroidTest` — **19/19** (AutoBackup 2, FolderPopupUiTest 1, HomeGridUiTest 3, LauncherUiTest 13); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
 - Версия `1.2.88` (versionCode 144).
 
+## Доработка 114 (30.12.2026) — иконки папки по центру экрана и закрытие по тапу на фон
+- Сетка иконок в полноэкранной папке (и в выборе приложения для добавления) теперь **центрируется по вертикали**: вместо `LazyVerticalGrid` — прокручиваемая колонка рядов по 4 иконки в `Box(contentAlignment = Center)`, поэтому при небольшом числе приложений блок стоит по центру экрана, а при большом — скроллится.
+- **Закрытие по тапу на пустой фон:** корневой полноэкранный `Box` получил `pointerInput { detectTapGestures(onTap = { onDismiss() }) }`; тапы по иконкам (кастомный жест теперь consume'ит down), заголовку (пустые места вокруг названия/кнопок) и кнопкам не закрывают папку. Пустое пространство вокруг/под сеткой — закрывает.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 19/19.
+- Версия `1.2.89` (versionCode 145).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

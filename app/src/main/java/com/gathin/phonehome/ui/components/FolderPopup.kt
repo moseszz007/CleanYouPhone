@@ -7,6 +7,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -128,6 +131,7 @@ fun FolderPopup(
                 .background(Color(0x9910141C))
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) }
                 .onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }
         ) {
             Column(
@@ -137,7 +141,11 @@ fun FolderPopup(
             ) {
                 // Clean full-screen header: folder name + pencil (rename), no extra captions/buttons.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Swallow taps on the header (empty spaces around title/buttons) so they
+                        // don't close the folder.
+                        .pointerInput(Unit) { detectTapGestures { } },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Spacer(Modifier.size(44.dp))
@@ -186,7 +194,7 @@ fun FolderPopup(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentAlignment = Alignment.TopCenter
+                        contentAlignment = Alignment.Center
                     ) {
                         if (availableApps.isEmpty()) {
                             Text(
@@ -196,26 +204,35 @@ fun FolderPopup(
                                 modifier = Modifier.padding(vertical = 24.dp)
                             )
                         } else {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(4),
+                            val pickerApps = availableApps.distinctBy { it.packageName }
+                            Column(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .widthIn(max = 520.dp),
-                                contentPadding = PaddingValues(vertical = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    .fillMaxWidth()
+                                    .widthIn(max = 520.dp)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(vertical = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                items(availableApps.distinctBy { it.packageName }, key = { it.packageName }) { app ->
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .clickable(role = Role.Button) {
-                                                onAdd(app)
-                                                pickerOpen = false
-                                            }
-                                            .semantics { contentDescription = app.label }
+                                pickerApps.chunked(4).forEach { rowApps ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        FolderAppCell(app = app)
+                                        rowApps.forEach { app ->
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .clickable(role = Role.Button) {
+                                                        onAdd(app)
+                                                        pickerOpen = false
+                                                    }
+                                                    .semantics { contentDescription = app.label }
+                                            ) {
+                                                FolderAppCell(app = app, modifier = Modifier.fillMaxWidth())
+                                            }
+                                        }
+                                        repeat(4 - rowApps.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
@@ -246,19 +263,23 @@ fun FolderPopup(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth(),
-                            contentAlignment = Alignment.TopCenter
+                            contentAlignment = Alignment.Center
                         ) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(4),
+                        Column(
                             modifier = Modifier
-                                .fillMaxSize()
+                                .fillMaxWidth()
                                 .widthIn(max = 520.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = 16.dp)
                                 .onGloballyPositioned { gridRect = it.boundsInRoot() },
-                            contentPadding = PaddingValues(vertical = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            items(orderedApps, key = { it.packageName }) { app ->
+                            orderedApps.chunked(4).forEach { rowApps ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                rowApps.forEach { app ->
                                 val pkg = app.packageName
                                 DisposableEffect(pkg) {
                                     onDispose { bounds.remove(pkg) }
@@ -266,6 +287,7 @@ fun FolderPopup(
                                 val gestureModifier = Modifier.pointerInput(pkg) {
                                     awaitEachGesture {
                                         val down = awaitFirstDown(requireUnconsumed = false)
+                                        down.consume()
                                         val pointerId = down.id
                                         val cellRect = bounds[pkg] ?: return@awaitEachGesture
                                         val longPressTimeout = viewConfiguration.longPressTimeoutMillis
@@ -347,14 +369,18 @@ fun FolderPopup(
                                 }
                                 Box(
                                     modifier = Modifier
+                                        .weight(1f)
                                         .onGloballyPositioned { bounds[pkg] = it.boundsInRoot() }
                                         .then(gestureModifier)
                                         .graphicsLayer { alpha = if (draggingPkg == pkg) 0.3f else 1f }
                                         .semantics { contentDescription = app.label }
                                 ) {
-                                    FolderAppCell(app = app)
+                                    FolderAppCell(app = app, modifier = Modifier.fillMaxWidth())
                                 }
-                            }
+                                } // rowApps.forEach
+                                repeat(4 - rowApps.size) { Spacer(Modifier.weight(1f)) }
+                                } // Row
+                            } // chunked
                         }
                         }
                     }
