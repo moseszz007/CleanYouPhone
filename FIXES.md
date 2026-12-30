@@ -944,6 +944,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.80` (versionCode 136).
 
+## Доработка 106 (30.12.2026) — инструментальный тест drag в редакторе
+- Добавлен `HomeGridUiTest.editModeDragSwapsIconsAndReportsNewOrder`: Compose-тест реально перетаскивает иконку «App A» на «App B» в `reorderMode=true` и проверяет, что `onReorder` получает новый порядок (`pkg.b, pkg.a`). Покрыт путь touch-slop → runDrag → swap в редакторе.
+- `connectedDebugAndroidTest` — **16/16** (было 15), `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
+- Версия `1.2.81` (versionCode 137).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

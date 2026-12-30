@@ -1,0 +1,65 @@
+package com.gathin.phonehome
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.model.HomeItem
+import com.gathin.phonehome.ui.components.HomeGrid
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class HomeGridUiTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val appA = AppInfo("pkg.a", ".A", "App A", false)
+    private val appB = AppInfo("pkg.b", ".B", "App B", false)
+
+    @Test
+    fun editModeDragSwapsIconsAndReportsNewOrder() {
+        var reported: List<String>? = null
+        rule.setContent {
+            HomeGrid(
+                items = listOf(HomeItem.App(appA), HomeItem.App(appB)),
+                allApps = listOf(appA, appB),
+                columns = 4,
+                rows = 4,
+                page = 0,
+                pageCount = 1,
+                reorderMode = true,
+                onLaunch = {},
+                onLongPress = { _, _ -> },
+                onRemove = {},
+                onOpenFolder = {},
+                onDeleteFolder = {},
+                onReorder = { reported = it },
+                onDoneReorder = {},
+                onSwipeUp = {},
+                onSwipeDown = {}
+            )
+        }
+        rule.waitForIdle()
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val a = rule.onNodeWithContentDescription("App A").fetchSemanticsNode().boundsInRoot
+        val b = rule.onNodeWithContentDescription("App B").fetchSemanticsNode().boundsInRoot
+        val aCenter = Offset(a.center.x - root.left, a.center.y - root.top)
+        val bCenter = Offset(b.center.x - root.left, b.center.y - root.top)
+
+        rule.onRoot().performTouchInput {
+            down(aCenter)
+            moveTo(Offset(aCenter.x + 40f, aCenter.y))
+            moveTo(bCenter)
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(listOf("pkg.b", "pkg.a"), reported)
+    }
+}
