@@ -295,12 +295,6 @@
     <string name="folder_delete_confirm_title">Удалить папку?</string>
     <string name="folder_delete_confirm_message">Папка «%1$s» будет удалена, приложения останутся на главном экране.</string>
     <string name="folder_delete_action">Удалить</string>
-    <plurals name="folder_apps_count">
-        <item quantity="one">%1$d приложение</item>
-        <item quantity="few">%1$d приложения</item>
-        <item quantity="many">%1$d приложений</item>
-        <item quantity="other">%1$d приложений</item>
-    </plurals>
 
     <!-- Home screen -->
     <string name="home_empty_hint">Удерживайте приложение в меню «Все приложения», чтобы закрепить его здесь</string>

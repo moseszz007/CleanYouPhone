@@ -10,14 +10,18 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -25,7 +29,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -115,88 +124,114 @@ fun FolderPopup(
         Box(
             modifier = Modifier
                 .dialogBlur()
-                .widthIn(max = 340.dp)
-                .fillMaxWidth()
-                .iosGlassSurface(cornerRadius = 26.dp, strong = true)
+                .fillMaxSize()
+                .background(Color(0x9910141C))
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }
         ) {
-            Column(modifier = Modifier.padding(18.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+            ) {
+                // Clean full-screen header: folder name + pencil (rename), no extra captions/buttons.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = folder.name,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = pluralStringResource(R.plurals.folder_apps_count, orderedApps.size, orderedApps.size),
-                        color = Color(0xFFB0B7C0),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    if (!pickerOpen) {
+                    Spacer(Modifier.size(44.dp))
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = folder.name,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
                         IconButton(
-                            onClick = { pickerOpen = true },
-                            modifier = Modifier.size(44.dp)
+                            onClick = {
+                                draft = folder.name
+                                renaming = true
+                            },
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = stringResource(R.string.folder_add_app),
-                                tint = Color.White
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = stringResource(R.string.folder_rename),
+                                tint = Color.White.copy(alpha = 0.78f),
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_close), color = Color(0xFFB0B7C0))
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.dialog_close),
+                            tint = Color.White
+                        )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
                 if (pickerOpen) {
-                    Text(
-                        text = stringResource(R.string.dialog_add_to_folder),
-                        color = Color(0xFFB0B7C0),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    if (availableApps.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.folder_picker_no_apps),
-                            color = Color(0xFFB0B7C0),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(vertical = 24.dp)
-                        )
-                    } else {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(4),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 300.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(availableApps.distinctBy { it.packageName }, key = { it.packageName }) { app ->
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable(role = Role.Button) {
-                                            onAdd(app)
-                                            pickerOpen = false
-                                        }
-                                        .semantics { contentDescription = app.label }
-                                ) {
-                                    FolderAppCell(app = app)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        if (availableApps.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.folder_picker_no_apps),
+                                color = Color(0xFFB0B7C0),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(vertical = 24.dp)
+                            )
+                        } else {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(4),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .widthIn(max = 520.dp),
+                                contentPadding = PaddingValues(vertical = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                items(availableApps.distinctBy { it.packageName }, key = { it.packageName }) { app ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable(role = Role.Button) {
+                                                onAdd(app)
+                                                pickerOpen = false
+                                            }
+                                            .semantics { contentDescription = app.label }
+                                    ) {
+                                        FolderAppCell(app = app)
+                                    }
                                 }
                             }
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { pickerOpen = false }) {
-                        Text(stringResource(R.string.settings_cancel), color = Color(0xFFB0B7C0))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        IconButton(onClick = { pickerOpen = false }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = stringResource(R.string.settings_cancel),
+                                tint = Color.White
+                            )
+                        }
                     }
                 } else {
                     if (orderedApps.isEmpty()) {
@@ -207,14 +242,21 @@ fun FolderPopup(
                             modifier = Modifier.padding(vertical = 24.dp)
                         )
                     } else {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(4),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 300.dp)
+                                .fillMaxSize()
+                                .widthIn(max = 520.dp)
                                 .onGloballyPositioned { gridRect = it.boundsInRoot() },
+                            contentPadding = PaddingValues(vertical = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             items(orderedApps, key = { it.packageName }) { app ->
                                 val pkg = app.packageName
@@ -314,30 +356,37 @@ fun FolderPopup(
                                 }
                             }
                         }
+                        }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(6.dp))
+                    // Icon-only bottom bar: add, toggle large/small folder, delete.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = { onToggleLarge(!folder.large) }) {
-                            Text(
-                                text = stringResource(
-                                    if (folder.large) R.string.folder_view_icon else R.string.folder_view_tile
-                                ),
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 13.sp
+                        IconButton(onClick = { pickerOpen = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = stringResource(R.string.folder_add_app),
+                                tint = Color.White
                             )
                         }
-                        TextButton(onClick = {
-                            draft = folder.name
-                            renaming = true
-                        }) {
-                            Text(text = stringResource(R.string.folder_rename), color = Color(0xFFB0B7C0), fontSize = 13.sp)
+                        IconButton(onClick = { onToggleLarge(!folder.large) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.GridView,
+                                contentDescription = stringResource(
+                                    if (folder.large) R.string.folder_view_icon else R.string.folder_view_tile
+                                ),
+                                tint = Color.White.copy(alpha = 0.85f)
+                            )
                         }
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { confirmDelete = true }) {
-                            Text(text = stringResource(R.string.folder_delete), color = Color(0xFFFF8A80), fontSize = 13.sp)
+                        IconButton(onClick = { confirmDelete = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = stringResource(R.string.folder_delete),
+                                tint = Color(0xFFFF8A80)
+                            )
                         }
                     }
                 }
@@ -455,17 +504,17 @@ private fun FolderAppCell(
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .size((46 * iconScale).dp)
-                .clip(iconShapeFor(LocalIconShape.current, (46 * iconScale).dp))
+                .size((50 * iconScale).dp)
+                .clip(iconShapeFor(LocalIconShape.current, (50 * iconScale).dp))
         )
         Text(
             text = app.label,
             color = Color.White,
             maxLines = if (LocalTwoLineLabels.current) 2 else 1,
             overflow = TextOverflow.Ellipsis,
-            fontSize = (10 * labelScale).sp,
+            fontSize = (11 * labelScale).sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp)
+            modifier = Modifier.padding(top = 5.dp)
         )
     }
 }

@@ -982,6 +982,13 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **18/18**.
 - Версия `1.2.86` (versionCode 142).
 
+## Доработка 112 (30.12.2026) — папки на весь экран, чистый заголовок и иконки вместо лишних надписей
+- `FolderPopup` теперь открывается **на весь экран** (`Dialog` fillMaxSize, затемнение `0x9910141C` + системный blur фона, `statusBarsPadding/navigationBarsPadding`); сетка иконок 4 колонки до 520 dp по центру, увеличены иконки (50 dp) и подписи (11 sp), больше воздуха между рядами (14 dp).
+- Заголовок: имя папки по центру + **карандашик** (`Icons.Outlined.Edit`, contentDescription «Переименовать») рядом с названием; справа крестик (`Close`, «Закрыть»). Убраны надпись «N приложений» и текстовая кнопка «Закрыть».
+- Нижняя панель: только иконки без подписей — «+» (добавить приложение), сетка (переключить плитку/иконку), корзина (удалить); в режиме выбора приложения — только стрелка «назад». Убраны текстовые кнопки «Переименовать», «Плитка/Иконка», «Удалить папку», «Отмена», заголовок «Добавить в папку».
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 18/18.
+- Версия `1.2.87` (versionCode 143).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

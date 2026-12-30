@@ -295,10 +295,6 @@
     <string name="folder_delete_confirm_title">Delete folder?</string>
     <string name="folder_delete_confirm_message">Folder “%1$s” will be deleted; its apps will stay on the home screen.</string>
     <string name="folder_delete_action">Delete</string>
-    <plurals name="folder_apps_count">
-        <item quantity="one">%1$d app</item>
-        <item quantity="other">%1$d apps</item>
-    </plurals>
 
     <!-- Home screen -->
     <string name="home_empty_hint">Hold an app in the “All apps” menu to pin it here</string>
