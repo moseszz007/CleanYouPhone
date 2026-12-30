@@ -28,6 +28,8 @@ data class BackupPayload(
     val swipeDownAction: String? = null,
     val doubleTapLock: Boolean? = null,
     val lockDesktop: Boolean? = null,
+    val shadeGlass: Boolean? = null,
+    val ensureDefaultHome: Boolean? = null,
     val dockSlots: Int? = null,
     val homeWidgets: List<String>? = null,
     val dockPackages: List<String>? = null,
@@ -79,6 +81,8 @@ object SettingsBackup {
         root.put("swipeDownAction", settings.swipeDownAction)
         root.put("doubleTapLock", settings.doubleTapLock)
         root.put("lockDesktop", settings.lockDesktop)
+        if (settings.shadeGlass) root.put("shadeGlass", true)
+        if (!settings.ensureDefaultHome) root.put("ensureDefaultHome", false)
         root.put("dockSlots", settings.dockSlots)
         root.put("homeWidgets", JSONArray(settings.homeWidgets))
         root.put("dock", JSONArray(settings.dockPackages))
@@ -160,6 +164,12 @@ object SettingsBackup {
             } else null,
             lockDesktop = if (root.has("lockDesktop")) {
                 root.optBoolean("lockDesktop", false)
+            } else null,
+            shadeGlass = if (root.has("shadeGlass")) {
+                root.optBoolean("shadeGlass", false)
+            } else null,
+            ensureDefaultHome = if (root.has("ensureDefaultHome")) {
+                root.optBoolean("ensureDefaultHome", true)
             } else null,
             dockSlots = if (root.has("dockSlots")) {
                 root.optInt("dockSlots", com.gathin.phonehome.data.model.DockRules.MAX_APPS).takeIf { it in 4..5 }

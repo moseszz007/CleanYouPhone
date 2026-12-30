@@ -906,6 +906,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.74` (versionCode 130).
 
+## Доработка 100 (30.12.2026) — бэкап новых настроек; аудит импорта папок
+- **Бэкап настроек:** в `SettingsBackup`/`SettingsRepository` добавлены `shadeGlass` («Стекло папок и дока») и `ensureDefaultHome` («Следить, чтобы лаунчер оставался домашним») — теперь экспортируются и восстанавливаются; `SettingsBackupTest.roundTrip` расширен.
+- **Аудит импорта папок TECNO:** открыл стоковые папки и сравнил со скопированными. Сток сейчас: Маркеты 5, КВН 4, Инструменты 7, Утилиты 9+ — т.е. прежние «недоборы» 5/6, 4/7, 9/12 были из-за изменившегося состава стока. Реально расходится только «Инструменты»: в стоке 7 (Контакты, Калькулятор, Диктофон, Компас, Часы, KeePassDX, HeliBoard), у нас 6 — отсутствуют «Контакты» (системный шорткат HiOS, которого нет среди обычных LAUNCHER-приложений, доступных нашему лаунчеру). Остальные папки совпадают 1:1. Импорт виджетов из стока по решению пользователя не делаем.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.75` (versionCode 131).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

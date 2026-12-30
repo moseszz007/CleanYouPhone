@@ -422,6 +422,8 @@ class SettingsRepository(context: Context) {
             payload.swipeDownAction?.let { prefs[Keys.swipeDownAction] = GestureActions.normalize(it, GestureActions.NOTIFICATIONS) }
             payload.doubleTapLock?.let { prefs[Keys.doubleTapLock] = it }
             payload.lockDesktop?.let { prefs[Keys.lockDesktop] = it }
+            payload.shadeGlass?.let { prefs[Keys.shadeGlass] = it }
+            payload.ensureDefaultHome?.let { prefs[Keys.ensureDefaultHome] = it }
             payload.dockSlots?.let { prefs[Keys.dockSlots] = it }
             payload.homeWidgets?.let { prefs[Keys.homeWidgets] = it.joinToString(",") }
             payload.gridColumns?.let { prefs[Keys.columns] = it }
