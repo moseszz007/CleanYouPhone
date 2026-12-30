@@ -917,6 +917,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.76` (versionCode 132).
 
+## Доработка 102 (30.12.2026) — тесты плана импорта ALL_APPS и свежие замеры
+- Логика порядка для режима «Все приложения на экранах» вынесена в чистый `access/LayoutImportPlan.allAppsOrder` (страницы стока без хвостовых gap + остальные установленные приложения по алфавиту, без импортированных/папочных/доковых); `LauncherViewModel.applyImportedLayoutIfAny` использует её. Добавлены 3 JVM-теста `LayoutImportPlanTest` (обрезка хвостовых gap, алфавитный порядок и исключения, стабильность при равных подписях) — всего **128 юнит-тестов**.
+- Свежие замеры на Realme fresh 1.2.77: PSS лаунчера 120.6–126.7 МБ (RSS 230–241 МБ, swap PSS ~0.37 МБ). Холодный старт через `am start -W -S` на этом устройстве неинформативен (TotalTime 0/15 мс из-за singleTask/перезапуска home-сервиса) — для честного cold start нужен macrobenchmark-прогон.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.77` (versionCode 133).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

@@ -774,17 +774,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         .filter { it !in current.hiddenPackages }
                         .distinct()
                     val importedApps = favApps + folderApps + dockPkgs
-                    val collator = java.text.Collator.getInstance().apply {
-                        strength = java.text.Collator.PRIMARY
-                    }
                     val labelByPkg = installed.associate { it.packageName to it.label }
-                    val remaining = installedVisible
-                        .filter { it !in importedApps }
-                        .sortedWith { a, b ->
-                            collator.compare(labelByPkg[a].orEmpty(), labelByPkg[b].orEmpty())
-                        }
-                    val importedTokens = tokens.dropLastWhile { it.startsWith(GAP_TOKEN_PREFIX) }
-                    settingsRepository.setScreenOrder(importedTokens + remaining)
+                    val order = com.gathin.phonehome.access.LayoutImportPlan.allAppsOrder(
+                        importedTokens = tokens,
+                        gapPrefix = GAP_TOKEN_PREFIX,
+                        installedVisible = installedVisible,
+                        importedPackages = importedApps,
+                        labelOf = { pkg -> labelByPkg[pkg].orEmpty() }
+                    )
+                    settingsRepository.setScreenOrder(order)
                 }
                 if (dockPkgs.isNotEmpty()) settingsRepository.setDock(dockPkgs)
                 _launcherResumeTick.value += 1
