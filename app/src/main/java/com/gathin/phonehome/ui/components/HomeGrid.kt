@@ -177,6 +177,7 @@ fun HomeGrid(
     var uninstallTargetRect by remember { mutableStateOf<Rect?>(null) }
     val quickActions = LocalHomeQuickActions.current
     val pinchEdit = LocalHomePinchEdit.current
+    val lockedDesktopHint = LocalLockedDesktopHint.current
     var cellHeightPx by remember { mutableFloatStateOf(0f) }
     var itemGestureActive by remember { mutableStateOf(false) }
     var dragEdgeDir by remember { mutableIntStateOf(0) }
@@ -1219,7 +1220,10 @@ fun HomeGrid(
                         }
                         return@awaitEachGesture
                     }
-                    if (editingLocked) return@awaitEachGesture
+                    if (editingLocked) {
+                        if (startItem != null) lockedDesktopHint?.invoke()
+                        return@awaitEachGesture
+                    }
                     val startSlot = startGlobal ?: return@awaitEachGesture
                     val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
                     if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture

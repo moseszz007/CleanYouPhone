@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -71,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -87,6 +89,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.edit
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
@@ -136,6 +139,20 @@ fun FolderPopup(
     val density = LocalDensity.current
     val overlaySize = with(density) { 60.dp.toPx() }
     val overlayShadow = with(density) { 12.dp.toPx() }
+    val swipeDismissPx = with(density) { 90.dp.toPx() }
+    val tapSlopPx = with(density) { 24.dp.toPx() }
+    val context = LocalContext.current
+    val hintPrefs = remember { context.getSharedPreferences("home_hints", Context.MODE_PRIVATE) }
+    var showCloseHint by remember(folder.id) {
+        mutableStateOf(!hintPrefs.getBoolean("folder_close_hint_seen", false))
+    }
+    LaunchedEffect(showCloseHint) {
+        if (showCloseHint) {
+            hintPrefs.edit { putBoolean("folder_close_hint_seen", true) }
+            delay(4500)
+            showCloseHint = false
+        }
+    }
 
     LaunchedEffect(apps) {
         if (draggingPkg == null) orderedApps = apps
@@ -158,7 +175,30 @@ fun FolderPopup(
                 .background(Color(0x9910141C))
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) }
+                .pointerInput(Unit) {
+                    // Empty background: tap or swipe down closes the folder. Gestures inside the
+                    // grid/header/buttons consume their down/move so they never trigger this.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = true)
+                        var totalY = 0f
+                        var cancelled = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (!cancelled && totalY > -tapSlopPx) onDismiss()
+                                break
+                            }
+                            totalY += change.position.y - change.previousPosition.y
+                            if (change.isConsumed) cancelled = true
+                            if (!cancelled && totalY > swipeDismissPx) {
+                                onDismiss()
+                                cancelled = true
+                                break
+                            }
+                        }
+                    }
+                }
                 .onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }
         ) {
             Column(
@@ -173,7 +213,7 @@ fun FolderPopup(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        val maxContentHeight = (maxHeight - 112.dp).coerceAtLeast(80.dp)
+                        val maxContentHeight = (maxHeight - 124.dp).coerceAtLeast(80.dp)
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -262,7 +302,7 @@ fun FolderPopup(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                    val maxContentHeight = (maxHeight - 56.dp).coerceAtLeast(80.dp)
+                    val maxContentHeight = (maxHeight - (if (showCloseHint) 104.dp else 76.dp)).coerceAtLeast(80.dp)
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -275,6 +315,15 @@ fun FolderPopup(
                                 renaming = true
                             }
                         )
+                        if (showCloseHint) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.folder_close_hint),
+                                color = Color.White.copy(alpha = 0.62f),
+                                fontSize = 12.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
                     if (orderedApps.isEmpty()) {
                         Text(

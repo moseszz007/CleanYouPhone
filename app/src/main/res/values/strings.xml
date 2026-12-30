@@ -288,6 +288,12 @@
     <string name="folder_remove_zone">Убрать из папки</string>
     <string name="folder_removed_undo">Убрано из папки: %1$s</string>
     <string name="folder_picker_nothing_found">Ничего не найдено</string>
+    <string name="folder_close_hint">Нажмите на фон или свайпните вниз, чтобы закрыть</string>
+    <string name="desktop_locked_hint">Рабочий стол защищён — снимите защиту в настройках</string>
+    <string name="layout_import_progress_page">Читаю страницу %1$d…</string>
+    <string name="layout_import_report_base">Скопировано: страниц %1$d, папок %2$d, приложений %3$d</string>
+    <string name="layout_import_report_skipped">Не перенесено: %1$s</string>
+    <string name="layout_import_no_widgets">Виджеты из стока не переносятся.</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_view_tile">Плитка</string>
     <string name="folder_view_icon">Иконка</string>
@@ -403,7 +409,6 @@
     <string name="settings_make_home_default">Сделать CleanYouPhone домашним</string>
     <string name="settings_home_default_ok">CleanYouPhone — домашний экран</string>
     <string name="settings_import_layout">Скопировать раскладку из стокового лаунчера</string>
-    <string name="undo_layout_imported">Раскладка скопирована</string>
     <string name="layout_import_title">Копирование раскладки</string>
     <string name="layout_import_steps">1. Разрешите спец. возможности CleanYouPhone.\n2. Сделайте домашним стоковый лаунчер.\n3. Нажмите «Домой» — стоковый лаунчер откроется, CleanYouPhone автоматически снимет раскладку всех страниц и папок.\n4. После окончания CleanYouPhone откроется сам — раскладка применится (можно отменить во всплывающей подсказке).</string>
     <string name="layout_import_enable_access">Включить доступ</string>

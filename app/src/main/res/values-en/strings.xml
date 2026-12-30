@@ -288,6 +288,12 @@
     <string name="folder_remove_zone">Remove from folder</string>
     <string name="folder_removed_undo">Removed from folder: %1$s</string>
     <string name="folder_picker_nothing_found">Nothing found</string>
+    <string name="folder_close_hint">Tap background or swipe down to close</string>
+    <string name="desktop_locked_hint">Desktop is locked — turn off the lock in settings</string>
+    <string name="layout_import_progress_page">Reading page %1$d…</string>
+    <string name="layout_import_report_base">Copied: pages %1$d, folders %2$d, apps %3$d</string>
+    <string name="layout_import_report_skipped">Not imported: %1$s</string>
+    <string name="layout_import_no_widgets">Stock widgets are not imported.</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
     <string name="folder_view_icon">Icon</string>
@@ -403,7 +409,6 @@
     <string name="settings_make_home_default">Make CleanYouPhone default home</string>
     <string name="settings_home_default_ok">CleanYouPhone is default home</string>
     <string name="settings_import_layout">Copy layout from stock launcher</string>
-    <string name="undo_layout_imported">Layout copied</string>
     <string name="layout_import_title">Copy layout</string>
     <string name="layout_import_steps">1. Allow CleanYouPhone accessibility service.\n2. Make the stock launcher the default home.\n3. Press Home - the stock launcher opens and CleanYouPhone captures all pages and folders.\n4. CleanYouPhone opens automatically afterwards and applies the layout (undoable from the snackbar).</string>
     <string name="layout_import_enable_access">Enable access</string>

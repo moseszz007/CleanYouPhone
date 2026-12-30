@@ -20,6 +20,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -38,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -97,10 +104,12 @@ import com.gathin.phonehome.ui.senior.SeniorSettingsScreen
 import com.gathin.phonehome.ui.settings.LauncherSettingsScreen
 import com.gathin.phonehome.ui.wallpapers.WallpaperScreen
 import com.gathin.phonehome.util.StatusBarUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LauncherRoot(viewModel: LauncherViewModel) {
@@ -353,7 +362,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         if (com.gathin.phonehome.access.LayoutImport.isActive(context) ||
             com.gathin.phonehome.access.LayoutImport.hasResult(context)
         ) return@LaunchedEffect
-        if (isDefaultHomeNow()) return@LaunchedEffect
+        // RoleManager binder check off the main thread so it never delays the return frame.
+        val defaultHomeNow = withContext(Dispatchers.IO) { isDefaultHomeNow() }
+        if (defaultHomeNow) return@LaunchedEffect
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastRolePromptAt < 90_000L) return@LaunchedEffect
         lastRolePromptAt = now
@@ -539,7 +550,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         val result = snackbarHostState.showSnackbar(
             message = action.label,
             actionLabel = undoActionText,
-            duration = SnackbarDuration.Short
+            duration = if (action.label.length > 32) SnackbarDuration.Long else SnackbarDuration.Short
         )
         if (result == SnackbarResult.ActionPerformed) {
             viewModel.undoLastAction()
@@ -626,11 +637,16 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 Modifier.fillMaxSize()
             }
         ) {
+        val lockedDesktopHintText = stringResource(R.string.desktop_locked_hint)
+        val lockedDesktopHint: () -> Unit = remember(context, lockedDesktopHintText) {
+            { Toast.makeText(context, lockedDesktopHintText, Toast.LENGTH_SHORT).show() }
+        }
         CompositionLocalProvider(
             LocalLaunchReveal provides launchReveal,
             LocalHomeQuickActions provides homeQuickActions,
             com.gathin.phonehome.ui.components.LocalHomePinchEdit provides viewModel::startReorder,
-            com.gathin.phonehome.ui.components.LocalUndoAction provides viewModel::undoLastAction
+            com.gathin.phonehome.ui.components.LocalUndoAction provides viewModel::undoLastAction,
+            com.gathin.phonehome.ui.components.LocalLockedDesktopHint provides lockedDesktopHint
         ) {
         when {
             currentWallpaper != null -> {
@@ -847,6 +863,26 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     }
                     }
                 }
+            }
+        }
+        // Small, unobtrusive indicator that the desktop editing lock is on.
+        if (desktopLocked && !settingsVisible && !wallpapersOpen && !reorderMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp, end = 12.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x66000000)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Lock,
+                    contentDescription = stringResource(R.string.settings_lock_desktop),
+                    tint = Color.White,
+                    modifier = Modifier.size(15.dp)
+                )
             }
         }
         if (settingsPrepared || settingsMounted) {

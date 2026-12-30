@@ -721,6 +721,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val tokens = ArrayList<String>()
                 val newFolders = ArrayList<FolderData>()
                 val favApps = LinkedHashSet<String>()
+                val skippedLabels = LinkedHashSet<String>()
                 fun gap() { tokens += GAP_TOKEN_PREFIX + UUID.randomUUID().toString() }
                 for (page in result.pages) {
                     for (item in page.items) {
@@ -729,6 +730,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                                 val app = match(item.label)
                                 if (app == null) {
                                     // Keep the position of an app that is no longer installed.
+                                    item.label.takeIf { it.isNotBlank() }?.let { skippedLabels += it }
                                     gap()
                                 } else if (favApps.add(app.packageName)) {
                                     tokens += app.packageName
@@ -737,7 +739,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                                 }
                             }
                             "folder" -> {
-                                val pkgs = item.packages.mapNotNull { l -> match(l)?.packageName }.distinct()
+                                val matchedPkgs = ArrayList<String>()
+                                item.packages.forEach { label ->
+                                    val matched = match(label)
+                                    if (matched == null) {
+                                        label.takeIf { it.isNotBlank() }?.let { skippedLabels += it }
+                                    } else {
+                                        matchedPkgs += matched.packageName
+                                    }
+                                }
+                                val pkgs = matchedPkgs.distinct()
                                 if (pkgs.isEmpty()) {
                                     gap()
                                 } else {
@@ -759,7 +770,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val dockPkgs = result.dockLabels.mapNotNull { match(it)?.packageName }
                     .distinct().take(DockRules.MAX_APPS)
                 val folderApps = newFolders.flatMap { it.packages }.toSet()
-                recordUndo(R.string.undo_layout_imported, current)
+                val matchedCount = (favApps + folderApps).size
+                val summary = buildString {
+                    append(
+                        ctx.getString(
+                            R.string.layout_import_report_base,
+                            result.pages.size,
+                            newFolders.size,
+                            matchedCount
+                        )
+                    )
+                    if (skippedLabels.isNotEmpty()) {
+                        append(". ")
+                        append(ctx.getString(R.string.layout_import_report_skipped, skippedLabels.joinToString(", ")))
+                    }
+                    append(". ")
+                    append(ctx.getString(R.string.layout_import_no_widgets))
+                }
+                recordUndoWithLabel(summary, current)
                 settingsRepository.setFolders(newFolders)
                 // The imported pages/folders are stored for both modes. The user's current home mode
                 // is preserved: in "all apps on screens" the remaining installed apps are appended
@@ -935,10 +963,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var undoCounter = 0L
 
     private fun recordUndo(labelRes: Int, current: LauncherSettings) {
+        recordUndoWithLabel(getApplication<Application>().getString(labelRes), current)
+    }
+
+    private fun recordUndoWithLabel(label: String, current: LauncherSettings) {
         undoCounter += 1
         _undo.value = UndoSnapshot(
             id = undoCounter,
-            label = getApplication<Application>().getString(labelRes),
+            label = label,
             favoritePackages = current.favoritePackages,
             favoriteOrder = current.favoriteOrder,
             screenOrder = current.screenOrder,

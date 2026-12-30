@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
+import android.widget.Toast
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.gathin.phonehome.MainActivity
@@ -103,6 +104,13 @@ class LockAccessibilityService : AccessibilityService() {
         delay(600)
 
         for (pageIndex in 0 until 8) {
+            runCatching {
+                Toast.makeText(
+                    applicationContext,
+                    getString(com.gathin.phonehome.R.string.layout_import_progress_page, pageIndex + 1),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
             val root = rootInActiveWindow ?: break
             if (root.packageName?.toString() != stockPackage) break
 
