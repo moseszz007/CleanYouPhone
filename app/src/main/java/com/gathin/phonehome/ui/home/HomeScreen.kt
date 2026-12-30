@@ -143,6 +143,7 @@ fun HomeScreen(
     onAutoArrange: () -> Unit = {},
     editingLocked: Boolean = false,
     homeEpoch: Int = 0,
+    homePressTick: Int = 0,
     appWidgetHost: AppWidgetHost? = null,
     onAddWidget: () -> Unit = {},
     onDeleteWidget: (HomeAppWidget) -> Unit = {},
@@ -190,6 +191,10 @@ fun HomeScreen(
         // Returning home from an app keeps the current page (no jump); only transient overlays close.
         menuAnchor = null
         openFolderId = null
+    }
+    LaunchedEffect(homePressTick) {
+        // Stock-like HOME key: pressing Home while already on the desktop returns to the first page.
+        if (homePressTick > 0) page = 0
     }
     LaunchedEffect(allAppsMode) { page = 0 }
     val clockMenuModifier = Modifier.pointerInput(Unit) {

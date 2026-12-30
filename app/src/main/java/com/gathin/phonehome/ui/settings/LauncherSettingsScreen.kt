@@ -1,6 +1,7 @@
 ﻿package com.gathin.phonehome.ui.settings
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -1083,10 +1084,12 @@ private fun gestureActionLabel(action: String): String = stringResource(
         GestureActions.DRAWER -> R.string.gesture_drawer
         GestureActions.SEARCH -> R.string.gesture_search
         GestureActions.NOTIFICATIONS -> R.string.gesture_notifications
+        GestureActions.RECENTS -> R.string.gesture_recents
         else -> R.string.gesture_none
     }
 )
 
+@SuppressLint("BatteryLife")
 @Composable
 private fun DefaultHomeAndImportRows(
     ensureDefaultHome: Boolean,
@@ -1133,6 +1136,14 @@ private fun DefaultHomeAndImportRows(
     }
     var showImportDialog by remember { mutableStateOf(false) }
     var accessibilityOn by remember { mutableStateOf(false) }
+    var batteryTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { batteryTick++ }
+    val batteryUnrestricted = remember(batteryTick) {
+        runCatching {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            pm.isIgnoringBatteryOptimizations(context.packageName)
+        }.getOrDefault(false)
+    }
     Column {
         SwitchRow(
             title = stringResource(R.string.settings_ensure_default_home),
@@ -1152,6 +1163,33 @@ private fun DefaultHomeAndImportRows(
             onClick = {
                 accessibilityOn = com.gathin.phonehome.access.LayoutImport.isAccessibilityEnabled(context)
                 showImportDialog = true
+            }
+        )
+        SettingsRow(
+            title = stringResource(
+                if (batteryUnrestricted) R.string.settings_battery_unrestricted_ok
+                else R.string.settings_battery_unrestricted
+            ),
+            selected = batteryUnrestricted,
+            onClick = {
+                if (!batteryUnrestricted) {
+                    val launched = runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                                .setData("package:${context.packageName}".toUri())
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                        true
+                    }.getOrDefault(false)
+                    if (!launched) {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }
+                }
             }
         )
     }

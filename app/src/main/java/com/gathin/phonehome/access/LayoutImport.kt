@@ -119,8 +119,16 @@ object LayoutImport {
     }
 
     fun saveResult(context: Context, result: LayoutImportResult) {
+        val json = result.toJson()
         runCatching {
-            File(context.applicationContext.filesDir, RESULT_FILE).writeText(result.toJson(), Charsets.UTF_8)
+            File(context.applicationContext.filesDir, RESULT_FILE).writeText(json, Charsets.UTF_8)
+        }
+        // Debug builds keep a copy for diagnostics (readable with `run-as`).
+        if ((context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            runCatching {
+                File(context.applicationContext.filesDir, "layout_import_debug.json")
+                    .writeText(json, Charsets.UTF_8)
+            }
         }
         setActive(context, false)
     }

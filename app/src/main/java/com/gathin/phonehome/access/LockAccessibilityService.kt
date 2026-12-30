@@ -16,7 +16,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * Accessibility service:
@@ -71,6 +70,19 @@ class LockAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
+    private data class RawItem(
+        val label: String,
+        val box: LayoutImportParsing.Box,
+        val isFolder: Boolean,
+        val folderApps: MutableList<String> = ArrayList(),
+        var needOpen: Boolean = false,
+        val countHint: Int? = null,
+        val folderDesc: String = ""
+    ) {
+        val centerX: Float get() = box.centerX
+        val centerY: Float get() = box.centerY
+    }
+
     private suspend fun captureLayout(stockPackage: String) {
         val dm = resources.displayMetrics
         val sw = dm.widthPixels.toFloat()
@@ -80,37 +92,71 @@ class LockAccessibilityService : AccessibilityService() {
         val dockLabels = ArrayList<String>()
         val signatures = HashSet<String>()
 
+        // Start from the first page: HOME on the stock launcher scrolls back to page 0.
+        runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
+        delay(800)
+
         for (pageIndex in 0 until 8) {
-            delay(700)
             val root = rootInActiveWindow ?: break
             if (root.packageName?.toString() != stockPackage) break
 
             val raw = collectPageNodes(root, stockPackage, sw, sh, installedLabels)
             if (raw.isEmpty()) break
-            val sig = raw.map { it.label }.sorted().joinToString("|")
+            val sig = raw.joinToString("|") { item ->
+                item.label + ":" + item.folderApps.sorted().joinToString(",")
+            }
             if (sig in signatures) break
             signatures += sig
 
-            // Read folder contents by opening each candidate folder briefly.
-            for (item in raw) {
+            val dock = raw.filter { it.centerY > sh * 0.84f }
+            val pageGrid = raw.filter { it.centerY <= sh * 0.84f }
+            dock.forEach { d ->
+                if (d.label.isNotBlank() && d.label !in dockLabels) dockLabels += d.label
+            }
+
+            // Open only folders whose content is not fully exposed in the home preview.
+            for (item in pageGrid) {
                 if (!item.isFolder) continue
-                val inside = captureFolderApps(item, stockPackage, sw, sh, installedLabels)
-                if (inside.isNotEmpty()) {
-                    item.folderApps.addAll(inside)
-                } else {
-                    item.isFolder = false
+                val hint = item.countHint
+                if (item.needOpen || item.folderApps.isEmpty() ||
+                    (hint != null && item.folderApps.size < hint)
+                ) {
+                    val inside = captureFolderApps(item, stockPackage, sw, sh, installedLabels)
+                    if (inside.isNotEmpty()) {
+                        item.folderApps.clear()
+                        item.folderApps.addAll(inside)
+                    }
                 }
             }
 
-            raw.filter { it.centerY > sh * 0.84f }.forEach { d ->
-                if (d.label.isNotBlank() && d.label !in dockLabels) dockLabels += d.label
-            }
-            val grid = raw.filter { it.centerY <= sh * 0.84f }
-            if (grid.isNotEmpty()) {
-                pages += buildPage(grid, sw, sh, installedLabels)
+            if (pageGrid.isNotEmpty()) {
+                val parsed = pageGrid.map { item ->
+                    LayoutImportParsing.ParsedItem(
+                        kind = if (item.isFolder) "folder" else "app",
+                        label = item.label,
+                        packages = item.folderApps.toList(),
+                        box = item.box
+                    )
+                }
+                val parsedPage = LayoutImportParsing.buildPage(parsed)
+                if (parsedPage.cells.isNotEmpty()) {
+                    pages += LayoutImportPage(
+                        rows = parsedPage.rows,
+                        cols = parsedPage.cols,
+                        items = parsedPage.cells.map { cell ->
+                            LayoutImportItem(
+                                kind = cell.kind,
+                                label = cell.label,
+                                packages = cell.packages,
+                                large = cell.large
+                            )
+                        }
+                    )
+                }
             }
             if (pageIndex < 7) {
                 swipeLeft(sw, sh)
+                delay(450)
             }
         }
 
@@ -136,17 +182,6 @@ class LockAccessibilityService : AccessibilityService() {
         }
     }
 
-    private data class RawItem(
-        val label: String,
-        val cx: Float,
-        val cy: Float,
-        val centerY: Float,
-        val width: Float,
-        var isFolder: Boolean,
-        val bounds: Rect,
-        val folderApps: MutableList<String> = ArrayList()
-    )
-
     private fun installedAppLabels(): Set<String> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val pm = packageManager
@@ -159,13 +194,10 @@ class LockAccessibilityService : AccessibilityService() {
             }
         }.getOrDefault(emptyList())
         return list.mapNotNull { runCatching { it.loadLabel(pm).toString() }.getOrNull() }
-            .map { normalizeLabel(it) }
+            .map { LayoutImportParsing.normalizeLabel(it) }
             .filter { it.isNotEmpty() }
             .toSet()
     }
-
-    private fun normalizeLabel(value: String): String =
-        value.lowercase().replace('ё', 'е').replace(Regex("\\s+"), " ").trim()
 
     private fun collectPageNodes(
         root: AccessibilityNodeInfo,
@@ -174,55 +206,135 @@ class LockAccessibilityService : AccessibilityService() {
         sh: Float,
         installedLabels: Set<String>
     ): List<RawItem> {
-        val result = LinkedHashMap<String, RawItem>()
+        val result = ArrayList<RawItem>()
+        val seenKeys = HashSet<String>()
         val rect = Rect()
+
+        fun withinNodeBounds(node: AccessibilityNodeInfo, box: Rect): Boolean {
+            // A node counted as a page item must be a leaf-like cell, not a full-screen container.
+            val w = box.width().toFloat()
+            val h = box.height().toFloat()
+            return w in sw * 0.15f..sw * 0.55f && h in sh * 0.06f..sh * 0.30f
+        }
+
+        fun folderChildLabels(folderNode: AccessibilityNodeInfo, folderLabel: String): MutableList<String> {
+            val apps = LinkedHashSet<String>()
+            val folderNorm = LayoutImportParsing.normalizeLabel(folderLabel)
+            fun scan(node: AccessibilityNodeInfo, depth: Int) {
+                if (depth > 12) return
+                if (node.packageName?.toString() != stockPackage) return
+                val label = LayoutImportParsing.appLabel(
+                    node.text?.toString(),
+                    node.contentDescription?.toString(),
+                    installedLabels
+                )
+                if (label != null) {
+                    val norm = LayoutImportParsing.normalizeLabel(label)
+                    if (norm != folderNorm && norm in installedLabels) apps += label
+                }
+                for (i in 0 until node.childCount) {
+                    val child = node.getChild(i) ?: continue
+                    scan(child, depth + 1)
+                }
+            }
+            for (i in 0 until folderNode.childCount) {
+                val child = folderNode.getChild(i) ?: continue
+                scan(child, 0)
+            }
+            return apps.toMutableList()
+        }
+
         fun visit(node: AccessibilityNodeInfo, depth: Int) {
-            if (depth > 30) return
-            if (node.packageName?.toString() == stockPackage) {
-                val label = (node.contentDescription?.toString()?.trim().orEmpty().ifEmpty {
-                    node.text?.toString()?.trim().orEmpty()
-                })
-                if (label.isNotEmpty() && (node.isClickable || node.isLongClickable)) {
+            if (depth > 40) return
+            if (node.packageName?.toString() != stockPackage) return
+            val desc = node.contentDescription?.toString()?.trim().orEmpty()
+            val text = node.text?.toString()?.trim().orEmpty()
+
+            if (LayoutImportParsing.isFolderDesc(desc) && node.isClickable) {
+                node.getBoundsInScreen(rect)
+                if (withinNodeBounds(node, rect)) {
+                    val name = LayoutImportParsing.folderName(desc) ?: return
+                    val box = LayoutImportParsing.Box(rect.left, rect.top, rect.right, rect.bottom)
+                    val key = "F|${box.left / 8}_${box.top / 8}_${box.right / 8}_${box.bottom / 8}"
+                    if (seenKeys.add(key)) {
+                        val hint = LayoutImportParsing.folderCountHint(desc)
+                        val mini = folderChildLabels(node, name)
+                        val needsOpen = LayoutImportParsing.folderNeedsOpen(desc) ||
+                            mini.isEmpty() || (hint != null && mini.size < hint)
+                        result += RawItem(
+                            label = name,
+                            box = box,
+                            isFolder = true,
+                            folderApps = mini,
+                            needOpen = needsOpen,
+                            countHint = hint,
+                            folderDesc = desc
+                        )
+                    }
+                }
+                // Never descend into a folder: its mini icons are part of the folder, not page icons.
+                return
+            }
+
+            if (node.isClickable && (desc.isNotEmpty() || text.isNotEmpty())) {
+                val label = LayoutImportParsing.appLabel(text, desc, installedLabels)
+                if (label != null) {
                     node.getBoundsInScreen(rect)
-                    val w = rect.width().toFloat()
-                    val h = rect.height().toFloat()
-                    if (w in sw * 0.075f..sw * 0.6f && h in sh * 0.03f..sh * 0.25f) {
-                        val cx = rect.exactCenterX()
-                        val cy = rect.exactCenterY()
-                        val key = "${(rect.left / 12)}_${(rect.top / 12)}_${(rect.right / 12)}_${(rect.bottom / 12)}"
-                        if (key !in result) {
-                            val norm = normalizeLabel(stripFolderSuffix(label))
-                            val lower = label.lowercase()
-                            val isFolder = lower.contains("папк") || lower.contains("folder") ||
-                                norm !in installedLabels
-                            result[key] = RawItem(
-                                label = stripFolderSuffix(label),
-                                cx = cx,
-                                cy = cy,
-                                centerY = cy,
-                                width = w,
-                                isFolder = isFolder,
-                                bounds = Rect(rect)
-                            )
+                    if (withinNodeBounds(node, rect)) {
+                        val box = LayoutImportParsing.Box(rect.left, rect.top, rect.right, rect.bottom)
+                        val key = "A|${box.left / 8}_${box.top / 8}_${box.right / 8}_${box.bottom / 8}"
+                        if (seenKeys.add(key)) {
+                            result += RawItem(label = label, box = box, isFolder = false)
                         }
+                        return
                     }
                 }
             }
+
+            // Skip content of app widgets: their nodes are not clickable labels and can be huge.
+            val cls = node.className?.toString().orEmpty()
+            if (cls.contains("AppWidgetHostView", ignoreCase = true)) return
+
             for (i in 0 until node.childCount) {
                 val child = node.getChild(i) ?: continue
                 visit(child, depth + 1)
             }
         }
+
         visit(root, 0)
-        return result.values.toList()
+        return result
     }
 
-    private fun stripFolderSuffix(raw: String): String {
-        var s = raw.trim()
-        s = s.replace(Regex("(?i)^(папка|folder|folder:)[:\\s-]+"), "")
-        s = s.replace(Regex("(?i),?\\s*(приложений|apps?|items?)\\s*[:\\-]?\\s*\\d+.*$"), "")
-        s = s.replace(Regex("^[«\"']+|[»\"']+$"), "")
-        return s.trim().ifEmpty { raw.trim() }
+    private fun findFolderNodeByDesc(
+        node: AccessibilityNodeInfo,
+        stockPackage: String,
+        folderDesc: String,
+        depth: Int = 0
+    ): AccessibilityNodeInfo? {
+        if (depth > 40) return null
+        if (node.packageName?.toString() != stockPackage) return null
+        val desc = node.contentDescription?.toString()?.trim().orEmpty()
+        if (desc == folderDesc && node.isClickable) return node
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            findFolderNodeByDesc(child, stockPackage, folderDesc, depth + 1)?.let { return it }
+        }
+        return null
+    }
+
+    private fun treeHasFolderNodes(
+        node: AccessibilityNodeInfo,
+        stockPackage: String,
+        depth: Int = 0
+    ): Boolean {
+        if (depth > 40) return false
+        if (node.packageName?.toString() != stockPackage) return false
+        if (LayoutImportParsing.isFolderDesc(node.contentDescription?.toString())) return true
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            if (treeHasFolderNodes(child, stockPackage, depth + 1)) return true
+        }
+        return false
     }
 
     private suspend fun captureFolderApps(
@@ -232,145 +344,57 @@ class LockAccessibilityService : AccessibilityService() {
         sh: Float,
         installedLabels: Set<String>
     ): List<String> {
-        tap(folder.cx, folder.cy)
-        delay(750)
-        val root = rootInActiveWindow
-        val apps = LinkedHashSet<String>()
-        if (root != null) {
-            val rect = Rect()
-            fun visit(node: AccessibilityNodeInfo, depth: Int) {
-                if (depth > 30) return
-                if (node.packageName?.toString() == stockPackage) {
-                    val label = (node.contentDescription?.toString()?.trim().orEmpty().ifEmpty {
-                        node.text?.toString()?.trim().orEmpty()
-                    })
-                    if (label.isNotEmpty() && (node.isClickable || node.isLongClickable)) {
-                        node.getBoundsInScreen(rect)
-                        val w = rect.width().toFloat()
-                        val h = rect.height().toFloat()
-                        if (w in sw * 0.04f..sw * 0.4f && h in sh * 0.02f..sh * 0.18f) {
-                            val norm = normalizeLabel(label)
-                            if (norm != normalizeLabel(folder.label) &&
-                                norm in installedLabels && label.length < 80
-                            ) {
-                                apps += label
-                            }
-                        }
-                    }
-                }
-                for (i in 0 until node.childCount) {
-                    node.getChild(i)?.let { visit(it, depth + 1) }
-                }
-            }
-            visit(root, 0)
+        // Prefer the accessibility ACTION_CLICK on the folder node: it is reliable regardless of
+        // screen coordinates and does not depend on gesture dispatch reaching the stock launcher.
+        val before = rootInActiveWindow
+        val node = if (before != null && before.packageName?.toString() == stockPackage && folder.folderDesc.isNotEmpty()) {
+            findFolderNodeByDesc(before, stockPackage, folder.folderDesc)
+        } else {
+            null
         }
+        var clicked = false
+        if (node != null) {
+            runCatching { node.refresh() }
+            clicked = runCatching { node.performAction(AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)
+        }
+        if (!clicked) {
+            tap(folder.centerX, folder.centerY)
+        }
+        delay(950)
+        val root = rootInActiveWindow
+        if (root == null || root.packageName?.toString() != stockPackage) {
+            // A click opened an app instead of the folder; go back and report no content.
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            delay(450)
+            return emptyList()
+        }
+        // Still on the home grid (folder nodes still visible): the folder did not open, so do NOT
+        // scan the whole page or its icons would be mistaken for folder contents.
+        if (treeHasFolderNodes(root, stockPackage)) {
+            return emptyList()
+        }
+        val apps = LinkedHashSet<String>()
+        val folderNorm = LayoutImportParsing.normalizeLabel(folder.label)
+        fun visit(node: AccessibilityNodeInfo, depth: Int) {
+            if (depth > 30) return
+            if (node.packageName?.toString() != stockPackage) return
+            val label = LayoutImportParsing.appLabel(
+                node.text?.toString(),
+                node.contentDescription?.toString(),
+                installedLabels
+            )
+            if (label != null) {
+                val norm = LayoutImportParsing.normalizeLabel(label)
+                if (norm != folderNorm && norm in installedLabels) apps += label
+            }
+            for (i in 0 until node.childCount) {
+                node.getChild(i)?.let { visit(it, depth + 1) }
+            }
+        }
+        visit(root, 0)
         performGlobalAction(GLOBAL_ACTION_BACK)
         delay(500)
         return apps.toList()
-    }
-
-    private fun buildPage(
-        items: List<RawItem>,
-        sw: Float,
-        sh: Float,
-        installedLabels: Set<String>
-    ): LayoutImportPage {
-        val medianW = items.map { it.width }.sorted().let { it[it.size / 2] }.coerceAtLeast(1f)
-        val colTol = sw * 0.05f
-        val rowTol = sh * 0.035f
-        val xs = clusterCenters(items.map { it.cx }, colTol)
-        val ys = clusterCenters(items.map { it.cy }, rowTol)
-        val cols = xs.size.coerceIn(1, 6)
-        val rows = ys.size.coerceIn(1, 8)
-        fun nearest(list: List<Float>, value: Float): Int {
-            var best = 0
-            var bestDist = Float.MAX_VALUE
-            for (i in list.indices) {
-                val d = abs(list[i] - value)
-                if (d < bestDist) {
-                    bestDist = d
-                    best = i
-                }
-            }
-            return best
-        }
-        data class Cell(val row: Int, val col: Int, val item: RawItem)
-        val cells = ArrayList<Cell>()
-        for (item in items) {
-            val col = nearest(xs, item.cx).coerceIn(0, cols - 1)
-            val row = nearest(ys, item.cy).coerceIn(0, rows - 1)
-            item.isFolder = item.isFolder && item.folderApps.isNotEmpty()
-            val large = item.isFolder && item.width > medianW * 1.45f
-            cells += Cell(row, col, item)
-        }
-        val snapshot = cells.map { Triple(it.row, it.col, it.item.isFolder && it.item.width > medianW * 1.45f) }
-        val occupied = Array(rows) { BooleanArray(cols) }
-        val origin = Array(rows) { arrayOfNulls<RawItem>(cols) }
-        for ((row, col, isLarge) in snapshot) {
-            val item = cells.firstOrNull { it.row == row && it.col == col }?.item ?: continue
-            if (occupied[row][col]) continue
-            origin[row][col] = item
-            occupied[row][col] = true
-            if (isLarge) {
-                if (col + 1 < cols && !occupied[row][col + 1]) occupied[row][col + 1] = true
-                if (row + 1 < rows && !occupied[row + 1][col]) occupied[row + 1][col] = true
-                if (row + 1 < rows && col + 1 < cols && !occupied[row + 1][col + 1]) occupied[row + 1][col + 1] = true
-            }
-        }
-        val tokens = ArrayList<LayoutImportItem>()
-        for (r in 0 until rows) {
-            for (c in 0 until cols) {
-                val item = origin[r][c]
-                if (item != null) {
-                    val large = item.isFolder && item.width > medianW * 1.45f
-                    if (item.isFolder && item.folderApps.isNotEmpty()) {
-                        tokens += LayoutImportItem(
-                            kind = "folder",
-                            label = item.label,
-                            packages = item.folderApps.toList(),
-                            large = large
-                        )
-                    } else {
-                        tokens += LayoutImportItem(kind = "app", label = item.label)
-                    }
-                } else if (!occupied[r][c]) {
-                    tokens += LayoutImportItem(kind = "gap")
-                }
-            }
-        }
-        return LayoutImportPage(rows = rows, cols = cols, items = tokens)
-    }
-
-    private fun clusterCenters(values: List<Float>, tolerance: Float): List<Float> {
-        if (values.isEmpty()) return emptyList()
-        val sorted = values.sorted()
-        val result = ArrayList<Float>()
-        var sum = sorted[0]
-        var count = 1
-        for (i in 1 until sorted.size) {
-            if (sorted[i] - (sum / count) <= tolerance) {
-                sum += sorted[i]
-                count++
-            } else {
-                result += sum / count
-                sum = sorted[i]
-                count = 1
-            }
-        }
-        result += sum / count
-        return result.sorted().distinctBy { (it / tolerance).toInt() }
-            .let { centroids ->
-                // merge centroids closer than tolerance again after averaging
-                val merged = ArrayList<Float>()
-                for (c in centroids) {
-                    if (merged.isNotEmpty() && abs(merged.last() - c) <= tolerance) {
-                        merged[merged.size - 1] = (merged.last() + c) / 2f
-                    } else {
-                        merged += c
-                    }
-                }
-                merged
-            }
     }
 
     private fun tap(x: Float, y: Float) {
@@ -411,6 +435,8 @@ class LockAccessibilityService : AccessibilityService() {
         fun expandNotifications(): Boolean = perform(GLOBAL_ACTION_NOTIFICATIONS)
 
         fun expandQuickSettings(): Boolean = perform(GLOBAL_ACTION_QUICK_SETTINGS)
+
+        fun openRecents(): Boolean = perform(GLOBAL_ACTION_RECENTS)
 
         private fun perform(action: Int): Boolean {
             val service = instance ?: return false

@@ -36,6 +36,10 @@
     <string name="gesture_drawer">App drawer</string>
     <string name="gesture_search">App search</string>
     <string name="gesture_notifications">Notification shade</string>
+    <string name="gesture_recents">Recent apps</string>
+    <string name="recents_accessibility_needed">Enable CleanYouPhone accessibility service for recent apps</string>
+    <string name="settings_battery_unrestricted">Run in background without limits</string>
+    <string name="settings_battery_unrestricted_ok">Background running allowed</string>
     <string name="gesture_none">Nothing</string>
     <string name="settings_accessibility_access">Accessibility service</string>
     <string name="settings_section_notifications">NOTIFICATIONS</string>

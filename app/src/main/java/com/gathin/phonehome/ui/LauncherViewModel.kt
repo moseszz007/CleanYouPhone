@@ -186,6 +186,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _launcherResumeTick = MutableStateFlow(0)
     val launcherResumeTick: StateFlow<Int> = _launcherResumeTick.asStateFlow()
 
+    private val _homePressTick = MutableStateFlow(0)
+    val homePressTick: StateFlow<Int> = _homePressTick.asStateFlow()
+
+    /** HOME pressed while the launcher is already in front: close overlays and return to page 0. */
+    fun onHomeKeyPressed() {
+        goHome()
+        _homeEpoch.value += 1
+        _homePressTick.value += 1
+    }
+
     private var lastLauncherResumeAt = 0L
 
     /**
@@ -671,41 +681,59 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val current = settingsRepository.settings.first()
                 val installed = apps.value
                 if (installed.isEmpty()) return@withLock
-                fun norm(s: String): String =
-                    s.lowercase().replace('ё', 'е').replace(Regex("\\s+"), " ").trim()
+                fun norm(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.normalizeLabel(s)
+                fun core(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.coreLabel(s)
                 val byLabel = installed.groupBy { norm(it.label) }
+                val byCore = installed.groupBy { core(it.label) }
                 fun match(label: String): AppInfo? {
                     val n = norm(label)
                     if (n.isEmpty()) return null
                     byLabel[n]?.firstOrNull()?.let { return it }
-                    return installed.firstOrNull {
+                    val c = core(label)
+                    if (c.isNotEmpty()) {
+                        val byCoreMatch = byCore[c].orEmpty().distinctBy { it.packageName }
+                        if (byCoreMatch.size == 1) return byCoreMatch.first()
+                    }
+                    val fuzzy = installed.filter {
                         val l = norm(it.label)
                         l.isNotEmpty() && minOf(l.length, n.length) >= 4 && (l.startsWith(n) || n.startsWith(l))
-                    }
+                    }.distinctBy { it.packageName }
+                    return if (fuzzy.size == 1) fuzzy.first() else null
                 }
                 val tokens = ArrayList<String>()
                 val newFolders = ArrayList<FolderData>()
                 val favApps = LinkedHashSet<String>()
+                fun gap() { tokens += GAP_TOKEN_PREFIX + UUID.randomUUID().toString() }
                 for (page in result.pages) {
                     for (item in page.items) {
                         when (item.kind) {
                             "app" -> {
-                                val app = match(item.label) ?: continue
-                                if (favApps.add(app.packageName)) tokens += app.packageName
+                                val app = match(item.label)
+                                if (app == null) {
+                                    // Keep the position of an app that is no longer installed.
+                                    gap()
+                                } else if (favApps.add(app.packageName)) {
+                                    tokens += app.packageName
+                                } else {
+                                    gap()
+                                }
                             }
                             "folder" -> {
                                 val pkgs = item.packages.mapNotNull { l -> match(l)?.packageName }.distinct()
-                                if (pkgs.isEmpty()) continue
-                                val folder = FolderData(
-                                    id = UUID.randomUUID().toString(),
-                                    name = item.label.ifBlank { ctx.getString(R.string.folder_default_name) },
-                                    packages = pkgs,
-                                    large = item.large
-                                )
-                                newFolders += folder
-                                tokens += FOLDER_TOKEN_PREFIX + folder.id
+                                if (pkgs.isEmpty()) {
+                                    gap()
+                                } else {
+                                    val folder = FolderData(
+                                        id = UUID.randomUUID().toString(),
+                                        name = item.label.ifBlank { ctx.getString(R.string.folder_default_name) },
+                                        packages = pkgs,
+                                        large = item.large
+                                    )
+                                    newFolders += folder
+                                    tokens += FOLDER_TOKEN_PREFIX + folder.id
+                                }
                             }
-                            else -> tokens += GAP_TOKEN_PREFIX + UUID.randomUUID().toString()
+                            else -> gap()
                         }
                     }
                 }
@@ -714,12 +742,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     .distinct().take(DockRules.MAX_APPS)
                 recordUndo(R.string.undo_layout_imported, current)
                 settingsRepository.setFolders(newFolders)
-                if (current.homeMode == HomeMode.ALL_APPS) {
-                    settingsRepository.setScreenOrder(tokens)
-                } else {
-                    settingsRepository.setFavorites(favApps)
-                    settingsRepository.setFavoriteOrder(tokens)
-                    settingsRepository.setFavoritesInitialized(true)
+                // Stock-like home: only the copied pages live on the desktop, all other apps stay
+                // in the app drawer (swipe up), exactly like the stock launcher. This also avoids
+                // dumping every installed app onto the imported pages in "all apps on screens" mode.
+                settingsRepository.setFavorites(favApps)
+                settingsRepository.setFavoriteOrder(tokens)
+                settingsRepository.setFavoritesInitialized(true)
+                if (current.homeMode != HomeMode.DRAWER) {
+                    settingsRepository.setHomeMode(HomeMode.DRAWER)
                 }
                 if (dockPkgs.isNotEmpty()) settingsRepository.setDock(dockPkgs)
                 _launcherResumeTick.value += 1
@@ -873,7 +903,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             favoritePackages = current.favoritePackages,
             favoriteOrder = current.favoriteOrder,
             screenOrder = current.screenOrder,
-            folders = current.folders
+            folders = current.folders,
+            homeMode = current.homeMode,
+            dockPackages = current.dockPackages
         )
     }
 
@@ -897,6 +929,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 settingsRepository.setFolders(snapshot.folders)
                 settingsRepository.setFavoriteOrder(snapshot.favoriteOrder)
                 settingsRepository.setScreenOrder(snapshot.screenOrder)
+                snapshot.homeMode?.let { if (it != current.homeMode) settingsRepository.setHomeMode(it) }
+                if (snapshot.dockPackages != current.dockPackages) {
+                    settingsRepository.setDock(snapshot.dockPackages)
+                }
             }
         }
     }
@@ -1718,5 +1754,7 @@ data class UndoSnapshot(
     val favoritePackages: Set<String>,
     val favoriteOrder: List<String>,
     val screenOrder: List<String>,
-    val folders: List<FolderData>
+    val folders: List<FolderData>,
+    val homeMode: HomeMode? = null,
+    val dockPackages: List<String> = emptyList()
 )

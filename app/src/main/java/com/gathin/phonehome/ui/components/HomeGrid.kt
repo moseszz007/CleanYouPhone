@@ -165,6 +165,8 @@ fun HomeGrid(
     var hoverFolderKey by remember { mutableStateOf<String?>(null) }
     var combineKey by remember { mutableStateOf<String?>(null) }
     var combineArmed by remember { mutableStateOf(false) }
+    var folderDropKey by remember { mutableStateOf<String?>(null) }
+    var folderDropArmed by remember { mutableStateOf(false) }
     var containerOrigin by remember { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var dragLocal by remember { mutableStateOf(Offset.Zero) }
@@ -185,6 +187,7 @@ fun HomeGrid(
     val dirSign = if (rtl) -1f else 1f
     var swipeDrag by remember { mutableFloatStateOf(0f) }
     var swipeSettleJob by remember { mutableStateOf<Job?>(null) }
+    var returnJob by remember { mutableStateOf<Job?>(null) }
     val gridScope = rememberCoroutineScope()
     val currentPage = rememberUpdatedState(page)
     val currentPageCount = rememberUpdatedState(pageCount)
@@ -272,9 +275,20 @@ fun HomeGrid(
     LaunchedEffect(combineKey, draggingKey) {
         val key = combineKey
         if (key != null && draggingKey != null) {
-            delay(600L)
+            delay(450L)
             if (combineKey == key && draggingKey != null) {
                 combineArmed = true
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }
+    }
+
+    LaunchedEffect(folderDropKey, draggingKey) {
+        val key = folderDropKey
+        if (key != null && draggingKey != null) {
+            delay(450L)
+            if (folderDropKey == key && draggingKey != null) {
+                folderDropArmed = true
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         }
@@ -292,6 +306,8 @@ fun HomeGrid(
         hoverFolderKey = null
         combineKey = null
         combineArmed = false
+        folderDropKey = null
+        folderDropArmed = false
         dragEdgeDir = 0
         reorderDirty = false
         pressedKey = null
@@ -299,27 +315,53 @@ fun HomeGrid(
 
     fun trimmedOrder(list: List<HomeItem>): List<HomeItem> = list.dropLastWhile { it is HomeItem.Gap }
 
-    fun slotAtPointer(pointerRoot: Offset): Int? {
-        val start = pageStartNow.value
-        val end = pageEndNow.value
-        for (g in start until end) {
-            val base = slotBounds[g] ?: continue
-            val item = order.getOrNull(g)
-            val rect = if (
-                item is HomeItem.Folder && item.folder.large && cellHeightPx > 0f
-            ) {
-                val fullHeight = 2 * cellHeightPx + spacingPx
-                if (base.height < fullHeight) {
-                    Rect(base.left, base.top, base.right, base.top + fullHeight)
-                } else {
-                    base
-                }
+    fun slotRectFor(g: Int): Rect? {
+        val base = slotBounds[g] ?: return null
+        val item = order.getOrNull(g)
+        return if (item is HomeItem.Folder && item.folder.large && cellHeightPx > 0f) {
+            val fullHeight = 2 * cellHeightPx + spacingPx
+            if (base.height < fullHeight) {
+                Rect(base.left, base.top, base.right, base.top + fullHeight)
             } else {
                 base
             }
-            if (rect.contains(pointerRoot)) return g
+        } else {
+            base
+        }
+    }
+
+    fun slotAtPoint(pointRoot: Offset): Int? {
+        val start = pageStartNow.value
+        val end = pageEndNow.value
+        for (g in start until end) {
+            val rect = slotRectFor(g) ?: continue
+            if (rect.contains(pointRoot)) return g
         }
         return null
+    }
+
+    /**
+     * Folder hit-test for the dragged icon CENTER with an enlarged zone (1.3x the folder bounds)
+     * so folders are easy to hit, like in stock launchers. Returns the folder item or null.
+     */
+    fun folderAtPoint(pointRoot: Offset): HomeItem.Folder? {
+        val start = pageStartNow.value
+        val end = pageEndNow.value
+        var best: HomeItem.Folder? = null
+        var bestArea = Float.MAX_VALUE
+        for (g in start until end) {
+            val item = order.getOrNull(g) as? HomeItem.Folder ?: continue
+            val rect = slotRectFor(g) ?: continue
+            val hit = DragMath.folderHitRect(rect)
+            if (hit.contains(pointRoot)) {
+                val area = rect.width * rect.height
+                if (area < bestArea) {
+                    bestArea = area
+                    best = item
+                }
+            }
+        }
+        return best
     }
 
     fun swapSlots(fromGlobal: Int, toGlobal: Int) {
@@ -345,49 +387,58 @@ fun HomeGrid(
         reorderNow.value(clean.map { it.token })
     }
 
+    /**
+     * Applies the drop using the CENTER of the dragged icon (not the finger position).
+     * Returns true when the drop was consumed/applied; false means the drag is cancelled and
+     * the icon must return to its original slot.
+     */
     fun finishDrop(
         item: HomeItem,
-        pointerRoot: Offset,
+        centerRoot: Offset,
         overDock: Boolean,
         deleteRect: Rect?,
-        combineTarget: HomeItem.App? = null
-    ) {
+        combineTarget: HomeItem.App? = null,
+        folderTarget: HomeItem.Folder? = null,
+        hoverFolderUnarmed: Boolean = false
+    ): Boolean {
         if (item is HomeItem.App) {
-            if (infoTargetRect?.contains(pointerRoot) == true) {
+            if (infoTargetRect?.contains(centerRoot) == true) {
                 quickActions.onAppInfo(item.app)
-                return
+                return true
             }
-            if (uninstallTargetRect?.contains(pointerRoot) == true) {
+            if (uninstallTargetRect?.contains(centerRoot) == true) {
                 quickActions.onUninstall(item.app)
-                return
+                return true
             }
         }
         val myGlobal = order.indexOfFirst { it.key == item.key }
-        val global = slotAtPointer(pointerRoot)
-        val entry = global?.let { g -> order.getOrNull(g) ?: HomeItem.Gap("empty") }
-        val aboveGrid = pointerRoot.y < containerOrigin.y
-        val overDelete = deleteRect?.contains(pointerRoot) == true
+        val global = slotAtPoint(centerRoot)
+        val aboveGrid = centerRoot.y < containerOrigin.y
+        val overDelete = deleteRect?.contains(centerRoot) == true
         val slots = DockRules.MAX_APPS
         val slotRects = dockSlotRects?.invoke().orEmpty()
         val dockSlot = if (slotRects.isNotEmpty()) {
-            slotRects.indices.minByOrNull { i -> abs(slotRects[i].center.x - pointerRoot.x) } ?: 0
+            slotRects.indices.minByOrNull { i -> abs(slotRects[i].center.x - centerRoot.x) } ?: 0
         } else {
             dockRect?.invoke()?.let { rect ->
                 if (rect.width > 0f) {
-                    (((pointerRoot.x - rect.left) / (rect.width / slots.toFloat())).toInt()).coerceIn(0, slots - 1)
+                    (((centerRoot.x - rect.left) / (rect.width / slots.toFloat())).toInt()).coerceIn(0, slots - 1)
                 } else {
                     0
                 }
             } ?: 0
         }
+        // An unarmed folder hover is not a valid drop: cancel and let the icon fly back.
+        if (hoverFolderUnarmed && item is HomeItem.App) return false
         when {
             overDock && item is HomeItem.App -> {
                 val clean = trimmedOrder(order.filterNot { it.key == item.key })
                 order = clean
                 reorderNow.value(clean.map { it.token })
                 dropToDock.value(item.app, dockSlot)
+                return true
             }
-            !allAppsMode && global == null && (overDelete || aboveGrid) -> {
+            !allAppsMode && (overDelete || (global == null && aboveGrid)) -> {
                 val clean = trimmedOrder(order.filterNot { it.key == item.key })
                 order = clean
                 when (item) {
@@ -396,35 +447,40 @@ fun HomeGrid(
                     is HomeItem.AppWidget -> widgetActionsNow.value.onDelete(item.widget)
                     else -> Unit
                 }
+                return true
             }
-            entry is HomeItem.Folder && item is HomeItem.App -> {
+            folderTarget != null && item is HomeItem.App -> {
                 val clean = trimmedOrder(order.filterNot { it.key == item.key })
                 order = clean
                 reorderNow.value(clean.map { it.token })
-                dropToFolder.value(entry.folder, item.app)
+                dropToFolder.value(folderTarget.folder, item.app)
+                return true
             }
             combineTarget != null && item is HomeItem.App && combineTarget.key != item.key -> {
                 val clean = trimmedOrder(order.filterNot { it.key == item.key })
                 order = clean
                 combineToFolder.value(combineTarget.app, item.app)
+                return true
             }
             global != null && global != myGlobal -> {
                 val target = order.getOrNull(global)
                 if (target == null || target is HomeItem.Gap) {
                     moveToSlot(item, global)
+                    return true
                 } else if (myGlobal >= 0) {
                     swapSlots(myGlobal, global)
                     val clean = trimmedOrder(order)
                     order = clean
                     reorderNow.value(clean.map { it.token })
+                    return true
+                } else {
+                    return false
                 }
             }
             else -> {
-                if (reorderDirty) {
-                    val clean = trimmedOrder(order)
-                    order = clean
-                    reorderNow.value(clean.map { it.token })
-                }
+                // Dropped back on its own cell: nothing to change, no fly-back needed.
+                if (global != null && global == myGlobal) return true
+                return false
             }
         }
     }
@@ -432,34 +488,137 @@ fun HomeGrid(
     val swipeUp by rememberUpdatedState(onSwipeUp)
     val swipeDown by rememberUpdatedState(onSwipeDown)
 
+    /** Animates a cancelled drag's overlay smoothly back to its original slot, then reveals it. */
+    fun startReturnAnimation(targetLocal: Offset) {
+        returnJob?.cancel()
+        val from = dragLocal
+        returnJob = gridScope.launch {
+            if (effects && (targetLocal - from).getDistance() > 0.5f) {
+                val anim = Animatable(0f)
+                anim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 170, easing = FastOutSlowInEasing)
+                ) {
+                    dragLocal = Offset(
+                        from.x + (targetLocal.x - from.x) * value,
+                        from.y + (targetLocal.y - from.y) * value
+                    )
+                }
+            } else {
+                dragLocal = targetLocal
+            }
+            clearDragState()
+            returnJob = null
+        }
+    }
+
     suspend fun AwaitPointerEventScope.runDrag(
         pointerId: PointerId,
         item: HomeItem,
         startPointerRoot: Offset,
-        dragBase: Offset,
+        itemCenterRoot: Offset,
         startActive: Boolean
     ) {
         var pointerRoot = startPointerRoot
         var lastOverDock = false
-        var moved = startActive
-        var movedDistance = if (startActive) Float.MAX_VALUE else 0f
         val slop = viewConfiguration.touchSlop
-        itemGestureActive = true
-        // The picked-up icon is lifted right away (haptic + overlay) so the gesture feels grabbed;
-        // `moved` still tells the release handler whether this was a drag or just a long press.
-        dragActive = true
-        reorderDirty = false
-        pressedKey = null
-        draggingKey = item.key
-        draggingItem = item
-        // Center the lifted icon exactly under the finger so it never drifts sideways.
-        dragLocal = pointerRoot - containerOrigin - Offset(overlaySize / 2f, overlaySize / 2f)
-        dragEdgeDir = 0
-        hoverFolderKey = null
-        combineKey = null
-        combineArmed = false
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        // Vector from the icon center to the finger at grab time. Preserved for the whole drag
+        // so the icon moves exactly with the finger without jumping to its tip.
+        val grabOffset = DragMath.grabOffset(startPointerRoot, itemCenterRoot)
+        val originalOrder = order
+        val originalGlobal = order.indexOfFirst { it.key == item.key }
+        val startPage = currentPage.value
+        val startCenterRoot = itemCenterRoot
+        var active = false
+        var returning = false
+
+        fun centerRootNow(): Offset = DragMath.dragCenter(pointerRoot, grabOffset)
+
+        fun localForCenter(centerRoot: Offset): Offset =
+            DragMath.overlayTopLeft(centerRoot, containerOrigin, overlaySize)
+
+        fun activateDrag() {
+            if (active) return
+            active = true
+            itemGestureActive = true
+            dragActive = true
+            reorderDirty = false
+            pressedKey = null
+            draggingKey = item.key
+            draggingItem = item
+            dragLocal = localForCenter(centerRootNow())
+            dragEdgeDir = 0
+            hoverFolderKey = null
+            combineKey = null
+            combineArmed = false
+            folderDropKey = null
+            folderDropArmed = false
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+
+        fun fireLongPress() {
+            val anchor = originalGlobal.takeIf { it >= 0 }?.let { g -> slotBounds[g] }
+            when (item) {
+                is HomeItem.App -> longPressNow.value(item.app, anchor)
+                is HomeItem.Folder -> openFolderNow.value(item.folder)
+                is HomeItem.AppWidget -> widgetActionsNow.value.onLongPress(item.widget, anchor)
+                else -> Unit
+            }
+        }
+
+        fun returnToOrigin(): Boolean {
+            order = originalOrder
+            reorderDirty = false
+            hoverFolderKey = null
+            combineKey = null
+            combineArmed = false
+            folderDropKey = null
+            folderDropArmed = false
+            hoverToDock.value(false)
+            val targetCenterRoot = slotBounds[originalGlobal]?.center ?: startCenterRoot
+            val targetLocal = localForCenter(targetCenterRoot)
+            if (currentPage.value != startPage) pageChangeNow.value(startPage)
+            // Animate from the non-restricted grid scope; keep the overlay visible until done.
+            startReturnAnimation(targetLocal)
+            return true
+        }
+
         try {
+            if (startActive) {
+                activateDrag()
+            } else {
+                // Long press reached: arm the gesture, but do not start dragging until the finger
+                // actually moves past touch slop (prevents accidental grabs on a hold/tap).
+                var movedDistance = 0f
+                var released = false
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                    if (!change.pressed) {
+                        change.consume()
+                        released = true
+                        break
+                    }
+                    val delta = Offset(
+                        change.position.x - change.previousPosition.x,
+                        change.position.y - change.previousPosition.y
+                    )
+                    change.consume()
+                    if (delta != Offset.Zero) {
+                        pointerRoot += delta
+                        movedDistance += delta.getDistance()
+                        if (movedDistance > slop) {
+                            activateDrag()
+                            break
+                        }
+                    }
+                }
+                if (!active) {
+                    if (released) fireLongPress()
+                    return
+                }
+            }
+
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == pointerId } ?: break
@@ -472,78 +631,80 @@ fun HomeGrid(
                     change.position.y - change.previousPosition.y
                 )
                 change.consume()
-                if (delta != Offset.Zero) {
-                    movedDistance += delta.getDistance()
-                    if (movedDistance > slop) moved = true
-                    pointerRoot += delta
-                    dragLocal = pointerRoot - containerOrigin - Offset(overlaySize / 2f, overlaySize / 2f)
-                    val myGlobal = order.indexOfFirst { it.key == item.key }
-                    val slot = slotAtPointer(pointerRoot)
-                    val entry = slot?.let { g -> order.getOrNull(g) }
-                    val folderKey = if (item is HomeItem.App && entry is HomeItem.Folder) entry.key else null
-                    if (folderKey != hoverFolderKey) hoverFolderKey = folderKey
-                    // Live reorder: as soon as the finger touches another icon the two swap places.
-                    // If the finger then stays on the same spot for ~0.6 s, the hovered icon is
-                    // remembered as the folder-combine target (armed by LaunchedEffect below) and
-                    // releasing creates a folder from the two apps.
-                    if (moved && slot != null && myGlobal >= 0) {
-                        if (slot != myGlobal) {
-                            val target = order.getOrNull(slot)
-                            if (target != null && target !is HomeItem.Gap) {
-                                val overFolder = item is HomeItem.App && target is HomeItem.Folder
-                                if (!overFolder) {
-                                    swapSlots(myGlobal, slot)
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    if (item is HomeItem.App && target is HomeItem.App) {
-                                        combineKey = target.key
-                                        combineArmed = false
-                                    } else {
-                                        combineKey = null
-                                        combineArmed = false
-                                    }
-                                } else {
-                                    combineKey = null
-                                    combineArmed = false
-                                }
-                            }
-                        }
-                    }
-                    val overDock = item is HomeItem.App && dockRect?.invoke()?.contains(pointerRoot) == true
-                    if (overDock != lastOverDock) {
-                        lastOverDock = overDock
-                        hoverToDock.value(overDock)
-                    }
-                    val rightEdge = containerOrigin.x + containerSize.width
-                    val rawDir = when {
-                        pointerRoot.x > rightEdge - edgeZonePx -> 1
-                        pointerRoot.x < containerOrigin.x + edgeZonePx -> -1
-                        else -> 0
-                    }
-                    val dir = rawDir * (if (rtlNow.value) -1 else 1)
-                    if (dir != dragEdgeDir) dragEdgeDir = dir
-                }
-            }
-            if (moved) {
-                val combineTarget = if (combineArmed && combineKey != null && item is HomeItem.App) {
-                    order.firstOrNull { it is HomeItem.App && it.key == combineKey } as? HomeItem.App
-                } else {
-                    null
-                }
-                finishDrop(item, pointerRoot, lastOverDock, deleteTargetRect, combineTarget)
-            } else {
+                if (delta == Offset.Zero) continue
+                pointerRoot += delta
+                // All targeting is computed from the CENTER of the dragged icon, not the finger.
+                val center = centerRootNow()
+                dragLocal = localForCenter(center)
                 val myGlobal = order.indexOfFirst { it.key == item.key }
-                val anchor = myGlobal.takeIf { it >= 0 }?.let { g ->
-                    slotBounds[g]
+                val folderHit = if (item is HomeItem.App) folderAtPoint(center) else null
+                if (folderHit != null) {
+                    hoverFolderKey = folderHit.key
+                    if (folderDropKey != folderHit.key) {
+                        folderDropKey = folderHit.key
+                        folderDropArmed = false
+                    }
+                    combineKey = null
+                    combineArmed = false
+                } else {
+                    if (hoverFolderKey != null) hoverFolderKey = null
+                    folderDropKey = null
+                    folderDropArmed = false
+                    // No live swaps while moving: only the final drop position is applied, so a
+                    // fast drag across the grid never churns through intermediate cells.
+                    val slot = slotAtPoint(center)
+                    val target = slot?.let { g -> order.getOrNull(g) }
+                    if (item is HomeItem.App && target is HomeItem.App && target.key != item.key) {
+                        if (combineKey != target.key) {
+                            combineKey = target.key
+                            combineArmed = false
+                        }
+                    } else {
+                        combineKey = null
+                        combineArmed = false
+                    }
                 }
-                when (item) {
-                    is HomeItem.App -> longPressNow.value(item.app, anchor)
-                    is HomeItem.Folder -> openFolderNow.value(item.folder)
-                    is HomeItem.AppWidget -> widgetActionsNow.value.onLongPress(item.widget, anchor)
-                    else -> Unit
+                val overDock = item is HomeItem.App && dockRect?.invoke()?.contains(center) == true
+                if (overDock != lastOverDock) {
+                    lastOverDock = overDock
+                    hoverToDock.value(overDock)
                 }
+                val rightEdge = containerOrigin.x + containerSize.width
+                val rawDir = when {
+                    center.x > rightEdge - edgeZonePx -> 1
+                    center.x < containerOrigin.x + edgeZonePx -> -1
+                    else -> 0
+                }
+                val dir = rawDir * (if (rtlNow.value) -1 else 1)
+                if (dir != dragEdgeDir) dragEdgeDir = dir
             }
+            val center = centerRootNow()
+            val hoveredFolder = if (item is HomeItem.App) folderAtPoint(center) else null
+            val folderTarget = if (
+                hoveredFolder != null && folderDropArmed && folderDropKey == hoveredFolder.key
+            ) {
+                hoveredFolder
+            } else {
+                null
+            }
+            val folderUnarmed = hoveredFolder != null && folderTarget == null
+            val combineTarget = if (combineArmed && combineKey != null && item is HomeItem.App) {
+                order.firstOrNull { it is HomeItem.App && it.key == combineKey } as? HomeItem.App
+            } else {
+                null
+            }
+            val committed = finishDrop(
+                item = item,
+                centerRoot = center,
+                overDock = lastOverDock,
+                deleteRect = deleteTargetRect,
+                combineTarget = combineTarget,
+                folderTarget = folderTarget,
+                hoverFolderUnarmed = folderUnarmed
+            )
+            if (!committed) returning = returnToOrigin()
         } finally {
-            if (draggingKey == item.key) clearDragState()
+            if (!returning) clearDragState()
         }
     }
 
@@ -655,9 +816,14 @@ fun HomeGrid(
                 awaitEachGesture {
                     try {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    returnJob?.let { job ->
+                        job.cancel()
+                        returnJob = null
+                        clearDragState()
+                    }
                     val pointerId = down.id
                     val downRoot = containerOrigin + down.position
-                    val startGlobal = slotAtPointer(downRoot)
+                    val startGlobal = slotAtPoint(downRoot)
                     val startEntry = startGlobal?.let { g -> order.getOrNull(g) }
                     val startItem: HomeItem? = when (startEntry) {
                         is HomeItem.App -> startEntry
@@ -700,8 +866,11 @@ fun HomeGrid(
                                 change.consume()
                                 val pointerLocal = startLocal + total
                                 val pointerRoot = containerOrigin + pointerLocal
-                                val dragBase = pointerLocal - Offset(overlaySize / 2f, overlaySize / 2f)
-                                runDrag(pointerId, startItem, pointerRoot, dragBase, startActive = true)
+                                // slotBounds are already in root coordinates (boundsInRoot).
+                                val centerRoot = startGlobal?.let { g ->
+                                    slotBounds[g]?.center
+                                } ?: pointerRoot
+                                runDrag(pointerId, startItem, pointerRoot, centerRoot, startActive = true)
                                 return@awaitEachGesture
                             }
                         }
@@ -894,11 +1063,8 @@ fun HomeGrid(
                     if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture
                     val tileRect = slotBounds[startSlot] ?: return@awaitEachGesture
                     val startPointerRoot = containerOrigin + pressedChange.position
-                    val dragBase = tileRect.topLeft - containerOrigin + Offset(
-                        (tileRect.width - overlaySize) / 2f,
-                        (tileRect.height - overlaySize) / 2f
-                    )
-                    runDrag(pointerId, startItem, startPointerRoot, dragBase, startActive = false)
+                    // slotBounds are root coordinates already; the icon center is tileRect.center.
+                    runDrag(pointerId, startItem, startPointerRoot, tileRect.center, startActive = false)
                     } finally {
                         pressedKey = null
                     }
@@ -976,7 +1142,11 @@ fun HomeGrid(
                             },
                             hoverFolderKey = if (isCurrent) ({ hoverFolderKey }) else ({ null }),
                             combineKey = if (isCurrent) ({ combineKey }) else ({ null }),
-                            combineArmed = if (isCurrent) ({ combineArmed }) else ({ false }),
+                            combineArmed = if (isCurrent) {
+                                ({ combineArmed || (folderDropArmed && folderDropKey != null) })
+                            } else {
+                                ({ false })
+                            },
                             pressedKey = if (isCurrent) ({ pressedKey }) else ({ null }),
                             draggingKey = if (isCurrent) ({ draggingKey }) else ({ null }),
                             dragActive = if (isCurrent) ({ dragActive }) else ({ false }),
@@ -1228,7 +1398,7 @@ private fun GridPageLayer(
                         val highlightedFolder = entry is HomeItem.Folder && hoverFolderKey() == entry.key
                         val highlightedCombine = entry is HomeItem.App && combineKey() == entry.key
                         val highlighted = highlightedFolder || highlightedCombine
-                        val combineArmedNow = highlightedCombine && combineArmed()
+                        val combineArmedNow = highlighted && combineArmed()
                         val pressed = pressedKey() == entry.key && draggingKey() == null
                         val pressScale by animateFloatAsState(
                             targetValue = if (effects && pressed) 0.93f else 1f,

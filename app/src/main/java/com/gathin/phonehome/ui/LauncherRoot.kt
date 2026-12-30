@@ -145,6 +145,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val lockNeedAccessibilityText = stringResource(R.string.lock_need_accessibility)
     val widgetBindFailedText = stringResource(R.string.dashboard_widgets_bind_failed)
     val notificationsExpandFailedText = stringResource(R.string.home_notifications_expand_failed_hint)
+    val recentsAccessibilityNeededText = stringResource(R.string.recents_accessibility_needed)
     val undoActionText = stringResource(R.string.undo_action)
     val pinErrorWrongText = stringResource(R.string.pin_error_wrong)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -183,7 +184,15 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val season = Season.current(Season.fromKey(settings.seasonChoice))
     val accent = if (settings.seasonalBackdrop) palette(season).accent else null
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val effectsOn = settings.effectsEnabled && !settings.lightMode
+    // Respect the system "Remove animations" setting (animator duration scale = 0) like stock.
+    val systemAnimationsOn = runCatching {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ) > 0f
+    }.getOrDefault(true)
+    val effectsOn = settings.effectsEnabled && !settings.lightMode && systemAnimationsOn
     val currentWallpaper = wallpaper
     val pageParallax = remember { HomePageParallaxState() }
     var rootWidthPx by remember { mutableFloatStateOf(0f) }
@@ -303,6 +312,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     // Returning from another app (MainActivity.onResume after the first launch): play a
     // noticeable zoom/fade settle so the home screen appears smoothly instead of popping in.
     val resumeTick by viewModel.launcherResumeTick.collectAsStateWithLifecycle()
+    val homePressTick by viewModel.homePressTick.collectAsStateWithLifecycle()
     val returnAnim = remember { Animatable(1f) }
     var returning by remember { mutableStateOf(false) }
     // Default-home watchdog: if another launcher became default (e.g. after an OEM update),
@@ -478,6 +488,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             GestureActions.NOTIFICATIONS -> {
                 if (!StatusBarUtils.expandNotifications(context)) {
                     Toast.makeText(context, notificationsExpandFailedText, Toast.LENGTH_LONG).show()
+                }
+            }
+            GestureActions.RECENTS -> {
+                if (!com.gathin.phonehome.access.LockAccessibilityService.openRecents()) {
+                    Toast.makeText(context, recentsAccessibilityNeededText, Toast.LENGTH_LONG).show()
                 }
             }
             else -> Unit
@@ -793,6 +808,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onAutoArrange = viewModel::autoArrangeHome,
                     editingLocked = desktopLocked,
                     homeEpoch = homeEpoch,
+                    homePressTick = homePressTick,
                     appWidgetHost = appWidgetHost,
                     onAddWidget = { showWidgetPicker = true },
                     onDeleteWidget = { widget ->

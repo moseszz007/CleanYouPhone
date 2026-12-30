@@ -17,6 +17,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -53,6 +55,15 @@ class MainActivity : ComponentActivity() {
     private var suppressNextReturn = false
     private var lastScreenOnAt = 0L
     private var lastUserPresentAt = 0L
+    private var systemAnimationsOn by mutableStateOf(true)
+
+    private fun areSystemAnimationsOn(): Boolean = runCatching {
+        android.provider.Settings.Global.getFloat(
+            contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ) > 0f
+    }.getOrDefault(true)
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val now = SystemClock.uptimeMillis()
@@ -98,6 +109,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         applyHighRefreshRate()
+        systemAnimationsOn = areSystemAnimationsOn()
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
         }
@@ -123,7 +135,7 @@ class MainActivity : ComponentActivity() {
                 null
             }
             val backdrop = androidx.compose.runtime.remember { GlassBackdropState() }
-            val effectsOn = settings.effectsEnabled && !settings.lightMode
+            val effectsOn = settings.effectsEnabled && !settings.lightMode && systemAnimationsOn
             SideEffect {
                 backdrop.enabled = effectsOn
                 backdrop.image = if (effectsOn) blurredWallpaper else null
@@ -191,6 +203,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applyHighRefreshRate()
+        systemAnimationsOn = areSystemAnimationsOn()
         LauncherNotificationListener.requestRebind(this)
         launcherViewModel.applyImportedLayoutIfAny()
         if (firstResume) {
@@ -229,11 +242,17 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
-            launcherViewModel.goHome()
+            val wasPaused = paused
+            if (!wasPaused) {
+                // HOME while already on the desktop: stock launchers return to the first page.
+                launcherViewModel.onHomeKeyPressed()
+            } else {
+                launcherViewModel.goHome()
+            }
             // The HOME intent arrives before onResume during app->home transitions (recent apps,
             // HOME button): start the settle animation right away so it overlaps the system
             // transition instead of playing after it. ViewModel debounces the duplicate onResume.
-            if (paused && shouldPlayReturnAnimation()) {
+            if (wasPaused && shouldPlayReturnAnimation()) {
                 launcherViewModel.onLauncherResumed()
             }
         }
