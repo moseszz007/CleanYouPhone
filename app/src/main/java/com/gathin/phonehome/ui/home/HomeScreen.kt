@@ -774,7 +774,15 @@ fun HomeScreen(
     openFolder?.let { folder ->
         val allFolders = homeItems.filterIsInstance<HomeItem.Folder>().map { it.folder }
         val orderedApps = folder.packages.mapNotNull { pkg -> allApps.firstOrNull { it.packageName == pkg } }
-        val availableApps = allApps
+        // Apps already placed in any folder (or in the dock) cannot be added again:
+        // hide them from the picker instead of showing dead tiles.
+        val appsInFolders = homeItems.filterIsInstance<HomeItem.Folder>()
+            .flatMap { it.folder.packages }
+            .toSet()
+        val dockPackagesNow = dockApps.map { it.packageName }.toSet()
+        val availableApps = allApps.filter {
+            it.packageName !in appsInFolders && it.packageName !in dockPackagesNow
+        }
             .filter { app -> allFolders.none { app.packageName in it.packages } }
             .distinctBy { it.packageName }
         FolderPopup(

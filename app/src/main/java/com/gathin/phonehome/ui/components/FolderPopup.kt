@@ -57,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -68,6 +70,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -83,6 +86,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
@@ -113,6 +117,15 @@ fun FolderPopup(
     var removeZoneRect by remember(folder.id) { mutableStateOf<Rect?>(null) }
     val bounds = remember(folder.id) { mutableStateMapOf<String, Rect>() }
     val haptic = LocalHapticFeedback.current
+    val renameFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(renaming) {
+        if (renaming) {
+            delay(180)
+            runCatching { renameFocus.requestFocus() }
+            keyboard?.show()
+        }
+    }
     val density = LocalDensity.current
     val overlaySize = with(density) { 60.dp.toPx() }
     val overlayShadow = with(density) { 12.dp.toPx() }
@@ -459,7 +472,8 @@ fun FolderPopup(
                     value = draft,
                     onValueChange = { draft = it.take(24) },
                     singleLine = true,
-                    label = { Text(stringResource(R.string.folder_name_label)) }
+                    label = { Text(stringResource(R.string.folder_name_label)) },
+                    modifier = Modifier.focusRequester(renameFocus)
                 )
             },
             confirmButton = {

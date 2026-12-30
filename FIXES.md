@@ -1013,6 +1013,12 @@
 - `connectedDebugAndroidTest` — **19/19**, `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
 - Версия `1.2.91` (versionCode 147).
 
+## Доработка 117 (30.12.2026) — пикер папки без «мёртвых» плиток и автофокус переименования
+- В выборе приложения для папки («+») скрыты приложения, которые уже лежат в какой-либо папке или в доке (раньше показывались плитки, нажатие на которые ничего не делало — `addToFolder` их игнорировал).
+- При открытии диалога переименования поле имени получает фокус автоматически и вызывается клавиатура (`FocusRequester` + `LocalSoftwareKeyboardController`), можно сразу печатать.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 19/19.
+- Версия `1.2.92` (versionCode 148).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
