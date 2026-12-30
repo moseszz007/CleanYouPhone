@@ -65,6 +65,38 @@ class HomeGridUiTest {
     }
 
     @Test
+    fun normalLongPressOpensAppActions() {
+        var longPressed: String? = null
+        rule.setContent {
+            HomeGrid(
+                items = listOf(HomeItem.App(appA)),
+                allApps = listOf(appA),
+                columns = 4,
+                rows = 4,
+                page = 0,
+                pageCount = 1,
+                reorderMode = false,
+                onLaunch = {},
+                onLongPress = { app, _ -> longPressed = app.label },
+                onRemove = {},
+                onOpenFolder = {},
+                onDeleteFolder = {},
+                onReorder = {},
+                onDoneReorder = {},
+                onSwipeUp = {},
+                onSwipeDown = {}
+            )
+        }
+        rule.waitForIdle()
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val a = rule.onNodeWithContentDescription("App A").fetchSemanticsNode().boundsInRoot
+        val aCenter = Offset(a.center.x - root.left, a.center.y - root.top)
+        rule.onRoot().performTouchInput { longClick(aCenter) }
+        rule.waitForIdle()
+        assertEquals("App A", longPressed)
+    }
+
+    @Test
     fun emptyLongPressOpensMenuEvenWhenDesktopLocked() {
         var pressed = false
         rule.setContent {

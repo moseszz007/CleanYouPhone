@@ -971,6 +971,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **17/17**.
 - Версия `1.2.84` (versionCode 140).
 
+## Доработка 110 (30.12.2026) — инструментальный тест обычного long-press по иконке
+- Добавлен `HomeGridUiTest.normalLongPressOpensAppActions`: в обычном режиме (`reorderMode=false`) `longClick` по иконке через touch-slop/ожидание вызывает `onLongPress` с нужным приложением (проверен путь runDrag pending → `fireLongPress`).
+- `connectedDebugAndroidTest` — **18/18** (AutoBackup 2, HomeGridUiTest 3, LauncherUiTest 13); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
+- Версия `1.2.85` (versionCode 141).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
