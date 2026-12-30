@@ -319,6 +319,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerPrepared by remember { mutableStateOf(false) }
     val drawerAnim = remember { Animatable(0f) }
     val ready by viewModel.ready.collectAsStateWithLifecycle()
+    val importPreview by viewModel.importPreview.collectAsStateWithLifecycle()
     // Returning from another app (MainActivity.onResume after the first launch): play a
     // noticeable zoom/fade settle so the home screen appears smoothly instead of popping in.
     val resumeTick by viewModel.launcherResumeTick.collectAsStateWithLifecycle()
@@ -645,6 +646,31 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     ) {
         if (showWhatsNewAuto) {
             com.gathin.phonehome.ui.components.WhatsNewDialog(onDismiss = { showWhatsNewAuto = false })
+        }
+        val previewSummary = importPreview
+        if (previewSummary != null) {
+            val previewHint = stringResource(R.string.layout_import_preview_hint)
+            com.gathin.phonehome.ui.components.GlassDialog(
+                onDismissRequest = viewModel::cancelImportedLayout,
+                title = stringResource(R.string.layout_import_preview_title),
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = viewModel::confirmImportedLayout) {
+                        androidx.compose.material3.Text(stringResource(R.string.layout_import_apply))
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = viewModel::cancelImportedLayout) {
+                        androidx.compose.material3.Text(stringResource(R.string.settings_cancel))
+                    }
+                },
+                text = {
+                    androidx.compose.material3.Text(
+                        text = previewSummary + "\n\n" + previewHint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            )
         }
         if (ready) {
         Box(

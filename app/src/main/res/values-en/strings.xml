@@ -294,6 +294,9 @@
     <string name="layout_import_report_base">Copied: pages %1$d, folders %2$d, apps %3$d</string>
     <string name="layout_import_report_skipped">Not imported: %1$s</string>
     <string name="layout_import_no_widgets">Stock widgets are not imported.</string>
+    <string name="layout_import_preview_title">Import layout</string>
+    <string name="layout_import_apply">Apply</string>
+    <string name="layout_import_preview_hint">The current layout is kept — you can restore it with "Undo".</string>
     <string name="edit_selected_count">Selected: %1$d</string>
     <string name="edit_remove_selected">Remove from screen</string>
     <string name="settings_section_about">About</string>
@@ -306,7 +309,7 @@
 • Smooth page swiping without frame drops
 • Desktop lock indicator and hint
 • Layout import: progress and report
-• Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid\n• Multi-select icons in edit mode: tap to select, \"Remove from screen\" removes selected
+• Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid\n• Multi-select icons in edit mode: tap to select, \"Remove from screen\" removes selected\n• Layout import: preview with report before applying
 • Improved stability, glass and notification badges</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>

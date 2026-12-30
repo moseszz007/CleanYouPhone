@@ -680,8 +680,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     private var layoutImportInProgress = false
 
+    private data class PendingImportPlan(
+        val tokens: List<String>,
+        val folders: List<FolderData>,
+        val favoritePackages: Set<String>,
+        val dockPackages: List<String>,
+        val installed: List<AppInfo>,
+        val summary: String
+    )
+
+    private var pendingImportPlan: PendingImportPlan? = null
+
+    // Non-null while the "Import layout" preview dialog is shown; holds the report text.
+    private val _importPreview = MutableStateFlow<String?>(null)
+    val importPreview: StateFlow<String?> = _importPreview.asStateFlow()
+
+    /**
+     * Builds a preview of the layout captured from the stock launcher (pages, folders, apps,
+     * skipped labels). Nothing is written to settings until the user confirms the preview via
+     * [confirmImportedLayout]. Called on every launcher resume; no-op when no captured result
+     * file exists or a preview is already pending.
+     */
     fun applyImportedLayoutIfAny() {
-        if (layoutImportInProgress) return
+        if (layoutImportInProgress || pendingImportPlan != null) return
         layoutImportInProgress = true
         val ctx = getApplication<Application>()
         viewModelScope.launch {
@@ -701,129 +722,173 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     withTimeoutOrNull(8000L) { apps.first { it.isNotEmpty() } } ?: emptyList()
                 }
                 if (installed.isEmpty()) return@launch
-                settingsMutex.withLock {
-                val current = settingsRepository.settings.first()
-                fun norm(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.normalizeLabel(s)
-                fun core(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.coreLabel(s)
-                val byLabel = installed.groupBy { norm(it.label) }
-                val byCore = installed.groupBy { core(it.label) }
-                fun match(label: String): AppInfo? {
-                    val n = norm(label)
-                    if (n.isEmpty()) return null
-                    byLabel[n]?.firstOrNull()?.let { return it }
-                    val c = core(label)
-                    if (c.isNotEmpty()) {
-                        val byCoreMatch = byCore[c].orEmpty().distinctBy { it.packageName }
-                        if (byCoreMatch.size == 1) return byCoreMatch.first()
+                val plan = settingsMutex.withLock {
+                    val current = settingsRepository.settings.first()
+                    fun norm(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.normalizeLabel(s)
+                    fun core(s: String): String = com.gathin.phonehome.access.LayoutImportParsing.coreLabel(s)
+                    val byLabel = installed.groupBy { norm(it.label) }
+                    val byCore = installed.groupBy { core(it.label) }
+                    fun match(label: String): AppInfo? {
+                        val n = norm(label)
+                        if (n.isEmpty()) return null
+                        byLabel[n]?.firstOrNull()?.let { return it }
+                        val c = core(label)
+                        if (c.isNotEmpty()) {
+                            val byCoreMatch = byCore[c].orEmpty().distinctBy { it.packageName }
+                            if (byCoreMatch.size == 1) return byCoreMatch.first()
+                        }
+                        val fuzzy = installed.filter {
+                            val l = norm(it.label)
+                            l.isNotEmpty() && minOf(l.length, n.length) >= 4 && (l.startsWith(n) || n.startsWith(l))
+                        }.distinctBy { it.packageName }
+                        return if (fuzzy.size == 1) fuzzy.first() else null
                     }
-                    val fuzzy = installed.filter {
-                        val l = norm(it.label)
-                        l.isNotEmpty() && minOf(l.length, n.length) >= 4 && (l.startsWith(n) || n.startsWith(l))
-                    }.distinctBy { it.packageName }
-                    return if (fuzzy.size == 1) fuzzy.first() else null
-                }
-                val tokens = ArrayList<String>()
-                val newFolders = ArrayList<FolderData>()
-                val favApps = LinkedHashSet<String>()
-                val skippedLabels = LinkedHashSet<String>()
-                fun gap() { tokens += GAP_TOKEN_PREFIX + UUID.randomUUID().toString() }
-                for (page in result.pages) {
-                    for (item in page.items) {
-                        when (item.kind) {
-                            "app" -> {
-                                val app = match(item.label)
-                                if (app == null) {
-                                    // Keep the position of an app that is no longer installed.
-                                    item.label.takeIf { it.isNotBlank() }?.let { skippedLabels += it }
-                                    gap()
-                                } else if (favApps.add(app.packageName)) {
-                                    tokens += app.packageName
-                                } else {
-                                    gap()
-                                }
-                            }
-                            "folder" -> {
-                                val matchedPkgs = ArrayList<String>()
-                                item.packages.forEach { label ->
-                                    val matched = match(label)
-                                    if (matched == null) {
-                                        label.takeIf { it.isNotBlank() }?.let { skippedLabels += it }
+                    val tokens = ArrayList<String>()
+                    val newFolders = ArrayList<FolderData>()
+                    val favApps = LinkedHashSet<String>()
+                    val skippedLabels = LinkedHashSet<String>()
+                    fun gap() { tokens += GAP_TOKEN_PREFIX + UUID.randomUUID().toString() }
+                    for (page in result.pages) {
+                        for (item in page.items) {
+                            when (item.kind) {
+                                "app" -> {
+                                    val app = match(item.label)
+                                    if (app == null) {
+                                        // Keep the position of an app that is no longer installed.
+                                        item.label.takeIf { it.isNotBlank() }?.let { skippedLabels += it }
+                                        gap()
+                                    } else if (favApps.add(app.packageName)) {
+                                        tokens += app.packageName
                                     } else {
-                                        matchedPkgs += matched.packageName
+                                        gap()
                                     }
                                 }
-                                val pkgs = matchedPkgs.distinct()
-                                if (pkgs.isEmpty()) {
-                                    gap()
-                                } else {
-                                    val folder = FolderData(
-                                        id = UUID.randomUUID().toString(),
-                                        name = item.label.ifBlank { ctx.getString(R.string.folder_default_name) },
-                                        packages = pkgs,
-                                        large = item.large
-                                    )
-                                    newFolders += folder
-                                    tokens += FOLDER_TOKEN_PREFIX + folder.id
+                                "folder" -> {
+                                    val matchedPkgs = ArrayList<String>()
+                                    item.packages.forEach { label ->
+                                        val matched = match(label)
+                                        if (matched == null) {
+                                            label.takeIf { it.isNotBlank() }?.let { skippedLabels += it }
+                                        } else {
+                                            matchedPkgs += matched.packageName
+                                        }
+                                    }
+                                    val pkgs = matchedPkgs.distinct()
+                                    if (pkgs.isEmpty()) {
+                                        gap()
+                                    } else {
+                                        val folder = FolderData(
+                                            id = UUID.randomUUID().toString(),
+                                            name = item.label.ifBlank { ctx.getString(R.string.folder_default_name) },
+                                            packages = pkgs,
+                                            large = item.large
+                                        )
+                                        newFolders += folder
+                                        tokens += FOLDER_TOKEN_PREFIX + folder.id
+                                    }
                                 }
+                                else -> gap()
                             }
-                            else -> gap()
                         }
                     }
-                }
-                if (favApps.isEmpty() && newFolders.isEmpty()) return@withLock
-                val dockPkgs = result.dockLabels.mapNotNull { match(it)?.packageName }
-                    .distinct().take(DockRules.MAX_APPS)
-                val folderApps = newFolders.flatMap { it.packages }.toSet()
-                val matchedCount = (favApps + folderApps).size
-                val summary = buildString {
-                    append(
-                        ctx.getString(
-                            R.string.layout_import_report_base,
-                            result.pages.size,
-                            newFolders.size,
-                            matchedCount
-                        )
-                    )
-                    if (skippedLabels.isNotEmpty()) {
-                        append(". ")
-                        append(ctx.getString(R.string.layout_import_report_skipped, skippedLabels.joinToString(", ")))
+                    if (favApps.isEmpty() && newFolders.isEmpty()) {
+                        // Nothing usable in the captured layout: discard the result file.
+                        withContext(Dispatchers.IO) { com.gathin.phonehome.access.LayoutImport.clearResult(ctx) }
+                        return@withLock null
                     }
-                    append(". ")
-                    append(ctx.getString(R.string.layout_import_no_widgets))
-                }
-                recordUndoWithLabel(summary, current)
-                settingsRepository.setFolders(newFolders)
-                // The imported pages/folders are stored for both modes. The user's current home mode
-                // is preserved: in "all apps on screens" the remaining installed apps are appended
-                // after the copied stock pages as extra pages instead of dumping them into the
-                // imported pages.
-                settingsRepository.setFavorites(favApps)
-                settingsRepository.setFavoriteOrder(tokens)
-                settingsRepository.setFavoritesInitialized(true)
-                if (current.homeMode == HomeMode.ALL_APPS) {
-                    val installedVisible = installed
-                        .map { it.packageName }
-                        .filter { it !in current.hiddenPackages }
-                        .distinct()
-                    val importedApps = favApps + folderApps + dockPkgs
-                    val labelByPkg = installed.associate { it.packageName to it.label }
-                    val order = com.gathin.phonehome.access.LayoutImportPlan.allAppsOrder(
-                        importedTokens = tokens,
-                        gapPrefix = GAP_TOKEN_PREFIX,
-                        installedVisible = installedVisible,
-                        importedPackages = importedApps,
-                        labelOf = { pkg -> labelByPkg[pkg].orEmpty() }
+                    val dockPkgs = result.dockLabels.mapNotNull { match(it)?.packageName }
+                        .distinct().take(DockRules.MAX_APPS)
+                    val folderApps = newFolders.flatMap { it.packages }.toSet()
+                    val matchedCount = (favApps + folderApps).size
+                    val summary = buildString {
+                        append(
+                            ctx.getString(
+                                R.string.layout_import_report_base,
+                                result.pages.size,
+                                newFolders.size,
+                                matchedCount
+                            )
+                        )
+                        if (skippedLabels.isNotEmpty()) {
+                            append(". ")
+                            append(ctx.getString(R.string.layout_import_report_skipped, skippedLabels.joinToString(", ")))
+                        }
+                        append(". ")
+                        append(ctx.getString(R.string.layout_import_no_widgets))
+                    }
+                    // Keep `current` untouched: it is only read again when the user confirms.
+                    PendingImportPlan(
+                        tokens = tokens,
+                        folders = newFolders,
+                        favoritePackages = favApps,
+                        dockPackages = dockPkgs,
+                        installed = installed,
+                        summary = summary
                     )
-                    settingsRepository.setScreenOrder(order)
-                }
-                if (dockPkgs.isNotEmpty()) settingsRepository.setDock(dockPkgs)
-                _launcherResumeTick.value += 1
-                }
-                // Consumed only after the layout was actually applied (or rejected as empty);
-                // if the app list was not ready, the result file stays for the next resume.
-                com.gathin.phonehome.access.LayoutImport.clearResult(ctx)
+                } ?: return@launch
+                pendingImportPlan = plan
+                _importPreview.value = plan.summary
             } finally {
                 layoutImportInProgress = false
+            }
+        }
+    }
+
+    /** Applies the previewed stock layout (user pressed "Применить"), keeping Undo available. */
+    fun confirmImportedLayout() {
+        val plan = pendingImportPlan ?: return
+        val ctx = getApplication<Application>()
+        pendingImportPlan = null
+        _importPreview.value = null
+        viewModelScope.launch {
+            try {
+                settingsMutex.withLock {
+                    val current = settingsRepository.settings.first()
+                    recordUndoWithLabel(plan.summary, current)
+                    settingsRepository.setFolders(plan.folders)
+                    // The imported pages/folders are stored for both modes. The user's current home
+                    // mode is preserved: in "all apps on screens" the remaining installed apps are
+                    // appended after the copied stock pages as extra pages instead of dumping them
+                    // into the imported pages.
+                    settingsRepository.setFavorites(plan.favoritePackages)
+                    settingsRepository.setFavoriteOrder(plan.tokens)
+                    settingsRepository.setFavoritesInitialized(true)
+                    if (current.homeMode == HomeMode.ALL_APPS) {
+                        val installedVisible = plan.installed
+                            .map { it.packageName }
+                            .filter { it !in current.hiddenPackages }
+                            .distinct()
+                        val folderApps = plan.folders.flatMap { it.packages }.toSet()
+                        val importedApps = plan.favoritePackages + folderApps + plan.dockPackages
+                        val labelByPkg = plan.installed.associate { it.packageName to it.label }
+                        val order = com.gathin.phonehome.access.LayoutImportPlan.allAppsOrder(
+                            importedTokens = plan.tokens,
+                            gapPrefix = GAP_TOKEN_PREFIX,
+                            installedVisible = installedVisible,
+                            importedPackages = importedApps,
+                            labelOf = { pkg -> labelByPkg[pkg].orEmpty() }
+                        )
+                        settingsRepository.setScreenOrder(order)
+                    }
+                    if (plan.dockPackages.isNotEmpty()) settingsRepository.setDock(plan.dockPackages)
+                    _launcherResumeTick.value += 1
+                }
+                // Consumed only after the layout was actually applied.
+                withContext(Dispatchers.IO) { com.gathin.phonehome.access.LayoutImport.clearResult(ctx) }
+            } catch (_: Throwable) {
+                // Nothing applied: keep the captured result file so the next resume can retry.
+            }
+        }
+    }
+
+    /** Discards the previewed layout (user pressed "Отмена"). */
+    fun cancelImportedLayout() {
+        val ctx = getApplication<Application>()
+        pendingImportPlan = null
+        _importPreview.value = null
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { com.gathin.phonehome.access.LayoutImport.clearResult(ctx) }
             }
         }
     }
