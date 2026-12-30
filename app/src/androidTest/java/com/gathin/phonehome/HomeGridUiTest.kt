@@ -2,6 +2,7 @@ package com.gathin.phonehome
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -61,5 +62,38 @@ class HomeGridUiTest {
         }
         rule.waitForIdle()
         assertEquals(listOf("pkg.b", "pkg.a"), reported)
+    }
+
+    @Test
+    fun emptyLongPressOpensMenuEvenWhenDesktopLocked() {
+        var pressed = false
+        rule.setContent {
+            HomeGrid(
+                items = listOf(HomeItem.App(appA)),
+                allApps = listOf(appA),
+                columns = 4,
+                rows = 4,
+                page = 0,
+                pageCount = 1,
+                editingLocked = true,
+                onLaunch = {},
+                onLongPress = { _, _ -> },
+                onRemove = {},
+                onOpenFolder = {},
+                onDeleteFolder = {},
+                onReorder = {},
+                onDoneReorder = {},
+                onSwipeUp = {},
+                onSwipeDown = {},
+                onEmptyLongPress = { pressed = true }
+            )
+        }
+        rule.waitForIdle()
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val a = rule.onNodeWithContentDescription("App A").fetchSemanticsNode().boundsInRoot
+        val emptyCell = Offset(root.width * 0.8f, a.center.y - root.top)
+        rule.onRoot().performTouchInput { longClick(emptyCell) }
+        rule.waitForIdle()
+        assertEquals(true, pressed)
     }
 }

@@ -955,6 +955,11 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **16/16**.
 - Версия `1.2.82` (versionCode 138).
 
+## Доработка 108 (30.12.2026) — инструментальный тест меню при «Защите рабочего стола»
+- Добавлен `HomeGridUiTest.emptyLongPressOpensMenuEvenWhenDesktopLocked`: в `editingLocked=true` долгое нажатие на пустую ячейку через `longClick` вызывает `onEmptyLongPress` (меню настроек доступно, даже когда рабочий стол защищён) — регрессия на баг v1.2.72–1.2.73 закрыта тестом.
+- `connectedDebugAndroidTest` — **17/17** (AutoBackup 2, HomeGridUiTest 2, LauncherUiTest 13); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
+- Версия `1.2.83` (versionCode 139).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
