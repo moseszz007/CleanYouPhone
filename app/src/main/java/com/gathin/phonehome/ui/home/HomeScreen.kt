@@ -619,9 +619,11 @@ fun HomeScreen(
                     // with the finger via pageParallax, returning to page 0 fades it in smoothly.
                     if (widgetVisible) {
                         val widgetEffects = LocalEffectsEnabled.current
-                        val widgetEnter = remember { Animatable(1f) }
+                        // Start from 0 alpha on (re)entering page 0: previously the Animatable
+                        // started at 1f and was snapped to 0 inside LaunchedEffect, so the widget
+                        // flashed at full opacity for one frame before fading in.
+                        val widgetEnter = remember { Animatable(0f) }
                         LaunchedEffect(Unit) {
-                            widgetEnter.snapTo(0f)
                             widgetEnter.animateTo(1f, tween(durationMillis = if (widgetEffects) 170 else 0))
                         }
                         Box(

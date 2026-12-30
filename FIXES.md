@@ -938,6 +938,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.79` (versionCode 135).
 
+## Доработка 105 (30.12.2026) — убрано мигание виджетов при возврате на 1-й экран
+- При возврате на 1-ю страницу оверлей виджета создавался с `Animatable(1f)`, и только затем `LaunchedEffect` сбрасывал его в 0 и запускал плавное появление: первый кадр рисовался на полной прозрачности → виджет «мигал». Теперь `Animatable(0f)`: первый кадр прозрачный и далее плавное проявление 170 мс (без `snapTo`), мигания нет. При выключенных эффектах — мгновенно.
+- Проверено на TECNO (1.2.80): 2 цикла свайпа 1↔2 — 404 кадра, Janky 3 (0.74%), p50 14 мс, p90 16 мс, p99 129 мс, Missed Vsync 2.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.80` (versionCode 136).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
