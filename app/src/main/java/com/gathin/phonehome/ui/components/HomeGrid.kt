@@ -1207,7 +1207,10 @@ fun HomeGrid(
                     }
                     if (startItem == null) {
                         val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
-                        if (!editingLocked && pressedChange != null && pressedChange.pressed) {
+                        // Always allow the empty-area menu, even when the desktop is "locked"
+                        // (editing is blocked, but the user must still be able to open settings
+                        // and turn the lock off again).
+                        if (pressedChange != null && pressedChange.pressed) {
                             emptyLongPressNow.value?.invoke(containerOrigin + pressedChange.position)
                         }
                         return@awaitEachGesture
