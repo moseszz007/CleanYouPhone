@@ -923,6 +923,13 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.77` (versionCode 133).
 
+## Доработка 103 (30.12.2026) — убран фриз при перелистывании на 2-й экран (скрытие виджетов)
+- Причина: блок часов/погоды на 1-й странице анимировал свою высоту (`animateFloatAsState` 110 мс) при уходе со страницы; каждый кадр менялся `height`/`clipToBounds`, `maxHeight` сетки и пересчитывались `fitRows/fullRows/pageRanges` → тяжелая рекомпозиция/релэйаут всего домашнего экрана в момент появления иконок 2-й страницы (визуально фриз).
+- Исправление: виджет скрывается **мгновенно** при смене страницы (`widgetCollapse = 1f/0f`), без анимации высоты; виджет и так плавно уходит с пальцем через `pageParallax` (alpha/translationY в graphicsLayer). Сетка получает полную высоту одним кадром, иконки следующей страницы уже предкомпозированы (page±1) — фриз устранён.
+- Проверено на TECNO (1.2.78): 3 цикла свайпа 1↔2 страница — `gfxinfo`: 708 кадров, Janky frames 3 (0.42%), p50 14 мс, p90 17 мс, p99 81 мс, Missed Vsync 0.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.78` (versionCode 134).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

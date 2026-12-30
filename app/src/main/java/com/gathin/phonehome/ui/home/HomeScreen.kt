@@ -187,12 +187,12 @@ fun HomeScreen(
     var neededPagesCount by remember { mutableIntStateOf(1) }
     var widgetWidthPx by remember { mutableFloatStateOf(0f) }
     val widgetVisible = page == 0
-    // Portrait: the widget block collapses on other pages so their grid uses the whole height.
-    val widgetCollapse by animateFloatAsState(
-        targetValue = if (widgetVisible) 1f else 0f,
-        animationSpec = tween(110),
-        label = "homeWidgetCollapse"
-    )
+    // Portrait: on other pages the widget block is hidden instantly. Animating its height for
+    // 110 ms forced a relayout/recomposition storm of the whole home (including the incoming
+    // page's icons) on every frame — that was the freeze when swiping to the second page.
+    // The widget already fades/slides with the finger via pageParallax, so no height animation
+    // is needed; the grid gets the full height in one frame.
+    val widgetCollapse = if (widgetVisible) 1f else 0f
     var widgetNaturalHeightPx by remember { mutableFloatStateOf(0f) }
     val openFolder = openFolderId?.let { id ->
         homeItems.filterIsInstance<HomeItem.Folder>().firstOrNull { it.folder.id == id }?.folder

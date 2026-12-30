@@ -4,7 +4,7 @@
 
 - Package: `com.gathin.phonehome`
 - Минимальная версия: Android 8.0 (API 26), targetSdk 37 (compileSdk 37.2)
-- Текущая версия: `1.2.77` (versionCode 133)
+- Текущая версия: `1.2.78` (versionCode 134)
 
 ## Возможности
 
