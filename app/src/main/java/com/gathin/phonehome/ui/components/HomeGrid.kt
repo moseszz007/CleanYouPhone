@@ -194,7 +194,8 @@ fun HomeGrid(
     // When dragging, the page content slides down to make room for the quick targets at the top
     // so the buttons sit ABOVE the icons and never cover them.
     val quickInset by animateDpAsState(
-        targetValue = if (dragActive && draggingKey != null) 68.dp else 0.dp,
+        // Edit mode has no quick targets: the page content doesn't shift there.
+        targetValue = if (dragActive && draggingKey != null && !reorderMode) 68.dp else 0.dp,
         animationSpec = tween(durationMillis = 140),
         label = "quickTargetInset"
     )
@@ -435,7 +436,9 @@ fun HomeGrid(
         folderTarget: HomeItem.Folder? = null,
         hoverFolderUnarmed: Boolean = false
     ): Boolean {
-        if (item is HomeItem.App) {
+        // Quick targets ("О приложении" / "Удалить") exist only in normal drag mode; edit mode
+        // uses the bottom edit panel instead and must not react to stale target rectangles.
+        if (item is HomeItem.App && !reorderMode) {
             if (infoTargetRect?.contains(centerRoot) == true) {
                 quickActions.onAppInfo(item.app)
                 return true
@@ -448,7 +451,7 @@ fun HomeGrid(
         val myGlobal = order.indexOfFirst { it.key == item.key }
         val global = slotAtPoint(centerRoot)
         val aboveGrid = centerRoot.y < containerOrigin.y
-        val overDelete = deleteRect?.contains(centerRoot) == true
+        val overDelete = !reorderMode && deleteRect?.contains(centerRoot) == true
         val slots = DockRules.MAX_APPS
         val slotRects = dockSlotRects?.invoke().orEmpty()
         val dockSlot = if (slotRects.isNotEmpty()) {
@@ -1349,7 +1352,7 @@ fun HomeGrid(
                 }
             }
         }
-        if (dragActive && draggingKey != null) {
+        if (dragActive && draggingKey != null && !reorderMode) {
             val draggedApp = (draggingItem as? HomeItem.App)?.app
             Row(
                 modifier = Modifier

@@ -900,6 +900,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.73` (versionCode 129).
 
+## Доработка 99 (30.12.2026) — в режиме редактирования убраны кнопки «О приложении»/«Удалить»
+- В `HomeGrid` строка быстрых кнопок и сдвиг контента вниз (`quickInset`) теперь только для обычного перетаскивания (`!reorderMode`); в редакторе кнопки не появляются и не мешают.
+- В `finishDrop` быстрые цели «О приложении»/«Удалить» и delete-кнопка игнорируются в edit-режиме (защита от устаревших прямоугольников); удаление в редакторе остаётся перетаскиванием выше сетки.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.74` (versionCode 130).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
