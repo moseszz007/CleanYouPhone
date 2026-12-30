@@ -16,6 +16,7 @@ import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.IconShapeOption
 import com.gathin.phonehome.data.model.LauncherSettings
+import com.gathin.phonehome.data.model.SeniorContact
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.SeniorSize
@@ -599,12 +600,37 @@ class SettingsRepository(context: Context) {
                     SeniorScheme.valueOf(json.optString("scheme", SeniorScheme.SYSTEM.name))
                 }.getOrDefault(SeniorScheme.SYSTEM),
                 packages = packages,
-                contactName = json.optString("contactName").takeIf { it.isNotBlank() && it != "null" },
-                contactNumber = json.optString("contactNumber").takeIf { it.isNotBlank() && it != "null" },
+                contacts = parseSeniorContacts(json),
                 lockEditing = json.optBoolean("lockEditing", false),
-                hideOtherApps = json.optBoolean("hideOtherApps", false)
+                hideOtherApps = json.optBoolean("hideOtherApps", false),
+                settingsPinHash = json.optString("settingsPinHash").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
             )
         }.getOrDefault(SeniorModeConfig())
+    }
+
+    private fun parseSeniorContacts(json: org.json.JSONObject): List<SeniorContact> {
+        val array = json.optJSONArray("contacts")
+        val result = ArrayList<SeniorContact>()
+        if (array != null) {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val number = SeniorModeConfig.normalizeContactNumber(item.optString("number"))
+                if (number.isBlank()) continue
+                val name = item.optString("name").takeIf { it.isNotBlank() && it != "null" }
+                if (result.none { SeniorModeConfig.normalizeContactNumber(it.number) == number }) {
+                    result += SeniorContact(name = name, number = number)
+                }
+            }
+        }
+        if (result.isEmpty()) {
+            // Backward compatibility: single contact saved by older versions.
+            val legacyNumber = SeniorModeConfig.normalizeContactNumber(json.optString("contactNumber"))
+            if (legacyNumber.isNotBlank()) {
+                val legacyName = json.optString("contactName").takeIf { it.isNotBlank() && it != "null" }
+                result += SeniorContact(name = legacyName, number = legacyNumber)
+            }
+        }
+        return result.take(SeniorModeConfig.MAX_CONTACTS)
     }
 
     private fun seniorToJson(config: SeniorModeConfig): String {
@@ -613,8 +639,19 @@ class SettingsRepository(context: Context) {
         json.put("size", config.size.name)
         json.put("scheme", config.scheme.name)
         json.put("packages", org.json.JSONArray(config.packages))
-        json.put("contactName", config.contactName ?: "")
-        json.put("contactNumber", config.contactNumber ?: "")
+        val contacts = org.json.JSONArray()
+        config.contacts.forEach { contact ->
+            val item = org.json.JSONObject()
+            item.put("name", contact.name ?: "")
+            item.put("number", contact.number)
+            contacts.put(item)
+        }
+        json.put("contacts", contacts)
+        json.put("settingsPinHash", config.settingsPinHash)
+        // Legacy single-contact mirror so older builds can still read the first contact.
+        val first = config.contacts.firstOrNull()
+        json.put("contactName", first?.name ?: "")
+        json.put("contactNumber", first?.number ?: "")
         json.put("lockEditing", config.lockEditing)
         json.put("hideOtherApps", config.hideOtherApps)
         return json.toString()

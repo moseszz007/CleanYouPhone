@@ -232,14 +232,11 @@
     <string name="senior_settings_scheme_system">Как в системе</string>
     <string name="senior_settings_section_apps">Приложения на главном</string>
     <string name="senior_settings_apps_hint">Отметьте нужные приложения. Стрелками задайте порядок. Если ничего не выбрано, показываются приложения с обычного главного экрана.</string>
-    <string name="senior_settings_section_contact">Быстрый контакт</string>
+    <string name="senior_settings_section_contact">Быстрые контакты</string>
     <string name="senior_settings_phone_label">Номер телефона</string>
     <string name="senior_settings_pick_contact">Выбрать из контактов</string>
     <string name="senior_settings_invalid_number">Введите корректный номер</string>
-    <string name="senior_settings_saved">Сохранено</string>
     <string name="senior_settings_save">Сохранить</string>
-    <string name="senior_settings_contact_with">Контакт: %1$s</string>
-    <string name="senior_settings_remove_contact">Удалить быстрый контакт</string>
     <string name="senior_settings_section_protection">Защита</string>
     <string name="senior_settings_lock_editing">Запретить редактирование и удаление приложений с рабочего стола</string>
     <string name="senior_settings_hide_others">Скрывать все приложения, кроме выбранных</string>
@@ -310,6 +307,7 @@
 • Индикатор и подсказка «Защиты рабочего стола»
 • Импорт раскладки: прогресс и отчёт (что перенесено, что нет)
 • Свайп вниз закрывает папку\n• Док редактируется в редакторе: перестановка и перенос из сетки\n• Мультивыбор иконок в редакторе: тап отмечает, «Убрать с экрана» убирает отмеченные\n• Импорт раскладки: предпросмотр с отчётом перед применением
+• Режим для пожилых: кнопка SOS 112, несколько быстрых контактов, PIN на вход в настройки
 • Улучшены стабильность, стекло и бейджи уведомлений</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_view_tile">Плитка</string>
@@ -432,4 +430,27 @@
     <string name="layout_import_start">Начать</string>
     <string name="layout_import_access_on">Спец. возможности включены</string>
     <string name="layout_import_access_off">Спец. возможности выключены</string>
+    <string name="senior_sos_button">SOS 112</string>
+    <string name="senior_sos_confirm_title">Экстренный вызов?</string>
+    <string name="senior_sos_confirm_text">Позвонить в экстренную службу 112?</string>
+    <string name="senior_sos_confirm_call">Позвонить 112</string>
+    <string name="senior_pin_enter_title">Введите PIN</string>
+    <string name="senior_pin_enter_message">Настройки режима для пожилых защищены PIN-кодом.</string>
+    <string name="senior_pin_saved">PIN сохранён</string>
+    <string name="senior_pin_cleared">PIN удалён</string>
+    <string name="senior_settings_contact_added">Контакт добавлен</string>
+    <string name="senior_settings_contact_add">Добавить</string>
+    <string name="senior_settings_contact_remove">Удалить</string>
+    <plurals name="senior_settings_contacts_limit">
+        <item quantity="one">Не больше %1$d контакта</item>
+        <item quantity="few">Не больше %1$d контактов</item>
+        <item quantity="many">Не больше %1$d контактов</item>
+        <item quantity="other">Не больше %1$d контактов</item>
+    </plurals>
+    <string name="senior_settings_pin_title">PIN-код на вход в настройки</string>
+    <string name="senior_settings_pin_set">Задать PIN</string>
+    <string name="senior_settings_pin_change">Изменить PIN</string>
+    <string name="senior_settings_pin_remove">Убрать PIN</string>
+    <string name="senior_settings_pin_set_title">Задайте PIN для входа в настройки</string>
+    <string name="senior_settings_pin_message">PIN понадобится при входе в настройки режима для пожилых.</string>
 </resources>

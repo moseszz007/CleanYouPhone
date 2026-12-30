@@ -984,8 +984,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onSize = viewModel::setSeniorSize,
                 onScheme = viewModel::setSeniorScheme,
                 onPackages = viewModel::setSeniorPackages,
-                onContact = viewModel::setSeniorContact,
-                onClearContact = viewModel::clearSeniorContact,
+                onAddContact = viewModel::addSeniorContact,
+                onRemoveContact = viewModel::removeSeniorContact,
+                onSetPin = viewModel::setSeniorSettingsPin,
+                onClearPin = viewModel::clearSeniorSettingsPin,
                 onLockEditing = viewModel::setSeniorLockEditing,
                 onHideOtherApps = viewModel::setSeniorHideOtherApps
             )

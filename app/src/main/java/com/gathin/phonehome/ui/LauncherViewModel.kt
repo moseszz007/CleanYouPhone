@@ -578,14 +578,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setSeniorPackages(packages: List<String>) =
         updateSenior { it.copy(packages = packages.distinct()) }
 
-    fun setSeniorContact(name: String, number: String) = updateSenior {
-        it.copy(
-            contactName = name.trim().ifBlank { null },
-            contactNumber = number.trim().ifBlank { null }
-        )
+    fun addSeniorContact(name: String, number: String) = updateSenior { it.withContact(name, number) }
+
+    fun removeSeniorContact(number: String) = updateSenior { it.withoutContact(number) }
+
+    fun setSeniorSettingsPin(pin: String) {
+        if (!AppLock.isValidPin(pin)) return
+        updateSenior { it.copy(settingsPinHash = AppLock.hashPin(pin)) }
     }
 
-    fun clearSeniorContact() = updateSenior { it.copy(contactName = null, contactNumber = null) }
+    fun clearSeniorSettingsPin() = updateSenior { it.copy(settingsPinHash = "") }
 
     fun setSeniorLockEditing(locked: Boolean) = updateSenior { it.copy(lockEditing = locked) }
 

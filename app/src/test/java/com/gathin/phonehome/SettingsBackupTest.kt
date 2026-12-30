@@ -7,6 +7,7 @@ import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
+import com.gathin.phonehome.data.model.SeniorContact
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.SeniorSize
@@ -27,10 +28,13 @@ class SettingsBackupTest {
             size = SeniorSize.MAXIMUM,
             scheme = SeniorScheme.DARK,
             packages = listOf("com.x"),
-            contactName = "Мама",
-            contactNumber = "+79001234567",
+            contacts = listOf(
+                SeniorContact(name = "Мама", number = "+79001234567"),
+                SeniorContact(name = null, number = "112")
+            ),
             lockEditing = true,
-            hideOtherApps = true
+            hideOtherApps = true,
+            settingsPinHash = "pin-hash-senior"
         )
         val folders = listOf(FolderData("id1", "Папка", listOf("com.a", "com.b")))
         val settings = LauncherSettings(
@@ -145,6 +149,14 @@ class SettingsBackupTest {
         assertEquals(GestureActions.SEARCH, GestureActions.normalize("search", GestureActions.DRAWER))
         assertEquals(GestureActions.DRAWER, GestureActions.normalize("bad", GestureActions.DRAWER))
         assertEquals(GestureActions.NOTIFICATIONS, GestureActions.normalize(null, GestureActions.NOTIFICATIONS))
+    }
+
+    @Test
+    fun legacySeniorSingleContactParsesToContacts() {
+        val json = """{"version":2,"senior":{"enabled":true,"size":"LARGE","scheme":"SYSTEM","packages":[],"contactName":"Мама","contactNumber":"+7 900 123-45-67","lockEditing":false,"hideOtherApps":false}}"""
+        val senior = requireNotNull(SettingsBackup.fromJson(json)?.senior)
+        assertEquals(listOf(SeniorContact("Мама", "+79001234567")), senior.contacts)
+        assertFalse(senior.settingsPinRequired)
     }
 
     @Test

@@ -232,14 +232,11 @@
     <string name="senior_settings_scheme_system">Follow system</string>
     <string name="senior_settings_section_apps">Home screen apps</string>
     <string name="senior_settings_apps_hint">Check the apps you need. Use the arrows to set the order. If nothing is selected, the apps from the regular home screen are shown.</string>
-    <string name="senior_settings_section_contact">Quick contact</string>
+    <string name="senior_settings_section_contact">Quick contacts</string>
     <string name="senior_settings_phone_label">Phone number</string>
     <string name="senior_settings_pick_contact">Pick from contacts</string>
     <string name="senior_settings_invalid_number">Enter a valid number</string>
-    <string name="senior_settings_saved">Saved</string>
     <string name="senior_settings_save">Save</string>
-    <string name="senior_settings_contact_with">Contact: %1$s</string>
-    <string name="senior_settings_remove_contact">Remove quick contact</string>
     <string name="senior_settings_section_protection">Protection</string>
     <string name="senior_settings_lock_editing">Prevent editing and removing apps from the home screen</string>
     <string name="senior_settings_hide_others">Hide all apps except selected</string>
@@ -310,6 +307,7 @@
 • Desktop lock indicator and hint
 • Layout import: progress and report
 • Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid\n• Multi-select icons in edit mode: tap to select, \"Remove from screen\" removes selected\n• Layout import: preview with report before applying
+• Senior mode: SOS 112 button, multiple quick contacts, PIN to open settings
 • Improved stability, glass and notification badges</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
@@ -432,4 +430,25 @@
     <string name="layout_import_start">Start</string>
     <string name="layout_import_access_on">Accessibility service enabled</string>
     <string name="layout_import_access_off">Accessibility service disabled</string>
+    <string name="senior_sos_button">SOS 112</string>
+    <string name="senior_sos_confirm_title">Emergency call?</string>
+    <string name="senior_sos_confirm_text">Call emergency service 112?</string>
+    <string name="senior_sos_confirm_call">Call 112</string>
+    <string name="senior_pin_enter_title">Enter PIN</string>
+    <string name="senior_pin_enter_message">Senior settings are protected by a PIN.</string>
+    <string name="senior_pin_saved">PIN saved</string>
+    <string name="senior_pin_cleared">PIN removed</string>
+    <string name="senior_settings_contact_added">Contact added</string>
+    <string name="senior_settings_contact_add">Add</string>
+    <string name="senior_settings_contact_remove">Remove</string>
+    <plurals name="senior_settings_contacts_limit">
+        <item quantity="one">No more than %1$d contact</item>
+        <item quantity="other">No more than %1$d contacts</item>
+    </plurals>
+    <string name="senior_settings_pin_title">PIN to open settings</string>
+    <string name="senior_settings_pin_set">Set PIN</string>
+    <string name="senior_settings_pin_change">Change PIN</string>
+    <string name="senior_settings_pin_remove">Remove PIN</string>
+    <string name="senior_settings_pin_set_title">Set PIN to open settings</string>
+    <string name="senior_settings_pin_message">The PIN is required to open senior settings.</string>
 </resources>

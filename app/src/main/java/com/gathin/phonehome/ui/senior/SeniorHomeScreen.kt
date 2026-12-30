@@ -88,6 +88,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
+import com.gathin.phonehome.data.model.AppLock
+import com.gathin.phonehome.data.model.SENIOR_EMERGENCY_NUMBER
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.SeniorSize
@@ -101,6 +103,7 @@ import java.util.Locale
 import com.gathin.phonehome.ui.components.AppIcon
 import com.gathin.phonehome.ui.components.LocalIconShape
 import com.gathin.phonehome.ui.components.iconShapeFor
+import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.components.rememberContentPadding
 
 data class SeniorPalette(
@@ -169,6 +172,10 @@ fun SeniorHomeScreen(
     var showAllApps by rememberSaveable { mutableStateOf(false) }
     var pendingNumber by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmCallNumber by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmCallLabel by rememberSaveable { mutableStateOf<String?>(null) }
+    var pinDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var pinError by remember { mutableStateOf<String?>(null) }
+    val pinWrongText = stringResource(R.string.pin_error_wrong)
 
     val callPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -275,18 +282,28 @@ fun SeniorHomeScreen(
                         }
                     }
                 }
-                if (config.hasContact) {
-                    item {
-                        val number = config.contactNumber ?: ""
-                        SeniorActionCard(
-                            title = stringResource(R.string.senior_call_contact, config.contactName ?: number),
-                            icon = Icons.Filled.Phone,
-                            palette = palette,
-                            metrics = tileMetrics,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { confirmCallNumber = number }
-                        )
-                    }
+                items(config.contacts.filter { it.number.isNotBlank() }, key = { "contact:" + it.number }) { contact ->
+                    SeniorActionCard(
+                        title = stringResource(R.string.senior_call_contact, contact.label),
+                        icon = Icons.Filled.Phone,
+                        palette = palette,
+                        metrics = tileMetrics,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            confirmCallNumber = contact.number
+                            confirmCallLabel = contact.label
+                        }
+                    )
+                }
+                item {
+                    SeniorSosButton(
+                        palette = palette,
+                        metrics = tileMetrics,
+                        onClick = {
+                            confirmCallNumber = SENIOR_EMERGENCY_NUMBER
+                            confirmCallLabel = null
+                        }
+                    )
                 }
                 item {
                     Row(
@@ -311,7 +328,14 @@ fun SeniorHomeScreen(
                 item {
                     SeniorSettingsButton(
                         palette = palette,
-                        onOpen = onOpenSettings
+                        onOpen = {
+                            if (config.settingsPinRequired) {
+                                pinError = null
+                                pinDialogOpen = true
+                            } else {
+                                onOpenSettings()
+                            }
+                        }
                     )
                 }
             }
@@ -319,29 +343,87 @@ fun SeniorHomeScreen(
     }
 
     confirmCallNumber?.let { number ->
+        val label = confirmCallLabel
+        val sos = label == null
         AlertDialog(
-            onDismissRequest = { confirmCallNumber = null },
+            onDismissRequest = { confirmCallNumber = null; confirmCallLabel = null },
             containerColor = palette.card,
             titleContentColor = palette.text,
             textContentColor = palette.text,
-            title = { Text(stringResource(R.string.senior_call_confirm_title)) },
+            title = {
+                Text(stringResource(if (sos) R.string.senior_sos_confirm_title else R.string.senior_call_confirm_title))
+            },
             text = {
                 Text(
-                    (config.contactName ?: number) + "\n" + number,
+                    if (sos) stringResource(R.string.senior_sos_confirm_text)
+                    else label + "\n" + number,
                     fontSize = 20.sp
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmCallNumber = null
+                    confirmCallLabel = null
                     call(number)
-                }) { Text(stringResource(R.string.senior_call_confirm), color = palette.accent, fontSize = 18.sp) }
+                }) {
+                    Text(
+                        stringResource(if (sos) R.string.senior_sos_confirm_call else R.string.senior_call_confirm),
+                        color = palette.accent,
+                        fontSize = 18.sp
+                    )
+                }
             },
             dismissButton = {
-                TextButton(onClick = { confirmCallNumber = null }) {
+                TextButton(onClick = { confirmCallNumber = null; confirmCallLabel = null }) {
                     Text(stringResource(R.string.settings_cancel), color = palette.text, fontSize = 18.sp)
                 }
             }
+        )
+    }
+
+    if (pinDialogOpen) {
+        PinDialog(
+            title = stringResource(R.string.senior_pin_enter_title),
+            confirmLabel = stringResource(R.string.settings_open),
+            message = stringResource(R.string.senior_pin_enter_message),
+            error = pinError,
+            onDismiss = { pinDialogOpen = false; pinError = null },
+            onConfirm = { pin ->
+                if (AppLock.matches(pin, config.settingsPinHash)) {
+                    pinDialogOpen = false
+                    pinError = null
+                    onOpenSettings()
+                } else {
+                    pinError = pinWrongText
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SeniorSosButton(
+    palette: SeniorPalette,
+    metrics: SeniorMetrics,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFFC62828))
+            .border(2.dp, palette.border, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = stringResource(R.string.senior_sos_button),
+            color = Color.White,
+            fontSize = (metrics.action.value + 6f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1
         )
     }
 }

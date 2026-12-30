@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,6 +71,7 @@ import com.gathin.phonehome.data.model.SeniorSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.components.rememberContentPadding
 
 @Composable
@@ -81,21 +83,32 @@ fun SeniorSettingsScreen(
     onSize: (SeniorSize) -> Unit,
     onScheme: (SeniorScheme) -> Unit,
     onPackages: (List<String>) -> Unit,
-    onContact: (String, String) -> Unit,
-    onClearContact: () -> Unit,
+    onAddContact: (String, String) -> Unit,
+    onRemoveContact: (String) -> Unit,
+    onSetPin: (String) -> Unit,
+    onClearPin: () -> Unit,
     onLockEditing: (Boolean) -> Unit,
     onHideOtherApps: (Boolean) -> Unit
 ) {
     val palette = seniorPalette(config.scheme, androidx.compose.foundation.isSystemInDarkTheme())
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var contactName by remember(config.contactName) { mutableStateOf(config.contactName ?: "") }
-    var contactNumber by remember(config.contactNumber) { mutableStateOf(config.contactNumber ?: "") }
+    var contactName by remember { mutableStateOf("") }
+    var contactNumber by remember { mutableStateOf("") }
     var hint by remember { mutableStateOf<String?>(null) }
     val contactReadFailedHint = stringResource(R.string.senior_settings_contact_read_failed)
     val contactsDeniedHint = stringResource(R.string.senior_settings_contacts_permission_denied)
     val invalidNumberHint = stringResource(R.string.senior_settings_invalid_number)
-    val savedHint = stringResource(R.string.senior_settings_saved)
+    val addedHint = stringResource(R.string.senior_settings_contact_added)
+    val limitHint = pluralStringResource(
+        R.plurals.senior_settings_contacts_limit,
+        SeniorModeConfig.MAX_CONTACTS,
+        SeniorModeConfig.MAX_CONTACTS
+    )
+    val pinSavedHint = stringResource(R.string.senior_pin_saved)
+    val pinClearedHint = stringResource(R.string.senior_pin_cleared)
+    var pinDialogOpen by remember { mutableStateOf(false) }
+    var pinHint by remember { mutableStateOf<String?>(null) }
 
     BackHandler(onBack = onBack)
 
@@ -109,7 +122,6 @@ fun SeniorSettingsScreen(
                     contactName = result.first
                     contactNumber = result.second
                     hint = null
-                    onContact(result.first, result.second)
                 } else {
                     hint = contactReadFailedHint
                 }
@@ -254,6 +266,30 @@ fun SeniorSettingsScreen(
             }
 
             item { SectionTitle(stringResource(R.string.senior_settings_section_contact), palette) }
+            items(config.contacts, key = { "contact:" + it.number }) { contact ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = listOfNotNull(contact.name?.takeIf { it.isNotBlank() }, contact.number)
+                            .joinToString(" — "),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = palette.text,
+                        fontSize = 18.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            hint = null
+                            onRemoveContact(contact.number)
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = palette.accent)
+                    ) {
+                        Text(stringResource(R.string.senior_settings_contact_remove))
+                    }
+                }
+            }
             item {
                 OutlinedTextField(
                     value = contactNumber,
@@ -292,40 +328,32 @@ fun SeniorSettingsScreen(
                     }
                     TextButton(
                         onClick = {
-                            val normalized = contactNumber.trim().filter { it.isDigit() || it == '+' }
+                            val normalized = SeniorModeConfig.normalizeContactNumber(contactNumber)
                             if (normalized.length < 5) {
                                 hint = invalidNumberHint
                             } else {
-                                onContact(contactName.trim(), normalized)
-                                hint = savedHint
+                                val exists = config.contacts.any {
+                                    SeniorModeConfig.normalizeContactNumber(it.number) == normalized
+                                }
+                                if (!exists && config.contacts.size >= SeniorModeConfig.MAX_CONTACTS) {
+                                    hint = limitHint
+                                } else {
+                                    onAddContact(contactName.trim(), normalized)
+                                    contactName = ""
+                                    contactNumber = ""
+                                    hint = addedHint
+                                }
                             }
                         },
                         enabled = contactNumber.trim().isNotEmpty(),
                         colors = ButtonDefaults.textButtonColors(contentColor = palette.accent)
                     ) {
-                        Text(stringResource(R.string.senior_settings_save))
-                    }
-                }
-            }
-            if (config.hasContact) {
-                item {
-                    Text(
-                        text = stringResource(R.string.senior_settings_contact_with, config.contactName ?: config.contactNumber ?: ""),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = palette.text
-                    )
-                }
-                item {
-                    TextButton(
-                        onClick = {
-                            contactName = ""
-                            contactNumber = ""
-                            hint = null
-                            onClearContact()
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = palette.accent)
-                    ) {
-                        Text(stringResource(R.string.senior_settings_remove_contact))
+                        Text(
+                            stringResource(
+                                if (config.contacts.isEmpty()) R.string.senior_settings_save
+                                else R.string.senior_settings_contact_add
+                            )
+                        )
                     }
                 }
             }
@@ -357,6 +385,58 @@ fun SeniorSettingsScreen(
                     palette = palette
                 )
             }
+            item {
+                Text(
+                    text = stringResource(R.string.senior_settings_pin_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.text
+                )
+            }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = {
+                            pinHint = null
+                            pinDialogOpen = true
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = palette.accent)
+                    ) {
+                        Text(
+                            stringResource(
+                                if (config.settingsPinRequired) R.string.senior_settings_pin_change
+                                else R.string.senior_settings_pin_set
+                            )
+                        )
+                    }
+                    if (config.settingsPinRequired) {
+                        TextButton(
+                            onClick = {
+                                onClearPin()
+                                pinHint = pinClearedHint
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = palette.accent)
+                        ) {
+                            Text(stringResource(R.string.senior_settings_pin_remove))
+                        }
+                    }
+                }
+            }
+            pinHint?.let { text ->
+                item {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 16.sp,
+                        color = palette.accent
+                    )
+                }
+            }
 
             item {
                 Text(
@@ -367,6 +447,20 @@ fun SeniorSettingsScreen(
                 )
             }
         }
+    }
+
+    if (pinDialogOpen) {
+        PinDialog(
+            title = stringResource(R.string.senior_settings_pin_set_title),
+            confirmLabel = stringResource(R.string.settings_save),
+            message = stringResource(R.string.senior_settings_pin_message),
+            onDismiss = { pinDialogOpen = false },
+            onConfirm = { pin ->
+                onSetPin(pin)
+                pinDialogOpen = false
+                pinHint = pinSavedHint
+            }
+        )
     }
 }
 
