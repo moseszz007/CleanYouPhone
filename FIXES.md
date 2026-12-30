@@ -880,6 +880,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
 - Версия `1.2.70` (versionCode 126).
 
+## Доработка 96 (30.12.2026) — импорт раскладки работает и в режиме «Все приложения на экранах»
+- `LauncherViewModel.applyImportedLayoutIfAny()` больше не переключает принудительно в классический режим (меню приложений):
+  - в классическом режиме — как раньше: `favorites` + `favoriteOrder` (страницы стока + шторка всех приложений);
+  - в режиме **«Все приложения на экранах»** — `screenOrder = скопированные страницы стока (папки/приложения/пустые ячейки, без хвостовых gap) + все остальные установленные приложения, отсортированные по алфавиту (Collator)`, исключены скрытые/док/папки. Первые страницы 1:1 совпадают со стоком, остальные приложения уходят на дополнительные страницы, а не сваливаются в скопированные.
+  - `favorites`/`favoriteOrder` заполняются в обоих режимах, чтобы при переключении режима раскладка сохранялась.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**125 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 15/15.
+- Версия `1.2.71` (versionCode 127).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

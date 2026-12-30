@@ -740,16 +740,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 if (favApps.isEmpty() && newFolders.isEmpty()) return@withLock
                 val dockPkgs = result.dockLabels.mapNotNull { match(it)?.packageName }
                     .distinct().take(DockRules.MAX_APPS)
+                val folderApps = newFolders.flatMap { it.packages }.toSet()
                 recordUndo(R.string.undo_layout_imported, current)
                 settingsRepository.setFolders(newFolders)
-                // Stock-like home: only the copied pages live on the desktop, all other apps stay
-                // in the app drawer (swipe up), exactly like the stock launcher. This also avoids
-                // dumping every installed app onto the imported pages in "all apps on screens" mode.
+                // The imported pages/folders are stored for both modes. The user's current home mode
+                // is preserved: in "all apps on screens" the remaining installed apps are appended
+                // after the copied stock pages as extra pages instead of dumping them into the
+                // imported pages.
                 settingsRepository.setFavorites(favApps)
                 settingsRepository.setFavoriteOrder(tokens)
                 settingsRepository.setFavoritesInitialized(true)
-                if (current.homeMode != HomeMode.DRAWER) {
-                    settingsRepository.setHomeMode(HomeMode.DRAWER)
+                if (current.homeMode == HomeMode.ALL_APPS) {
+                    val installedVisible = installed
+                        .map { it.packageName }
+                        .filter { it !in current.hiddenPackages }
+                        .distinct()
+                    val importedApps = favApps + folderApps + dockPkgs
+                    val collator = java.text.Collator.getInstance().apply {
+                        strength = java.text.Collator.PRIMARY
+                    }
+                    val labelByPkg = installed.associate { it.packageName to it.label }
+                    val remaining = installedVisible
+                        .filter { it !in importedApps }
+                        .sortedWith { a, b ->
+                            collator.compare(labelByPkg[a].orEmpty(), labelByPkg[b].orEmpty())
+                        }
+                    val importedTokens = tokens.dropLastWhile { it.startsWith(GAP_TOKEN_PREFIX) }
+                    settingsRepository.setScreenOrder(importedTokens + remaining)
                 }
                 if (dockPkgs.isNotEmpty()) settingsRepository.setDock(dockPkgs)
                 _launcherResumeTick.value += 1
