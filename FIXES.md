@@ -949,6 +949,12 @@
 - `connectedDebugAndroidTest` — **16/16** (было 15), `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
 - Версия `1.2.81` (versionCode 137).
 
+## Доработка 107 (30.12.2026) — macrobenchmark холодного старта
+- Прогнан штатный `MacrobenchmarkTest.startupCold` на Realme (RMX3474, Android 14, benchmarkRelease, CompilationMode.DEFAULT, 5 итераций, `:baselineprofile:connectedBenchmarkReleaseAndroidTest`): **timeToInitialDisplay median 513.8 мс** (min 495.8, max 617.3). Perfetto-трейсы и `benchmarkData.json` в `baselineprofile/build/outputs/connected_android_test_additional_output/benchmarkRelease/...`.
+- Остальные сценарии macrobenchmark (`homeUiFrames`, `dashboardFrames`, `drawerScrollFrames`, `settingsFrames`, `returnHomeFrames`) не прогонялись в этом проходе (Realme fresh — одна страница, для свайпа страниц нужен наполненный профиль).
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **16/16**.
+- Версия `1.2.82` (versionCode 138).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
