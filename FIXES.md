@@ -989,6 +989,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — 18/18.
 - Версия `1.2.87` (versionCode 143).
 
+## Доработка 113 (30.12.2026) — папка на весь экран проверена на TECNO + инструментальный тест
+- Визуально/по дереву доступности проверено на TECNO (1.2.87): папка «Покупки» открывается на весь экран, заголовок по центру `[376,160][590,237]`, рядом карандашик «Переименовать», справа «Закрыть»-крестик; сетка 4 колонки, иконки ~50 dp; нижняя панель — только иконки «Добавить приложение» / «Иконка» / «Удалить папку» (y≈2284–2350), лишних надписей и текстовых кнопок нет.
+- Добавлен инструментальный `FolderPopupUiTest.folderPopupHasPencilRenameCloseAndIconOnlyActions`: проверяет наличие карандаша, крестика, иконок «+»/«Удалить», открытие диалога переименования по карандашу и закрытие по крестику.
+- `connectedDebugAndroidTest` — **19/19** (AutoBackup 2, FolderPopupUiTest 1, HomeGridUiTest 3, LauncherUiTest 13); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
+- Версия `1.2.88` (versionCode 144).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
