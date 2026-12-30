@@ -37,6 +37,10 @@
     <string name="gesture_search">Поиск приложений</string>
     <string name="gesture_notifications">Шторка уведомлений</string>
     <string name="gesture_recents">Недавние приложения</string>
+    <string name="edit_panel_wallpapers">Обои</string>
+    <string name="edit_panel_widgets">Виджеты</string>
+    <string name="edit_panel_settings">Настройки</string>
+    <string name="edit_panel_done">Готово</string>
     <string name="recents_accessibility_needed">Для недавних приложений включите спец. возможности CleanYouPhone</string>
     <string name="settings_battery_unrestricted">Работать в фоне без ограничений</string>
     <string name="settings_battery_unrestricted_ok">Фоновая работа разрешена</string>

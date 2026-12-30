@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -58,6 +59,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -174,6 +176,7 @@ fun HomeGrid(
     var infoTargetRect by remember { mutableStateOf<Rect?>(null) }
     var uninstallTargetRect by remember { mutableStateOf<Rect?>(null) }
     val quickActions = LocalHomeQuickActions.current
+    val pinchEdit = LocalHomePinchEdit.current
     var cellHeightPx by remember { mutableFloatStateOf(0f) }
     var itemGestureActive by remember { mutableStateOf(false) }
     var dragEdgeDir by remember { mutableIntStateOf(0) }
@@ -188,6 +191,23 @@ fun HomeGrid(
     var swipeDrag by remember { mutableFloatStateOf(0f) }
     var swipeSettleJob by remember { mutableStateOf<Job?>(null) }
     var returnJob by remember { mutableStateOf<Job?>(null) }
+    // When dragging, the page content slides down to make room for the quick targets at the top
+    // so the buttons sit ABOVE the icons and never cover them.
+    val quickInset by animateDpAsState(
+        targetValue = if (dragActive && draggingKey != null) 68.dp else 0.dp,
+        animationSpec = tween(durationMillis = 140),
+        label = "quickTargetInset"
+    )
+    // Smooth stock-like entry into edit mode (grid gently zooms in from 0.94).
+    val editScale = remember { Animatable(1f) }
+    LaunchedEffect(reorderMode) {
+        if (reorderMode) {
+            editScale.snapTo(0.94f)
+            editScale.animateTo(1f, tween(durationMillis = 200, easing = FastOutSlowInEasing))
+        } else {
+            editScale.snapTo(1f)
+        }
+    }
     val gridScope = rememberCoroutineScope()
     val currentPage = rememberUpdatedState(page)
     val currentPageCount = rememberUpdatedState(pageCount)
@@ -275,7 +295,9 @@ fun HomeGrid(
     LaunchedEffect(combineKey, draggingKey) {
         val key = combineKey
         if (key != null && draggingKey != null) {
-            delay(450L)
+            // Long deliberate hover (~1 s) before two apps merge into a folder. A quick drop
+            // while swapping icons therefore swaps them instead of accidentally creating a folder.
+            delay(1000L)
             if (combineKey == key && draggingKey != null) {
                 combineArmed = true
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -286,7 +308,7 @@ fun HomeGrid(
     LaunchedEffect(folderDropKey, draggingKey) {
         val key = folderDropKey
         if (key != null && draggingKey != null) {
-            delay(450L)
+            delay(550L)
             if (folderDropKey == key && draggingKey != null) {
                 folderDropArmed = true
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -314,6 +336,18 @@ fun HomeGrid(
     }
 
     fun trimmedOrder(list: List<HomeItem>): List<HomeItem> = list.dropLastWhile { it is HomeItem.Gap }
+
+    /**
+     * Replaces an item with an empty cell instead of removing it, so the remaining icons keep
+     * their positions (stock launcher edit-mode behaviour). The cell can be cleaned later with
+     * "Убрать пустые ячейки".
+     */
+    fun leavingHole(list: List<HomeItem>, key: String): List<HomeItem> {
+        if (list.none { it.key == key }) return trimmedOrder(list)
+        return trimmedOrder(list.map {
+            if (it.key == key) HomeItem.Gap("hole-" + UUID.randomUUID().toString()) else it
+        })
+    }
 
     fun slotRectFor(g: Int): Rect? {
         val base = slotBounds[g] ?: return null
@@ -432,15 +466,16 @@ fun HomeGrid(
         if (hoverFolderUnarmed && item is HomeItem.App) return false
         when {
             overDock && item is HomeItem.App -> {
-                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                val clean = leavingHole(order, item.key)
                 order = clean
                 reorderNow.value(clean.map { it.token })
                 dropToDock.value(item.app, dockSlot)
                 return true
             }
             !allAppsMode && (overDelete || (global == null && aboveGrid)) -> {
-                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                val clean = leavingHole(order, item.key)
                 order = clean
+                reorderNow.value(clean.map { it.token })
                 when (item) {
                     is HomeItem.App -> removeNow.value(item.app)
                     is HomeItem.Folder -> deleteFolderNow.value(item.folder)
@@ -450,15 +485,16 @@ fun HomeGrid(
                 return true
             }
             folderTarget != null && item is HomeItem.App -> {
-                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                val clean = leavingHole(order, item.key)
                 order = clean
                 reorderNow.value(clean.map { it.token })
                 dropToFolder.value(folderTarget.folder, item.app)
                 return true
             }
             combineTarget != null && item is HomeItem.App && combineTarget.key != item.key -> {
-                val clean = trimmedOrder(order.filterNot { it.key == item.key })
+                val clean = leavingHole(order, item.key)
                 order = clean
+                reorderNow.value(clean.map { it.token })
                 combineToFolder.value(combineTarget.app, item.app)
                 return true
             }
@@ -642,7 +678,8 @@ fun HomeGrid(
                     hoverFolderKey = folderHit.key
                     if (folderDropKey != folderHit.key) {
                         folderDropKey = folderHit.key
-                        folderDropArmed = false
+                        // Edit mode is explicit: dropping into a folder works immediately there.
+                        folderDropArmed = reorderMode
                     }
                     combineKey = null
                     combineArmed = false
@@ -657,6 +694,8 @@ fun HomeGrid(
                     if (item is HomeItem.App && target is HomeItem.App && target.key != item.key) {
                         if (combineKey != target.key) {
                             combineKey = target.key
+                            // Folder creation always needs a deliberate ~1 s hover (also in edit
+                            // mode), so dropping on another icon normally swaps positions.
                             combineArmed = false
                         }
                     } else {
@@ -809,6 +848,34 @@ fun HomeGrid(
                 containerOrigin = rect.topLeft
                 containerSize = IntSize(rect.width.toInt(), rect.height.toInt())
             }
+            // Stock-like edit mode entry: pinch in with two fingers (like zooming out) opens the
+            // edit screen. Single-finger events are left untouched for normal home gestures.
+            .pointerInput(reorderMode, editingLocked, pinchEdit) {
+                if (reorderMode || editingLocked || pinchEdit == null) return@pointerInput
+                awaitEachGesture {
+                    var initialDistance = 0f
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.size < 2) {
+                            if (pressed.isEmpty()) break
+                            continue
+                        }
+                        val distance = (pressed[0].position - pressed[1].position).getDistance()
+                        if (initialDistance == 0f) {
+                            initialDistance = distance
+                        } else {
+                            val shrink = initialDistance - distance
+                            if (distance < initialDistance * 0.82f || shrink > 150.dp.toPx()) {
+                                pressed.forEach { it.consume() }
+                                pinchEdit?.invoke()
+                                break
+                            }
+                            pressed.forEach { it.consume() }
+                        }
+                    }
+                }
+            }
             .pointerInput(reorderMode, editingLocked, dirSign) {
                 val pageThreshold = 40.dp.toPx()
                 val flingMinPx = 24.dp.toPx()
@@ -834,7 +901,89 @@ fun HomeGrid(
                     if (startItem != null) pressedKey = startItem.key
                     val slop = viewConfiguration.touchSlop
                     if (reorderMode) {
-                        if (startItem == null) return@awaitEachGesture
+                        if (startItem == null) {
+                            // Edit mode: swipe with one finger on empty space flips pages, so
+                            // icons can be placed on any page without leaving edit mode.
+                            var dx = 0f
+                            var started = false
+                            var lastUptime = down.uptimeMillis
+                            val maxDrag = containerSize.width.toFloat().coerceAtLeast(1f) * 0.92f
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                if (!change.pressed) break
+                                lastUptime = change.uptimeMillis
+                                val deltaX = change.position.x - change.previousPosition.x
+                                change.consume()
+                                dx += deltaX * dirSign
+                                if (!started && abs(dx) > slop) started = true
+                                if (started) {
+                                    swipeDrag = dx.coerceIn(-maxDrag, maxDrag) * dirSign
+                                    reportParallax(swipeDrag)
+                                }
+                            }
+                            if (started) {
+                                val widthPx = containerSize.width.toFloat().coerceAtLeast(1f)
+                                val durationMs = (lastUptime - down.uptimeMillis).coerceAtLeast(1L)
+                                val speedDpPerSec = (abs(dx) / density.density) / (durationMs / 1000f)
+                                val dir = when {
+                                    dx <= -pageThreshold -> -1
+                                    dx >= pageThreshold -> 1
+                                    abs(dx) >= flingMinPx && speedDpPerSec >= flingMinDpPerSec ->
+                                        if (dx < 0f) -1 else 1
+                                    else -> 0
+                                }
+                                val targetPage = currentPage.value + (if (dir < 0) 1 else -1)
+                                if (dir != 0 && targetPage in 0 until currentPageCount.value) {
+                                    swipeSettleJob?.cancel()
+                                    swipeSettleJob = gridScope.launch {
+                                        val targetOffset = dir * dirSign * widthPx
+                                        val remaining = abs(targetOffset - swipeDrag).coerceAtLeast(1f)
+                                        val duration = if (effects) {
+                                            (230f * remaining / widthPx).toInt().coerceIn(110, 240)
+                                        } else {
+                                            0
+                                        }
+                                        val anim = Animatable(swipeDrag)
+                                        anim.animateTo(
+                                            targetValue = targetOffset,
+                                            animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
+                                        ) {
+                                            swipeDrag = value
+                                            reportParallax(value)
+                                        }
+                                        swipeDrag = 0f
+                                        reportParallax(0f, targetPage)
+                                        pageChangeNow.value(targetPage)
+                                        swipeSettleJob = null
+                                    }
+                                } else {
+                                    swipeSettleJob?.cancel()
+                                    val start = swipeDrag
+                                    swipeSettleJob = gridScope.launch {
+                                        if (start != 0f) {
+                                            val anim = Animatable(start)
+                                            val duration = if (effects) {
+                                                (180f * abs(start) / widthPx).toInt().coerceIn(90, 180)
+                                            } else {
+                                                0
+                                            }
+                                            anim.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
+                                            ) {
+                                                swipeDrag = value
+                                                reportParallax(value)
+                                            }
+                                        }
+                                        swipeDrag = 0f
+                                        reportParallax(0f)
+                                        swipeSettleJob = null
+                                    }
+                                }
+                            }
+                            return@awaitEachGesture
+                        }
                         if (startEntry is HomeItem.AppWidget) {
                             val slotRect = startGlobal?.let { slotBounds[it] }
                             val handleHit = slotRect != null && run {
@@ -857,7 +1006,13 @@ fun HomeGrid(
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.firstOrNull { it.id == pointerId } ?: return@awaitEachGesture
-                            if (!change.pressed) return@awaitEachGesture
+                            if (!change.pressed) {
+                                // Edit mode: tapping a folder opens it so its contents can be edited.
+                                if (startItem is HomeItem.Folder && total.getDistance() <= slop) {
+                                    openFolderNow.value(startItem.folder)
+                                }
+                                return@awaitEachGesture
+                            }
                             total += Offset(
                                 change.position.x - change.previousPosition.x,
                                 change.position.y - change.previousPosition.y
@@ -1087,7 +1242,18 @@ fun HomeGrid(
             }
             result
         }
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset { IntOffset(0, quickInset.roundToPx()) }
+                .graphicsLayer {
+                    if (reorderMode) {
+                        scaleX = editScale.value
+                        scaleY = editScale.value
+                        transformOrigin = TransformOrigin(0.5f, 0f)
+                    }
+                }
+        ) {
             if (reorderMode) {
                 Row(
                     modifier = Modifier
@@ -1182,15 +1348,9 @@ fun HomeGrid(
         }
         if (dragActive && draggingKey != null) {
             val draggedApp = (draggingItem as? HomeItem.App)?.app
-            val deleteLiftY = if (containerOrigin.y > with(density) { 140.dp.toPx() }) {
-                (-72).dp
-            } else {
-                0.dp
-            }
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = deleteLiftY)
                     .padding(top = 4.dp)
                     .zIndex(3f),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1297,7 +1457,7 @@ private fun QuickTargetButton(
 ) {
     Box(
         modifier = modifier
-            .size(76.dp)
+            .size(64.dp)
             .clip(CircleShape)
             .background(background),
         contentAlignment = Alignment.Center
@@ -1310,12 +1470,12 @@ private fun QuickTargetButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(20.dp)
             )
             Text(
                 text = label,
                 color = Color.White,
-                fontSize = 9.sp,
+                fontSize = 8.sp,
                 maxLines = 1
             )
         }

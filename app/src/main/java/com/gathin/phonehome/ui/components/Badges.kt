@@ -14,7 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -22,23 +25,32 @@ import androidx.compose.ui.unit.sp
 fun NotificationBadge(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
     val text = if (count > 99) "99+" else count.toString()
-    val pill = RoundedCornerShape(9.dp)
+    val pill = RoundedCornerShape(percent = 50)
+    val edge = 18.dp
     Box(
         modifier = modifier
-            .height(17.dp)
-            .widthIn(min = 17.dp)
+            .height(edge)
+            .widthIn(min = edge)
             .clip(pill)
             .background(Color(0xFFFF453A))
             .border(1.5.dp, MaterialTheme.colorScheme.background, pill)
             .padding(horizontal = if (text.length > 1) 4.dp else 0.dp),
         contentAlignment = Alignment.Center
     ) {
+        // No extra font padding: the digit sits exactly in the middle of the red circle and
+        // never touches or overflows its edge (2–3 digit counts grow into a capsule).
         Text(
             text = text,
             color = Color.White,
-            fontSize = 9.sp,
+            fontSize = if (text.length > 2) 8.sp else 9.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+            style = TextStyle(
+                lineHeight = 10.sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            )
         )
     }
 }

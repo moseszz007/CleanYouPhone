@@ -81,3 +81,6 @@ data class HomeQuickActions(
 )
 
 val LocalHomeQuickActions = compositionLocalOf { HomeQuickActions() }
+
+/** Two-finger pinch-in on the home screen opens edit mode (like stock HiOS/TECNO). */
+val LocalHomePinchEdit = compositionLocalOf<(() -> Unit)?> { null }

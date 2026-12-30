@@ -1,11 +1,26 @@
 ﻿package com.gathin.phonehome.ui.home
 
 import android.appwidget.AppWidgetHost
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Wallpaper
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -197,6 +212,10 @@ fun HomeScreen(
         if (homePressTick > 0) page = 0
     }
     LaunchedEffect(allAppsMode) { page = 0 }
+    LaunchedEffect(reorderMode) {
+        // In edit mode the dock is replaced by the edit panel, so it must not act as a drop target.
+        if (reorderMode) dockBounds = null
+    }
     val clockMenuModifier = Modifier.pointerInput(Unit) {
         detectTapGestures(onLongPress = { pos -> menuAnchor = clockOrigin + pos })
     }
@@ -658,19 +677,29 @@ fun HomeScreen(
                 modifier = Modifier
                     .then(if (wideWindow) Modifier.widthIn(max = 560.dp).align(Alignment.CenterHorizontally) else Modifier)
                     .fillMaxWidth()
-                    .onGloballyPositioned { dockBounds = it.boundsInRoot() }
-                    .then(swipeModifier)
+                    .onGloballyPositioned { if (!reorderMode) dockBounds = it.boundsInRoot() }
+                    .then(if (reorderMode) Modifier else swipeModifier)
             ) {
-                DockBar(
-                    apps = dockApps,
-                    onLaunch = onLaunch,
-                    onLongPress = onLongPress,
-                    modifier = Modifier.fillMaxWidth(),
-                    glass = glass,
-                    accent = accent,
-                    highlight = dockHighlight,
-                    onReorder = { app, index -> onMoveToDock(app, index) },
-                    onSlotsChanged = onDockSlotsChanged
+                if (!reorderMode) {
+                    DockBar(
+                        apps = dockApps,
+                        onLaunch = onLaunch,
+                        onLongPress = onLongPress,
+                        modifier = Modifier.fillMaxWidth(),
+                        glass = glass,
+                        accent = accent,
+                        highlight = dockHighlight,
+                        onReorder = { app, index -> onMoveToDock(app, index) },
+                        onSlotsChanged = onDockSlotsChanged
+                    )
+                }
+                // Stock-like bottom edit panel, slides in smoothly when edit mode opens.
+                AnimatedEditPanel(
+                    visible = reorderMode,
+                    onWallpapers = onOpenWallpapers,
+                    onWidgets = onAddWidget,
+                    onSettings = onOpenSettings,
+                    onDone = onDoneReorder
                 )
             }
             Spacer(Modifier.height(14.dp))
@@ -770,6 +799,85 @@ fun HomeScreen(
             },
             onRename = { name -> onRenameFolder(folder, name) },
             onDismiss = { openFolderId = null }
+        )
+    }
+}
+
+@Composable
+private fun AnimatedEditPanel(
+    visible: Boolean,
+    onWallpapers: () -> Unit,
+    onWidgets: () -> Unit,
+    onSettings: () -> Unit,
+    onDone: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = slideInVertically(tween(220)) { it } + fadeIn(tween(220)),
+            exit = slideOutVertically(tween(160)) { it } + fadeOut(tween(120))
+        ) {
+            EditModePanel(
+                onWallpapers = onWallpapers,
+                onWidgets = onWidgets,
+                onSettings = onSettings,
+                onDone = onDone
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditModePanel(
+    onWallpapers: () -> Unit,
+    onWidgets: () -> Unit,
+    onSettings: () -> Unit,
+    onDone: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        EditPanelButton(Icons.Outlined.Wallpaper, stringResource(R.string.edit_panel_wallpapers), onWallpapers, Modifier.weight(1f))
+        EditPanelButton(Icons.Outlined.Widgets, stringResource(R.string.edit_panel_widgets), onWidgets, Modifier.weight(1f))
+        EditPanelButton(Icons.Outlined.Settings, stringResource(R.string.edit_panel_settings), onSettings, Modifier.weight(1f))
+        EditPanelButton(Icons.Outlined.Check, stringResource(R.string.edit_panel_done), onDone, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun EditPanelButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
     }
 }

@@ -278,6 +278,7 @@ fun Modifier.shadeGlassSurface(
     accent: Color? = null
 ): Modifier {
     val backdrop = LocalGlassBackdrop.current
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val shape = RoundedCornerShape(cornerRadius)
     val bounds = remember { mutableStateOf(Rect.Zero) }
     return this
@@ -292,11 +293,30 @@ fun Modifier.shadeGlassSurface(
             } else {
                 null
             }
-            val fill = Brush.verticalGradient(
-                colors = listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.10f)),
+            // TECNO-style smoky glass: on dark themes the glass darkens the blurred wallpaper
+            // (deep charcoal tint + soft top highlight) instead of washing it out with white.
+            val fill = if (dark) {
+                Brush.verticalGradient(
+                    colors = listOf(Color(0x99141820), Color(0x7710141C)),
+                    startY = 0f,
+                    endY = size.height
+                )
+            } else {
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xB8FFFFFF), Color(0x8CFFFFFF)),
+                    startY = 0f,
+                    endY = size.height
+                )
+            }
+            val sheen = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (dark) 0.12f else 0.40f),
+                    Color.Transparent
+                ),
                 startY = 0f,
-                endY = size.height
+                endY = size.height * 0.42f
             )
+            val rim = if (dark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.08f)
             onDrawBehind {
                 if (crop != null && image != null) {
                     drawImage(
@@ -308,14 +328,17 @@ fun Modifier.shadeGlassSurface(
                     )
                 }
                 drawRoundRect(brush = fill, cornerRadius = CornerRadius(radius))
+                clipRect(0f, 0f, size.width, size.height * 0.42f) {
+                    drawRoundRect(brush = sheen, cornerRadius = CornerRadius(radius))
+                }
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.42f),
+                    color = rim,
                     cornerRadius = CornerRadius(radius),
                     style = Stroke(width = 1.2.dp.toPx())
                 )
                 if (accent != null) {
                     drawRoundRect(
-                        color = accent.copy(alpha = 0.35f),
+                        color = accent.copy(alpha = if (dark) 0.30f else 0.35f),
                         cornerRadius = CornerRadius(radius),
                         style = Stroke(width = 1.2.dp.toPx())
                     )

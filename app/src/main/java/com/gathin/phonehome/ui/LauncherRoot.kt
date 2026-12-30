@@ -648,7 +648,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         ) {
         CompositionLocalProvider(
             LocalLaunchReveal provides launchReveal,
-            LocalHomeQuickActions provides homeQuickActions
+            LocalHomeQuickActions provides homeQuickActions,
+            com.gathin.phonehome.ui.components.LocalHomePinchEdit provides viewModel::startReorder
         ) {
         when {
             currentWallpaper != null -> {

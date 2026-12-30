@@ -92,9 +92,15 @@ class LockAccessibilityService : AccessibilityService() {
         val dockLabels = ArrayList<String>()
         val signatures = HashSet<String>()
 
-        // Start from the first page: HOME on the stock launcher scrolls back to page 0.
+        // Start from the first page. Some OEM launchers remember the last page even after HOME,
+        // so swipe back several times to make sure the capture starts on page 0.
         runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
-        delay(800)
+        delay(500)
+        repeat(5) {
+            swipeRight(sw, sh)
+            delay(260)
+        }
+        delay(600)
 
         for (pageIndex in 0 until 8) {
             val root = rootInActiveWindow ?: break
@@ -223,6 +229,7 @@ class LockAccessibilityService : AccessibilityService() {
             fun scan(node: AccessibilityNodeInfo, depth: Int) {
                 if (depth > 12) return
                 if (node.packageName?.toString() != stockPackage) return
+                if (!node.isVisibleToUser) return
                 val label = LayoutImportParsing.appLabel(
                     node.text?.toString(),
                     node.contentDescription?.toString(),
@@ -247,6 +254,7 @@ class LockAccessibilityService : AccessibilityService() {
         fun visit(node: AccessibilityNodeInfo, depth: Int) {
             if (depth > 40) return
             if (node.packageName?.toString() != stockPackage) return
+            if (!node.isVisibleToUser) return
             val desc = node.contentDescription?.toString()?.trim().orEmpty()
             val text = node.text?.toString()?.trim().orEmpty()
 
@@ -314,7 +322,7 @@ class LockAccessibilityService : AccessibilityService() {
         if (depth > 40) return null
         if (node.packageName?.toString() != stockPackage) return null
         val desc = node.contentDescription?.toString()?.trim().orEmpty()
-        if (desc == folderDesc && node.isClickable) return node
+        if (desc == folderDesc && node.isClickable && node.isVisibleToUser) return node
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             findFolderNodeByDesc(child, stockPackage, folderDesc, depth + 1)?.let { return it }
@@ -322,19 +330,35 @@ class LockAccessibilityService : AccessibilityService() {
         return null
     }
 
-    private fun treeHasFolderNodes(
+    /**
+     * Finds the visible folder app grid of the opened stock folder view. Requires the node to be
+     * visible on screen so hidden/GONE folder containers on the home layout or other pager pages
+     * are ignored.
+     */
+    private fun findFolderContentNode(
         node: AccessibilityNodeInfo,
         stockPackage: String,
+        sw: Float,
+        sh: Float,
         depth: Int = 0
-    ): Boolean {
-        if (depth > 40) return false
-        if (node.packageName?.toString() != stockPackage) return false
-        if (LayoutImportParsing.isFolderDesc(node.contentDescription?.toString())) return true
+    ): AccessibilityNodeInfo? {
+        if (depth > 40) return null
+        if (node.packageName?.toString() != stockPackage) return null
+        val id = node.viewIdResourceName.orEmpty()
+        if (id.contains("folder_content")) {
+            val r = Rect()
+            node.getBoundsInScreen(r)
+            if (node.isVisibleToUser && r.width() > 0 && r.height() > 0 &&
+                r.right > 0 && r.left < sw.toInt() && r.bottom > 0 && r.top < sh.toInt()
+            ) {
+                return node
+            }
+        }
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            if (treeHasFolderNodes(child, stockPackage, depth + 1)) return true
+            findFolderContentNode(child, stockPackage, sw, sh, depth + 1)?.let { return it }
         }
-        return false
+        return null
     }
 
     private suspend fun captureFolderApps(
@@ -368,30 +392,42 @@ class LockAccessibilityService : AccessibilityService() {
             delay(450)
             return emptyList()
         }
-        // Still on the home grid (folder nodes still visible): the folder did not open, so do NOT
-        // scan the whole page or its icons would be mistaken for folder contents.
-        if (treeHasFolderNodes(root, stockPackage)) {
-            return emptyList()
-        }
+        // Scan ONLY the visible app grid inside the opened folder view. The accessibility tree
+        // may still contain the home page behind it (flagIncludeNotImportantViews); scanning the
+        // whole root would pull home icons into the folder. If no folder grid exists, the folder
+        // did not open: report nothing.
+        val folderRoot = findFolderContentNode(root, stockPackage, sw, sh) ?: return emptyList()
         val apps = LinkedHashSet<String>()
         val folderNorm = LayoutImportParsing.normalizeLabel(folder.label)
-        fun visit(node: AccessibilityNodeInfo, depth: Int) {
-            if (depth > 30) return
-            if (node.packageName?.toString() != stockPackage) return
-            val label = LayoutImportParsing.appLabel(
-                node.text?.toString(),
-                node.contentDescription?.toString(),
-                installedLabels
-            )
-            if (label != null) {
-                val norm = LayoutImportParsing.normalizeLabel(label)
-                if (norm != folderNorm && norm in installedLabels) apps += label
+        fun collect(scope: AccessibilityNodeInfo) {
+            val rect = Rect()
+            fun visit(node: AccessibilityNodeInfo, depth: Int) {
+                if (depth > 30) return
+                if (node.packageName?.toString() != stockPackage) return
+                if (!node.isVisibleToUser) return
+                // Only nodes actually on screen: other folder pages of the pager may exist
+                // off-screen (or the home page behind) and must not be counted as folder apps.
+                node.getBoundsInScreen(rect)
+                if (rect.width() <= 0 || rect.height() <= 0) return
+                if (rect.right <= 0 || rect.left >= sw.toInt() ||
+                    rect.bottom <= 0 || rect.top >= sh.toInt()
+                ) return
+                val label = LayoutImportParsing.appLabel(
+                    node.text?.toString(),
+                    node.contentDescription?.toString(),
+                    installedLabels
+                )
+                if (label != null) {
+                    val norm = LayoutImportParsing.normalizeLabel(label)
+                    if (norm != folderNorm && norm in installedLabels) apps += label
+                }
+                for (i in 0 until node.childCount) {
+                    node.getChild(i)?.let { visit(it, depth + 1) }
+                }
             }
-            for (i in 0 until node.childCount) {
-                node.getChild(i)?.let { visit(it, depth + 1) }
-            }
+            visit(scope, 0)
         }
-        visit(root, 0)
+        collect(folderRoot)
         performGlobalAction(GLOBAL_ACTION_BACK)
         delay(500)
         return apps.toList()
@@ -409,6 +445,17 @@ class LockAccessibilityService : AccessibilityService() {
         val path = Path().apply {
             moveTo(sw * 0.86f, sh * 0.5f)
             lineTo(sw * 0.14f, sh * 0.5f)
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 250))
+            .build()
+        runCatching { dispatchGesture(gesture, null, null) }
+    }
+
+    private fun swipeRight(sw: Float, sh: Float) {
+        val path = Path().apply {
+            moveTo(sw * 0.14f, sh * 0.5f)
+            lineTo(sw * 0.86f, sh * 0.5f)
         }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 250))
