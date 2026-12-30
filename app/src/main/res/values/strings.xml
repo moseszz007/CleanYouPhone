@@ -286,6 +286,8 @@
     <string name="folder_add_app">Добавить приложение</string>
     <string name="folder_picker_no_apps">Нет приложений для добавления</string>
     <string name="folder_remove_zone">Убрать из папки</string>
+    <string name="folder_removed_undo">Убрано из папки: %1$s</string>
+    <string name="folder_picker_nothing_found">Ничего не найдено</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_view_tile">Плитка</string>
     <string name="folder_view_icon">Иконка</string>

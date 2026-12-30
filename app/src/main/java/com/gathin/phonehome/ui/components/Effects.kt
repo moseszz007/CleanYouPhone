@@ -85,6 +85,9 @@ val LocalHomeQuickActions = compositionLocalOf { HomeQuickActions() }
 /** Two-finger pinch-in on the home screen opens edit mode (like stock HiOS/TECNO). */
 val LocalHomePinchEdit = compositionLocalOf<(() -> Unit)?> { null }
 
+/** Global "undo last action" callback (used to show Undo inside full-screen dialogs). */
+val LocalUndoAction = compositionLocalOf<(() -> Unit)?> { null }
+
 /**
  * Height of the page-0 widget block (px). Page 0's grid layer is translated down by this value
  * (animated inside graphicsLayer, no layout changes) while the widget overlay fades/slides.

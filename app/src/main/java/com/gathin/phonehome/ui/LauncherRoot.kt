@@ -371,7 +371,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         drawerPrepared = true
     }
     LaunchedEffect(drawerOpen, allAppsMode, drawerPrepared, effectsOn) {
-        val open = drawerOpen && !allAppsMode
+        // In ALL_APPS mode the same drawer is used as a modal app search opened from the home menu.
+        val open = drawerOpen
         if (open) {
             drawerMounted = true
             drawerAnim.animateTo(1f, tween(durationMillis = if (effectsOn) 200 else 0))
@@ -628,7 +629,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         CompositionLocalProvider(
             LocalLaunchReveal provides launchReveal,
             LocalHomeQuickActions provides homeQuickActions,
-            com.gathin.phonehome.ui.components.LocalHomePinchEdit provides viewModel::startReorder
+            com.gathin.phonehome.ui.components.LocalHomePinchEdit provides viewModel::startReorder,
+            com.gathin.phonehome.ui.components.LocalUndoAction provides viewModel::undoLastAction
         ) {
         when {
             currentWallpaper != null -> {
@@ -742,7 +744,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .graphicsLayer { alpha = if (drawerOpen && !allAppsMode) 0f else 1f }
+                                .graphicsLayer { alpha = if (drawerOpen) 0f else 1f }
                         ) {
                         HomeScreen(
                     homeItems = homeItems,
@@ -781,6 +783,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     onExpandNotifications = { performGesture(settings.swipeDownAction) },
                     onOpenSettings = viewModel::openSettings,
                     onOpenWallpapers = viewModel::openWallpapers,
+                    onOpenSearch = if (allAppsMode) ({ viewModel.openSearch() }) else null,
                     onRefresh = viewModel::refresh,
                     onCompactHome = viewModel::compactHome,
                     onEditScreen = viewModel::startReorder,
@@ -808,7 +811,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     showPageIndicator = settings.showPageIndicator
                 )
                         }
-                if ((drawerPrepared || drawerMounted) && !allAppsMode) {
+                if ((drawerPrepared || drawerMounted) && (!allAppsMode || drawerOpen || drawerMounted)) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()

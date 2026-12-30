@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +64,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -76,6 +79,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -109,6 +113,9 @@ fun FolderPopup(
     var confirmDelete by remember(folder.id) { mutableStateOf(false) }
     var draft by remember(folder.id) { mutableStateOf(folder.name) }
     var pickerOpen by remember(folder.id) { mutableStateOf(false) }
+    var pickerQuery by remember(folder.id) { mutableStateOf("") }
+    var removedUndoLabel by remember(folder.id) { mutableStateOf<String?>(null) }
+    val undoAction = LocalUndoAction.current
     var orderedApps by remember(folder.id) { mutableStateOf(apps) }
     var draggingPkg by remember(folder.id) { mutableStateOf<String?>(null) }
     var dragPos by remember(folder.id) { mutableStateOf(Offset.Zero) }
@@ -132,6 +139,12 @@ fun FolderPopup(
 
     LaunchedEffect(apps) {
         if (draggingPkg == null) orderedApps = apps
+    }
+    LaunchedEffect(removedUndoLabel) {
+        if (removedUndoLabel != null) {
+            delay(4000)
+            removedUndoLabel = null
+        }
     }
 
     Dialog(
@@ -160,13 +173,23 @@ fun FolderPopup(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        val maxContentHeight = (maxHeight - 56.dp).coerceAtLeast(80.dp)
+                        val maxContentHeight = (maxHeight - 112.dp).coerceAtLeast(80.dp)
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             FolderNameRow(name = folder.name, showRename = false, onRename = {})
                             Spacer(Modifier.height(8.dp))
+                            FolderSearchField(
+                                query = pickerQuery,
+                                onQueryChange = { pickerQuery = it.take(40) },
+                                placeholder = stringResource(R.string.drawer_search_placeholder)
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            val queryNorm = pickerQuery.trim()
+                            val pickerApps = availableApps
+                                .distinctBy { it.packageName }
+                                .filter { queryNorm.isEmpty() || it.label.contains(queryNorm, ignoreCase = true) }
                             if (availableApps.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.folder_picker_no_apps),
@@ -174,8 +197,14 @@ fun FolderPopup(
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(vertical = 24.dp)
                                 )
+                            } else if (pickerApps.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.folder_picker_nothing_found),
+                                    color = Color(0xFFB0B7C0),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(vertical = 24.dp)
+                                )
                             } else {
-                                val pickerApps = availableApps.distinctBy { it.packageName }
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -198,6 +227,7 @@ fun FolderPopup(
                                                         .clickable(role = Role.Button) {
                                                             onAdd(app)
                                                             pickerOpen = false
+                                                            pickerQuery = ""
                                                         }
                                                         .semantics { contentDescription = app.label }
                                                 ) {
@@ -217,7 +247,7 @@ fun FolderPopup(
                             .pointerInput(Unit) { detectTapGestures { } },
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        IconButton(onClick = { pickerOpen = false }) {
+                        IconButton(onClick = { pickerOpen = false; pickerQuery = "" }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                                 contentDescription = stringResource(R.string.settings_cancel),
@@ -327,8 +357,8 @@ fun FolderPopup(
                                                 }
                                             }
                                             if (!moved) {
-                                                onRemove(app)
-                                                orderedApps = orderedApps.filterNot { it.packageName == pkg }
+                                                // Long press without dragging must be a no-op: it used
+                                                // to silently remove the app from the folder on release.
                                             } else {
                                                 val zone = removeZoneRect
                                                 val gRect = gridRect
@@ -336,6 +366,7 @@ fun FolderPopup(
                                                 if (zone?.contains(pointerRoot) == true || !inGrid) {
                                                     onRemove(app)
                                                     orderedApps = orderedApps.filterNot { it.packageName == pkg }
+                                                    removedUndoLabel = app.label
                                                 } else {
                                                     val target = orderedApps.firstOrNull {
                                                         it.packageName != pkg && bounds[it.packageName]?.contains(pointerRoot) == true
@@ -384,7 +415,7 @@ fun FolderPopup(
                         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { pickerOpen = true }) {
+                        IconButton(onClick = { pickerQuery = ""; pickerOpen = true }) {
                             Icon(
                                 imageVector = Icons.Outlined.Add,
                                 contentDescription = stringResource(R.string.folder_add_app),
@@ -460,6 +491,41 @@ fun FolderPopup(
                     )
                 }
             }
+            // Undo banner inside the full-screen folder (the root snackbar is hidden behind the
+            // dialog window, so removals need their own visible Undo here).
+            val removedLabel = removedUndoLabel
+            if (removedLabel != null) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 112.dp)
+                        .zIndex(6f)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xF21A1D26))
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.folder_removed_undo, removedLabel),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    TextButton(onClick = {
+                        undoAction?.invoke()
+                        removedUndoLabel = null
+                    }) {
+                        Text(
+                            text = stringResource(R.string.undo_action),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -532,13 +598,71 @@ private fun FolderNameRow(
         if (showRename) {
             IconButton(
                 onClick = onRename,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = stringResource(R.string.folder_rename),
                     tint = Color.White.copy(alpha = 0.78f),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String
+) {
+    Row(
+        modifier = Modifier
+            .widthIn(max = 360.dp)
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.10f))
+            .pointerInput(Unit) { detectTapGestures { } }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Search,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.65f),
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = 14.sp,
+                    maxLines = 1
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                cursorBrush = SolidColor(Color.White),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (query.isNotEmpty()) {
+            IconButton(
+                onClick = { onQueryChange("") },
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.drawer_clear_search),
+                    tint = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

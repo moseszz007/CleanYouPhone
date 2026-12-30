@@ -2,12 +2,17 @@ package com.gathin.phonehome
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertEquals
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.gathin.phonehome.data.AppInfo
@@ -66,5 +71,44 @@ class FolderPopupUiTest {
         rule.onNode(isDialog()).performTouchInput { click(Offset(width / 2f, height * 0.85f)) }
         rule.waitForIdle()
         assertTrue(dismissed)
+    }
+
+    @Test
+    fun folderLongPressWithoutMoveDoesNotRemoveAndPickerSearchFilters() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        var removed: String? = null
+        var added: String? = null
+        val appA = AppInfo("pkg.a", ".A", "App A", false)
+        val appB = AppInfo("pkg.b", ".B", "App B", false)
+        val appC = AppInfo("pkg.c", ".C", "App C", false)
+        val folder = FolderData("f1", "Folder", listOf(appA.packageName, appB.packageName))
+        rule.setContent {
+            FolderPopup(
+                folder = folder,
+                apps = listOf(appA, appB),
+                availableApps = listOf(appA, appB, appC),
+                onLaunch = {},
+                onRemove = { removed = it.label },
+                onAdd = { added = it.label },
+                onDelete = {},
+                onRename = {},
+                onDismiss = {}
+            )
+        }
+        rule.waitForIdle()
+        // Long press without moving must not remove the app from the folder.
+        rule.onNodeWithContentDescription("App A").performTouchInput { longClick() }
+        rule.waitForIdle()
+        assertNull(removed)
+        rule.onNodeWithContentDescription("App A").assertExists()
+
+        // Open the add-app picker, filter by query and add "App C".
+        rule.onNodeWithContentDescription(ctx.getString(R.string.folder_add_app)).performClick()
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).performTextInput("App C")
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("App C").performClick()
+        rule.waitForIdle()
+        assertEquals("App C", added)
     }
 }

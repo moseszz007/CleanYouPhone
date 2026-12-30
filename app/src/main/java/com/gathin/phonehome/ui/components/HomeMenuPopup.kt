@@ -35,6 +35,7 @@ import com.gathin.phonehome.R
 fun HomeMenuPopup(
     anchor: Rect?,
     onSettings: () -> Unit,
+    onSearch: (() -> Unit)? = null,
     onWallpapers: () -> Unit,
     onRefresh: () -> Unit,
     onCompact: () -> Unit,
@@ -85,6 +86,9 @@ fun HomeMenuPopup(
         ) {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 MenuRow(text = stringResource(R.string.dialog_menu_settings), onClick = onSettings)
+                if (onSearch != null) {
+                    MenuRow(text = stringResource(R.string.drawer_search_placeholder), onClick = onSearch)
+                }
                 MenuRow(text = stringResource(R.string.wallpapers_title), onClick = onWallpapers)
                 MenuRow(text = stringResource(R.string.dialog_menu_edit), onClick = onEdit)
                 if (onAutoFolders != null) {

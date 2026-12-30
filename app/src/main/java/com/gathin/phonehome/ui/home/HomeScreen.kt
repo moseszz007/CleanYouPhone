@@ -154,6 +154,7 @@ fun HomeScreen(
     onExpandNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenWallpapers: () -> Unit,
+    onOpenSearch: (() -> Unit)? = null,
     onRefresh: () -> Unit,
     onCompactHome: () -> Unit,
     onEditScreen: () -> Unit = {},
@@ -707,6 +708,12 @@ fun HomeScreen(
             onSettings = {
                 menuAnchor = null
                 onOpenSettings()
+            },
+            onSearch = onOpenSearch?.let { openSearch ->
+                {
+                    menuAnchor = null
+                    openSearch()
+                }
             },
             onWallpapers = {
                 menuAnchor = null

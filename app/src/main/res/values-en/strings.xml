@@ -286,6 +286,8 @@
     <string name="folder_add_app">Add app</string>
     <string name="folder_picker_no_apps">No apps to add</string>
     <string name="folder_remove_zone">Remove from folder</string>
+    <string name="folder_removed_undo">Removed from folder: %1$s</string>
+    <string name="folder_picker_nothing_found">Nothing found</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
     <string name="folder_view_icon">Icon</string>
