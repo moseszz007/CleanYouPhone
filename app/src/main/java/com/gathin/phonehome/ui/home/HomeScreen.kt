@@ -184,6 +184,9 @@ fun HomeScreen(
     var widgetMenu by remember { mutableStateOf<HomeAppWidget?>(null) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableIntStateOf(0) }
+    // Edit-mode multi-select: tap an app to toggle it, then batch-remove selected apps.
+    var editSelection by remember { mutableStateOf(setOf<String>()) }
+    LaunchedEffect(reorderMode) { if (!reorderMode) editSelection = emptySet() }
     val pageParallax = LocalHomePageParallax.current
     val launchReveal = LocalLaunchReveal.current
     val allAppsModeNow by rememberUpdatedState(allAppsMode)
@@ -565,6 +568,19 @@ fun HomeScreen(
                         }
                         Column(modifier = Modifier.fillMaxSize()) {
                             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                CompositionLocalProvider(
+                                    com.gathin.phonehome.ui.components.LocalEditSelection provides
+                                        com.gathin.phonehome.ui.components.EditSelectionState(
+                                            selected = editSelection,
+                                            toggle = { app ->
+                                                editSelection = if (app.packageName in editSelection) {
+                                                    editSelection - app.packageName
+                                                } else {
+                                                    editSelection + app.packageName
+                                                }
+                                            }
+                                        )
+                                ) {
                                 HomeGrid(
                                     items = homeItems,
                                     allApps = allApps,
@@ -607,6 +623,7 @@ fun HomeScreen(
                                     onCombineToFolder = onCombineToFolder,
                                     modifier = Modifier.fillMaxSize()
                                 )
+                                }
                             }
                             if (showPageIndicator) {
                                 PageIndicator(page = page, pageCount = pageCount)
@@ -697,6 +714,16 @@ fun HomeScreen(
                     // Stock-like bottom edit panel, slides in smoothly when edit mode opens.
                     AnimatedEditPanel(
                         visible = reorderMode,
+                        selectedCount = editSelection.size,
+                        onRemoveSelected = {
+                            val selected = editSelection
+                            editSelection = emptySet()
+                            homeItems.filterIsInstance<HomeItem.App>()
+                                .map { it.app }
+                                .filter { it.packageName in selected }
+                                .forEach { onRemove(it) }
+                        },
+                        onCancelSelection = { editSelection = emptySet() },
                         onWallpapers = onOpenWallpapers,
                         onWidgets = onAddWidget,
                         onSettings = onOpenSettings,
@@ -825,7 +852,10 @@ private fun AnimatedEditPanel(
     onWallpapers: () -> Unit,
     onWidgets: () -> Unit,
     onSettings: () -> Unit,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    selectedCount: Int = 0,
+    onRemoveSelected: () -> Unit = {},
+    onCancelSelection: () -> Unit = {}
 ) {
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
@@ -833,12 +863,50 @@ private fun AnimatedEditPanel(
             enter = slideInVertically(tween(220)) { it } + fadeIn(tween(220)),
             exit = slideOutVertically(tween(160)) { it } + fadeOut(tween(120))
         ) {
-            EditModePanel(
-                onWallpapers = onWallpapers,
-                onWidgets = onWidgets,
-                onSettings = onSettings,
-                onDone = onDone
-            )
+            if (selectedCount > 0) {
+                SelectionPanel(
+                    selectedCount = selectedCount,
+                    onRemoveSelected = onRemoveSelected,
+                    onCancelSelection = onCancelSelection
+                )
+            } else {
+                EditModePanel(
+                    onWallpapers = onWallpapers,
+                    onWidgets = onWidgets,
+                    onSettings = onSettings,
+                    onDone = onDone
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionPanel(
+    selectedCount: Int,
+    onRemoveSelected: () -> Unit,
+    onCancelSelection: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.edit_selected_count, selectedCount),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        androidx.compose.material3.TextButton(onClick = onRemoveSelected) {
+            Text(stringResource(R.string.edit_remove_selected))
+        }
+        androidx.compose.material3.TextButton(onClick = onCancelSelection) {
+            Text(stringResource(R.string.settings_cancel))
         }
     }
 }

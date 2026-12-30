@@ -1053,6 +1053,14 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **23/23**.
 - Версия `1.2.96` (versionCode 152).
 
+## Доработка 122 (30.12.2026) — мультивыбор иконок в редакторе (P2)
+- **Мультивыбор:** новый `LocalEditSelection` / `EditSelectionState` (`Effects.kt`): в режиме редактирования обычный тап по иконке приложения отмечает/снимает её (приложение не запускается), отмеченные плитки подсвечиваются рамкой и фоном (`HomeGrid`, `GridPageLayer`). Тап по папке по-прежнему открывает её.
+- **Панель действий:** в портретном `HomeScreen` при непустом выборе нижняя панель редактора заменяется на `SelectionPanel`: «Выбрано: N», «Убрать с экрана» (убирает все отмеченные приложения с домашнего экрана через `onRemove`, выбор очищается), «Отмена». Выбор сбрасывается при выходе из редактора; `HomeGrid` не получил новых параметров (состояние через `CompositionLocal`).
+- **Строки RU/EN:** `edit_selected_count`, `edit_remove_selected`; в «Что нового» добавлена строка про мультивыбор.
+- **Тесты:** новый инструментальный `HomeGridUiTest.editModeTapTogglesAppMultiSelection` (тап отмечает/снимает приложения в редакторе, запуск не происходит). Всего **24** инструментальных теста.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **24/24**.
+- Версия `1.2.97` (versionCode 153).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

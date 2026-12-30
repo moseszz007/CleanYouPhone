@@ -294,6 +294,8 @@
     <string name="layout_import_report_base">Скопировано: страниц %1$d, папок %2$d, приложений %3$d</string>
     <string name="layout_import_report_skipped">Не перенесено: %1$s</string>
     <string name="layout_import_no_widgets">Виджеты из стока не переносятся.</string>
+    <string name="edit_selected_count">Выбрано: %1$d</string>
+    <string name="edit_remove_selected">Убрать с экрана</string>
     <string name="settings_section_about">О программе</string>
     <string name="settings_whats_new">Что нового</string>
     <string name="settings_whats_new_title">Что нового</string>
@@ -304,7 +306,7 @@
 • Плавное перелистывание страниц без фриза
 • Индикатор и подсказка «Защиты рабочего стола»
 • Импорт раскладки: прогресс и отчёт (что перенесено, что нет)
-• Свайп вниз закрывает папку\n• Док редактируется в редакторе: перестановка и перенос из сетки
+• Свайп вниз закрывает папку\n• Док редактируется в редакторе: перестановка и перенос из сетки\n• Мультивыбор иконок в редакторе: тап отмечает, «Убрать с экрана» убирает отмеченные
 • Улучшены стабильность, стекло и бейджи уведомлений</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_view_tile">Плитка</string>

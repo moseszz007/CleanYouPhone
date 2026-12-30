@@ -218,6 +218,7 @@ fun HomeGrid(
     val pageEndNow = rememberUpdatedState((pageRanges.getOrNull(page)?.last ?: -1) + 1)
     val launchNow = rememberUpdatedState(onLaunch)
     val longPressNow = rememberUpdatedState(onLongPress)
+    val editSelectionNow = rememberUpdatedState(LocalEditSelection.current)
     val openFolderNow = rememberUpdatedState(onOpenFolder)
     val deleteFolderNow = rememberUpdatedState(onDeleteFolder)
     val removeNow = rememberUpdatedState(onRemove)
@@ -1013,8 +1014,13 @@ fun HomeGrid(
                             val change = event.changes.firstOrNull { it.id == pointerId } ?: return@awaitEachGesture
                             if (!change.pressed) {
                                 // Edit mode: tapping a folder opens it so its contents can be edited.
-                                if (startItem is HomeItem.Folder && total.getDistance() <= slop) {
-                                    openFolderNow.value(startItem.folder)
+                                // Tapping an app toggles its multi-select state (batch remove).
+                                if (total.getDistance() <= slop) {
+                                    when (startItem) {
+                                        is HomeItem.Folder -> openFolderNow.value(startItem.folder)
+                                        is HomeItem.App -> editSelectionNow.value?.toggle?.invoke(startItem.app)
+                                        else -> Unit
+                                    }
                                 }
                                 return@awaitEachGesture
                             }
@@ -1554,6 +1560,7 @@ private fun GridPageLayer(
     val density = LocalDensity.current
     val boundsSink = rememberUpdatedState(onBounds)
     val launchReveal = LocalLaunchReveal.current
+    val editSelection = LocalEditSelection.current
     val paired = remember(items, placements) {
         placements.mapNotNull { p -> items.getOrNull(p.index)?.let { p to it } }
     }
@@ -1576,6 +1583,8 @@ private fun GridPageLayer(
                         val highlightedFolder = entry is HomeItem.Folder && hoverFolderKey() == entry.key
                         val highlightedCombine = entry is HomeItem.App && combineKey() == entry.key
                         val highlighted = highlightedFolder || highlightedCombine
+                        val selectedNow = entry is HomeItem.App && reorderMode &&
+                            editSelection?.selected?.contains(entry.app.packageName) == true
                         val combineArmedNow = highlighted && combineArmed()
                         val pressed = pressedKey() == entry.key && draggingKey() == null
                         val pressScale by animateFloatAsState(
@@ -1627,6 +1636,17 @@ private fun GridPageLayer(
                                             ),
                                             RoundedCornerShape(22.dp)
                                         )
+                                    } else if (selectedNow) {
+                                        Modifier
+                                            .background(
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                                RoundedCornerShape(22.dp)
+                                            )
+                                            .border(
+                                                2.5.dp,
+                                                MaterialTheme.colorScheme.primary,
+                                                RoundedCornerShape(22.dp)
+                                            )
                                     } else {
                                         Modifier
                                     }

@@ -92,6 +92,17 @@ val LocalUndoAction = compositionLocalOf<(() -> Unit)?> { null }
 val LocalLockedDesktopHint = compositionLocalOf<(() -> Unit)?> { null }
 
 /**
+ * Edit-mode multi-select of home icons: selected package names and tap-to-toggle callback.
+ * Null (default) means selection is not available; HomeGrid then ignores taps in edit mode.
+ */
+class EditSelectionState(
+    val selected: Set<String> = emptySet(),
+    val toggle: (com.gathin.phonehome.data.AppInfo) -> Unit = {}
+)
+
+val LocalEditSelection = compositionLocalOf<EditSelectionState?> { null }
+
+/**
  * Height of the page-0 widget block (px). Page 0's grid layer is translated down by this value
  * (animated inside graphicsLayer, no layout changes) while the widget overlay fades/slides.
  */
