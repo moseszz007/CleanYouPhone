@@ -1,14 +1,19 @@
 package com.gathin.phonehome
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.ui.components.FolderPopup
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +27,7 @@ class FolderPopupUiTest {
     @Test
     fun folderPopupHasNamePencilAndIconOnlyActionsWithoutCloseButton() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        var dismissed = false
         val apps = listOf(
             AppInfo("pkg.a", ".A", "App A", false),
             AppInfo("pkg.b", ".B", "App B", false)
@@ -35,7 +41,7 @@ class FolderPopupUiTest {
                 onRemove = {},
                 onDelete = {},
                 onRename = {},
-                onDismiss = {},
+                onDismiss = { dismissed = true },
                 availableApps = apps
             )
         }
@@ -55,5 +61,10 @@ class FolderPopupUiTest {
         rule.onNodeWithText(ctx.getString(R.string.settings_cancel)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Folder").assertExists()
+
+        // Tapping the empty background (well below the centered grid) closes the folder.
+        rule.onNode(isDialog()).performTouchInput { click(Offset(width / 2f, height * 0.85f)) }
+        rule.waitForIdle()
+        assertTrue(dismissed)
     }
 }
