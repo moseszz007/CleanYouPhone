@@ -976,6 +976,12 @@
 - `connectedDebugAndroidTest` — **18/18** (AutoBackup 2, HomeGridUiTest 3, LauncherUiTest 13); `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings).
 - Версия `1.2.85` (versionCode 141).
 
+## Доработка 111 (30.12.2026) — возврат на домашний без zoom-анимации (меньше просадка кадра)
+- Убрана полноэкранная анимация «возврата из приложения» (scale 1.07→1, alpha 0.60→1, 340 мс): при resume она переключала модификатор корня на отдельный graphicsLayer-слой и давала «наезд» в первый кадр. Теперь домашний экран при возврате показывается сразу, как в стоковом лаунчере; `MainActivity.onResume/onNewIntent` по-прежнему дёргают `launcherResumeTick` (watchdog/импорт), debounce 500 мс сохранён.
+- Облегчён `MainActivity.onResume`: `applyHighRefreshRate()` больше не вызывается на каждом resume (только при создании окна), чтение `ANIMATOR_DURATION_SCALE` ушло с главного потока в фоновый поток; `returnHomeFrames` после этого — 1 кадр на возврат (~23.8 мс CPU на кадр, frameCount median 1).
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**128 юнит-тестов**, lint 0 errors / 0 warnings), `connectedDebugAndroidTest` — **18/18**.
+- Версия `1.2.86` (versionCode 142).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

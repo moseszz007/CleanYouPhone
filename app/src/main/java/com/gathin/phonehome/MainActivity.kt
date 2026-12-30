@@ -202,8 +202,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        applyHighRefreshRate()
-        systemAnimationsOn = areSystemAnimationsOn()
+        // Keep resume light (it runs right before the frame shown when returning home):
+        // refresh rate is requested once on window creation, and the system animator-scale
+        // setting is read off the main thread instead of doing a binder call before the frame.
+        Thread {
+            val animationsOn = areSystemAnimationsOn()
+            runOnUiThread {
+                if (systemAnimationsOn != animationsOn) systemAnimationsOn = animationsOn
+            }
+        }.start()
         LauncherNotificationListener.requestRebind(this)
         launcherViewModel.applyImportedLayoutIfAny()
         if (firstResume) {

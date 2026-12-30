@@ -313,8 +313,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     // noticeable zoom/fade settle so the home screen appears smoothly instead of popping in.
     val resumeTick by viewModel.launcherResumeTick.collectAsStateWithLifecycle()
     val homePressTick by viewModel.homePressTick.collectAsStateWithLifecycle()
-    val returnAnim = remember { Animatable(1f) }
-    var returning by remember { mutableStateOf(false) }
     // Default-home watchdog: if another launcher became default (e.g. after an OEM update),
     // ask the system to make CleanYouPhone home again (unless a stock-layout import is active).
     val homeRoleManager = remember {
@@ -361,20 +359,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         lastRolePromptAt = now
         requestDefaultHome()
     }
-    LaunchedEffect(resumeTick) {
-        if (resumeTick > 0 && ready && effectsOn) {
-            returning = true
-            returnAnim.snapTo(0f)
-            returnAnim.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = 340,
-                    easing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 0.84f, 0.28f, 1f)
-                )
-            )
-            returning = false
-        }
-    }
+    // No zoom/fade "settle" animation on returning from an app: stock launchers show the home
+    // screen immediately, and the full-screen scale layer was causing a dropped frame right at
+    // resume (Macrobenchmark returnHomeFrames P99 23 ms). The screen now appears instantly.
     LaunchedEffect(ready) {
         // Compose the app drawer offscreen once home has settled (after the entrance
         // animation), so opening it only moves an existing layer instead of composing the
@@ -630,20 +617,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     ) {
         if (ready) {
         Box(
-            modifier = when {
-                !enterDone -> Modifier
+            modifier = if (!enterDone) {
+                Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = appear.value }
-                returning -> Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val r = returnAnim.value
-                        alpha = 0.60f + 0.40f * r
-                        val s = 1.07f - 0.07f * r
-                        scaleX = s
-                        scaleY = s
-                    }
-                else -> Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxSize()
             }
         ) {
         CompositionLocalProvider(
