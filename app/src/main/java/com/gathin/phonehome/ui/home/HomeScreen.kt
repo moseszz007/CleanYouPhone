@@ -210,10 +210,7 @@ fun HomeScreen(
         if (homePressTick > 0) page = 0
     }
     LaunchedEffect(allAppsMode) { page = 0 }
-    LaunchedEffect(reorderMode) {
-        // In edit mode the dock is replaced by the edit panel, so it must not act as a drop target.
-        if (reorderMode) dockBounds = null
-    }
+    // The dock stays visible and remains a drop target in edit mode (above the edit panel).
     val clockMenuModifier = Modifier.pointerInput(Unit) {
         detectTapGestures(onLongPress = { pos -> menuAnchor = clockOrigin + pos })
     }
@@ -437,6 +434,7 @@ fun HomeScreen(
                         glass = glass,
                         accent = accent,
                         highlight = dockHighlight,
+                        editMode = reorderMode,
                         onReorder = { app, index -> onMoveToDock(app, index) },
                         onSlotsChanged = onDockSlotsChanged
                     )
@@ -669,14 +667,20 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Box(
+                Column(
                     modifier = Modifier
                         .then(if (wideWindow) Modifier.widthIn(max = 560.dp).align(Alignment.CenterHorizontally) else Modifier)
-                        .fillMaxWidth()
-                        .onGloballyPositioned { if (!reorderMode) dockBounds = it.boundsInRoot() }
-                        .then(if (reorderMode) Modifier else swipeModifier)
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (!reorderMode) {
+                    // Dock is visible and editable in both modes: in edit mode apps can be dragged
+                    // into it from the grid and reordered inside it; the edit panel sits below.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { dockBounds = it.boundsInRoot() }
+                            .then(if (reorderMode) Modifier else swipeModifier)
+                    ) {
                         DockBar(
                             apps = dockApps,
                             onLaunch = onLaunch,
@@ -685,6 +689,7 @@ fun HomeScreen(
                             glass = glass,
                             accent = accent,
                             highlight = dockHighlight,
+                            editMode = reorderMode,
                             onReorder = { app, index -> onMoveToDock(app, index) },
                             onSlotsChanged = onDockSlotsChanged
                         )

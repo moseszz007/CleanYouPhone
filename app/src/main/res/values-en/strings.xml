@@ -304,7 +304,7 @@
 • Smooth page swiping without frame drops
 • Desktop lock indicator and hint
 • Layout import: progress and report
-• Swipe down to close a folder
+• Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid
 • Improved stability, glass and notification badges</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>

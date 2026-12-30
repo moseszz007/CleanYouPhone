@@ -61,6 +61,7 @@ fun DockBar(
     accent: Color? = null,
     highlight: Boolean = false,
     reorderable: Boolean = true,
+    editMode: Boolean = false,
     onReorder: (AppInfo, Int) -> Unit = { _, _ -> },
     onSlotsChanged: ((List<Rect>) -> Unit)? = null
 ) {
@@ -106,7 +107,7 @@ fun DockBar(
     Box(
         modifier = highlighted
             .onGloballyPositioned { containerOrigin = it.boundsInRoot().topLeft }
-            .pointerInput(reorderable) {
+            .pointerInput(reorderable, editMode) {
                 if (!reorderable) return@pointerInput
                 val slop = viewConfiguration.touchSlop
                 // Same finger-friendly pickup as the home grid: shorter hold and a forgiving
@@ -140,7 +141,9 @@ fun DockBar(
                     }
                     when (early) {
                         "up" -> {
-                            launchNow.value(hit)
+                            // In edit mode a plain tap must not launch the app: the dock is
+                            // being rearranged there (drag to reorder, long press for actions).
+                            if (!editMode) launchNow.value(hit)
                             return@awaitEachGesture
                         }
                         "move" -> return@awaitEachGesture
