@@ -1167,7 +1167,7 @@
 - **Проверено на Realme (2.0.0):** планшетный режим (override 1600x2560 @ 320 dpi, 800x1280 dp): в настройках слева rail (ТЕМА … О программе), справа список; тап «ТЕМА» прокручивает в начало; тап «ОБНОВЛЕНИЯ»/«ДОК» — раздел в зоне видимости; `FATAL` нет. После `wm size reset` / `wm density reset` (1080x2412 @ 480): телефонная вёрстка без rail, иконка поиска в шапке, «dock» → «ДОК» прокручивает к разделу; `FATAL` нет; `stayon false`.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**142 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26. Замечание окружения: Gradle-демон снова падал при `assembleRelease` (OOM) — помог повторный запуск.
 - Осталось: этап 3 дизайн-плана — themed (monochrome) иконки, AGSL-линза (вариант M) для дока/часов под `effectsEnabled && SDK 33+`, кроп обоев с превью, микрокопирайт.
-- Версия `2.0.0` (versionCode 163); APK `CleanYouPhone-2.0.0.apk`, 2 325 692 байт, sha256 `c17811162b8840f51d640bf36537906a2f4f616981bb877e20f25cfade89b99b`.
+- Версия `2.0.0` (versionCode 163), коммит `bfa6e66`, тег `v2.0.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.0.0 (id 505531361); APK `CleanYouPhone-2.0.0.apk`, 2 325 692 байт, sha256 `c17811162b8840f51d640bf36537906a2f4f616981bb877e20f25cfade89b99b`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
