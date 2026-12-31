@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.DialogInk
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +62,7 @@ fun WeatherDetailDialog(
     onDismiss: () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val contentColor = if (dark) Color.White else Color(0xFF13161C)
+    val contentColor = if (dark) Color.White else DialogInk
     GlassDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.weather_details_title),
@@ -169,7 +170,10 @@ fun WeatherDetailDialog(
                                         if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                                         else Color.White.copy(alpha = 0.10f)
                                     )
-                                    .clickable(role = Role.Button) { onSelectCity(city) }
+                                    .clickable(
+                                        onClickLabel = stringResource(R.string.action_select),
+                                        role = Role.Button
+                                    ) { onSelectCity(city) }
                                     .defaultMinSize(minHeight = 48.dp)
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.Center

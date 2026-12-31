@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.DialogInk
 import com.gathin.phonehome.ui.theme.AppShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +38,7 @@ fun GlassDialog(
     text: @Composable () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val contentColor = if (dark) Color.White else Color(0xFF13161C)
+    val contentColor = if (dark) Color.White else DialogInk
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)

@@ -72,8 +72,15 @@ fun FolderTile(
     val shadeGlass = LocalShadeGlass.current
     val badges = LocalNotificationBadges.current
     val badgeCount = remember(folder.packages, badges) { folder.packages.sumOf { badges[it] ?: 0 } }
+    val openLabel = stringResource(R.string.settings_open)
+    val actionsLabel = stringResource(R.string.home_actions)
     val clickModifier = if (interactive) {
-        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+        Modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onClickLabel = openLabel,
+            onLongClickLabel = actionsLabel
+        )
     } else {
         Modifier
     }

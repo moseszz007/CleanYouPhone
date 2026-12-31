@@ -500,7 +500,7 @@ fun LauncherSettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
-                            .clickable(onClick = onOpenSeniorSettings),
+                            .clickable(onClickLabel = stringResource(R.string.settings_open), onClick = onOpenSeniorSettings),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -522,7 +522,7 @@ fun LauncherSettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
-                            .clickable(onClick = onOpenWallpapers),
+                            .clickable(onClickLabel = stringResource(R.string.settings_open), onClick = onOpenWallpapers),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -806,7 +806,7 @@ fun LauncherSettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(onClick = onCheckUpdates)
+                                .clickable(onClickLabel = stringResource(R.string.settings_check_updates), onClick = onCheckUpdates)
                                 .padding(vertical = 12.dp)
                         )
                         is UpdateUiState.Available -> Column(modifier = Modifier.fillMaxWidth()) {

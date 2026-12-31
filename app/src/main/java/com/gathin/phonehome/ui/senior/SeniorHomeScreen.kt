@@ -426,7 +426,7 @@ private fun SeniorSosButton(
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFFC62828))
             .border(2.dp, palette.border, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.senior_sos_button), onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center

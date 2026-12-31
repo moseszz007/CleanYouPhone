@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
  * list ("all apps on screens" mode) does not keep every icon bitmap in memory.
  */
 object AppIconCache {
-    private const val MAX_BYTES = 12 * 1024 * 1024
+    private const val MAX_BYTES = 8 * 1024 * 1024
     private val cache = object : LruCache<String, ImageBitmap>(MAX_BYTES) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
     }

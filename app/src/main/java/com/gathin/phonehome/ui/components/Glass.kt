@@ -1,5 +1,22 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.ShadeGlassLightBottom
+import com.gathin.phonehome.ui.theme.ShadeGlassLightTop
+import com.gathin.phonehome.ui.theme.ShadeGlassDarkBottom
+import com.gathin.phonehome.ui.theme.ShadeGlassDarkTop
+import com.gathin.phonehome.ui.theme.GlassBorderDark
+import com.gathin.phonehome.ui.theme.GlassFallbackLightBottom
+import com.gathin.phonehome.ui.theme.GlassFallbackLightTop
+import com.gathin.phonehome.ui.theme.GlassFallbackDarkBottom
+import com.gathin.phonehome.ui.theme.GlassFallbackDarkTop
+import com.gathin.phonehome.ui.theme.GlassFallbackStrongDarkBottom
+import com.gathin.phonehome.ui.theme.GlassFallbackStrongDarkTop
+import com.gathin.phonehome.ui.theme.GlassLightBottom
+import com.gathin.phonehome.ui.theme.GlassLightTop
+import com.gathin.phonehome.ui.theme.GlassDarkBottom
+import com.gathin.phonehome.ui.theme.GlassDarkTop
+import com.gathin.phonehome.ui.theme.GlassStrongDarkBottom
+import com.gathin.phonehome.ui.theme.GlassStrongDarkTop
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -235,31 +252,31 @@ fun Modifier.iosGlassSurface(
             if (useBackdrop) {
                 when {
                     strong -> {
-                        baseTop = Color(0xE02A2D36)
-                        baseBottom = Color(0xDC292C34)
+                        baseTop = GlassStrongDarkTop
+                        baseBottom = GlassStrongDarkBottom
                     }
                     darkGlass -> {
-                        baseTop = Color(0xA8343742)
-                        baseBottom = Color(0xA2343640)
+                        baseTop = GlassDarkTop
+                        baseBottom = GlassDarkBottom
                     }
                     else -> {
-                        baseTop = Color(0xCCFFFFFF)
-                        baseBottom = Color(0xC8FFFFFF)
+                        baseTop = GlassLightTop
+                        baseBottom = GlassLightBottom
                     }
                 }
             } else {
                 when {
                     strong -> {
-                        baseTop = Color(0xF0373B48)
-                        baseBottom = Color(0xEA363A46)
+                        baseTop = GlassFallbackStrongDarkTop
+                        baseBottom = GlassFallbackStrongDarkBottom
                     }
                     darkGlass -> {
-                        baseTop = Color(0xCF3B3F4A)
-                        baseBottom = Color(0xC9363A45)
+                        baseTop = GlassFallbackDarkTop
+                        baseBottom = GlassFallbackDarkBottom
                     }
                     else -> {
-                        baseTop = Color(0xE6F7F8FB)
-                        baseBottom = Color(0xE3F4F6FA)
+                        baseTop = GlassFallbackLightTop
+                        baseBottom = GlassFallbackLightBottom
                     }
                 }
             }
@@ -275,7 +292,7 @@ fun Modifier.iosGlassSurface(
             val borderColor = if (darkGlass) {
                 Color.White.copy(alpha = 0.16f)
             } else {
-                Color(0x1A000000)
+                GlassBorderDark
             }
             onDrawBehind {
                 if (lensShader != null) {
@@ -369,13 +386,13 @@ fun Modifier.shadeGlassSurface(
             // (deep charcoal tint + soft top highlight) instead of washing it out with white.
             val fill = if (dark) {
                 Brush.verticalGradient(
-                    colors = listOf(Color(0x99141820), Color(0x7710141C)),
+                    colors = listOf(ShadeGlassDarkTop, ShadeGlassDarkBottom),
                     startY = 0f,
                     endY = size.height
                 )
             } else {
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xB8FFFFFF), Color(0x8CFFFFFF)),
+                    colors = listOf(ShadeGlassLightTop, ShadeGlassLightBottom),
                     startY = 0f,
                     endY = size.height
                 )

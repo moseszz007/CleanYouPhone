@@ -4,9 +4,9 @@
 (общие принципы), практика проекта. Для Android 120 Гц: кадр = 8.3 мс.
 
 ## Память
-- `AppIconCache` (`AppIcon.kt`): `MAX_BYTES = 12 МБ`, `LruCache<String, ImageBitmap>` (размер = w*h*4),
+- `AppIconCache` (`AppIcon.kt`): `MAX_BYTES = 8 МБ`, `LruCache<String, ImageBitmap>` (размер = w*h*4),
   битмап 128×128 ARGB_8888; ключ — `packageName/activityName` (+ `#themed-<tint>` для тематических).
-- `trimTo(4 МБ)` при `onTrimMemory` в фоне, `trimTo(2 МБ)` при критическом; `evictPackage` при обновлении пакета;
+- `trimTo(3 МБ)` при `onTrimMemory` в фоне, `trimTo(1.5 МБ)` при критическом; `evictPackage` при обновлении пакета;
   `clear()` при смене набора приложений.
 - `GlassBackdropState.image` — один предразмытый фон; `drawerBackground` строится лениво (только при открытии шторки
   в режиме «все приложения на экранах»); при `lightMode` — `null`.

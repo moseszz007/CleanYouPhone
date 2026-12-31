@@ -200,6 +200,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val homeEpoch: StateFlow<Int> = _homeEpoch.asStateFlow()
     private val _launcherResumeTick = MutableStateFlow(0)
     val launcherResumeTick: StateFlow<Int> = _launcherResumeTick.asStateFlow()
+    private val _unlockTick = MutableStateFlow(0)
+    val unlockTick: StateFlow<Int> = _unlockTick.asStateFlow()
+    private var lastUnlockTickAt = 0L
 
     private val _homePressTick = MutableStateFlow(0)
     val homePressTick: StateFlow<Int> = _homePressTick.asStateFlow()
@@ -217,6 +220,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * Called from MainActivity on return from another app (onNewIntent HOME and/or onResume).
      * Debounced so the two callbacks of one transition produce a single animation.
      */
+    /** Keyguard dismissed / screen unlocked: plays the soft unlock reveal on the home screen. */
+    fun onScreenUnlocked() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastUnlockTickAt < 450L) return
+        lastUnlockTickAt = now
+        _unlockTick.value += 1
+    }
+
     fun onLauncherResumed() {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastLauncherResumeAt < 500L) return
@@ -555,7 +566,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun onTrimMemory(level: Int) {
         when (level) {
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
-                AppIconCache.trimTo(4 * 1024 * 1024)
+                AppIconCache.trimTo(3 * 1024 * 1024)
                 wallpaperStore.trimForBackground(dropBackground = false)
                 _drawerBackground.value = null
                 drawerBgLoadedFor = null
@@ -566,7 +577,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
             ComponentCallbacks2.TRIM_MEMORY_MODERATE,
             ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
-                AppIconCache.trimTo(2 * 1024 * 1024)
+                AppIconCache.trimTo(1536 * 1024)
                 wallpaperStore.trimForBackground(dropBackground = true)
                 _drawerBackground.value = null
                 drawerBgLoadedFor = null

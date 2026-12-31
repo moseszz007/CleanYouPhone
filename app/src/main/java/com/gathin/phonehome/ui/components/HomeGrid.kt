@@ -1,5 +1,7 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.ScrimStrong
+import com.gathin.phonehome.ui.theme.DangerRed
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
@@ -1392,14 +1394,14 @@ fun HomeGrid(
                         QuickTargetButton(
                             label = stringResource(R.string.dialog_uninstall),
                             icon = Icons.Outlined.Delete,
-                            background = Color(0xFFD64545),
+                            background = DangerRed,
                             modifier = Modifier.onGloballyPositioned { uninstallTargetRect = it.boundsInRoot() }
                         )
                     } else if (!allAppsMode) {
                         QuickTargetButton(
                             label = stringResource(R.string.folder_delete_action),
                             icon = Icons.Outlined.Delete,
-                            background = Color(0xFFD64545),
+                            background = DangerRed,
                             modifier = Modifier.onGloballyPositioned { deleteTargetRect = it.boundsInRoot() }
                         )
                     }
@@ -1407,7 +1409,7 @@ fun HomeGrid(
                     QuickTargetButton(
                         label = stringResource(R.string.folder_delete_action),
                         icon = Icons.Outlined.Delete,
-                        background = Color(0xFFD64545),
+                        background = DangerRed,
                         modifier = Modifier.onGloballyPositioned { deleteTargetRect = it.boundsInRoot() }
                     )
                 }
@@ -1901,7 +1903,7 @@ private fun TileContent(
                         .offset(x = (-2).dp, y = 2.dp)
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(Color(0xCC000000)),
+                        .background(ScrimStrong),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

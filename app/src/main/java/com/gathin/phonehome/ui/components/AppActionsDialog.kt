@@ -1,5 +1,8 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.ErrorSoft
+import com.gathin.phonehome.ui.theme.MutedOnGlass
+import com.gathin.phonehome.ui.theme.ScrimFaint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -140,7 +143,7 @@ fun AppActionsDialog(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0x33FFFFFF))
+                                .background(ScrimFaint)
                                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.dialog_remove_from_home)) { onRemoveHome() },
                             contentAlignment = Alignment.Center
                         ) {
@@ -241,7 +244,7 @@ fun AppActionsDialog(
                     DialogAction(stringResource(R.string.dialog_hide_app), onHide)
                 }
                 Spacer(Modifier.height(2.dp))
-                DialogAction(stringResource(R.string.dialog_close), onDismiss, color = Color(0xFFB0B7C0))
+                DialogAction(stringResource(R.string.dialog_close), onDismiss, color = MutedOnGlass)
             }
         }
     }
@@ -255,7 +258,7 @@ private fun QuickActionButton(
     modifier: Modifier = Modifier,
     danger: Boolean = false
 ) {
-    val tint = if (danger) Color(0xFFFF8A80) else Color.White
+    val tint = if (danger) ErrorSoft else Color.White
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))

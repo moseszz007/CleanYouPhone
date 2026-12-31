@@ -199,5 +199,5 @@ RU/EN, глоссарий и тон — `docs/design/COPY.md`; кнопки 2–
 
 ## Constraints
 Android 26+ (M3, Kotlin, Compose), targetSdk 37; 120 Гц (кадр 8.3 мс); холодный старт — приоритет
-(`docs/design/PERFORMANCE_ANDROID.md`); память: `AppIconCache` 12/4/2 МБ; без новых raw-hex вне `ui/theme`;
+(`docs/design/PERFORMANCE_ANDROID.md`); память: `AppIconCache` 8/3/1.5 МБ; без новых raw-hex вне `ui/theme`;
 веб-хуки и taste-gate в репо отключены (`.impeccable/config.json`); `colors.xml` — зеркало палитры для проверок.

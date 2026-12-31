@@ -1,5 +1,10 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.SheetInkDim
+import com.gathin.phonehome.ui.theme.DangerRedDim
+import com.gathin.phonehome.ui.theme.ErrorSoft
+import com.gathin.phonehome.ui.theme.MutedOnGlass
+import com.gathin.phonehome.ui.theme.SheetInk
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -198,7 +203,7 @@ fun FolderPopup(
                         scaleY = folderEnterScale
                     }
                 }
-                .background(Color(0x9910141C))
+                .background(SheetInk)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .pointerInput(Unit) {
@@ -259,14 +264,14 @@ fun FolderPopup(
                             if (availableApps.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.folder_picker_no_apps),
-                                    color = Color(0xFFB0B7C0),
+                                    color = MutedOnGlass,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(vertical = 24.dp)
                                 )
                             } else if (pickerApps.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.folder_picker_nothing_found),
-                                    color = Color(0xFFB0B7C0),
+                                    color = MutedOnGlass,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(vertical = 24.dp)
                                 )
@@ -354,7 +359,7 @@ fun FolderPopup(
                     if (orderedApps.isEmpty()) {
                         Text(
                             text = stringResource(R.string.folder_empty),
-                            color = Color(0xFFB0B7C0),
+                            color = MutedOnGlass,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(vertical = 24.dp)
                         )
@@ -510,7 +515,7 @@ fun FolderPopup(
                             Icon(
                                 imageVector = Icons.Outlined.Delete,
                                 contentDescription = stringResource(R.string.folder_delete),
-                                tint = Color(0xFFFF8A80)
+                                tint = ErrorSoft
                             )
                         }
                     }
@@ -523,7 +528,7 @@ fun FolderPopup(
                         .padding(top = 10.dp)
                         .zIndex(4f)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xF2D64545))
+                        .background(DangerRedDim)
                         .onGloballyPositioned { removeZoneRect = it.boundsInRoot() }
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
@@ -576,7 +581,7 @@ fun FolderPopup(
                         .padding(bottom = 112.dp)
                         .zIndex(6f)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xF21A1D26))
+                        .background(SheetInkDim)
                         .pointerInput(Unit) { detectTapGestures { } }
                         .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically

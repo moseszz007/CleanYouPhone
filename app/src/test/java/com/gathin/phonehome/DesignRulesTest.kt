@@ -142,10 +142,8 @@ class DesignRulesTest {
 
     private companion object {
         val LEGACY_HEX_FILES = setOf(
-            "AppActionsDialog.kt", "AppTile.kt", "Badges.kt", "BuiltInWidgets.kt", "ClockWidget.kt",
-            "DashboardScreen.kt", "DockBar.kt", "FolderPickerPopup.kt", "FolderPopup.kt", "Glass.kt",
-            "GlassDialog.kt", "HomeGrid.kt", "LauncherRoot.kt", "Season.kt", "SeniorHomeScreen.kt",
-            "WeatherDetailDialog.kt", "WidgetStyle.kt"
+            // Themed / art palettes: season backdrops, widget skins, dashboard and senior themes.
+            "BuiltInWidgets.kt", "DashboardScreen.kt", "Season.kt", "SeniorHomeScreen.kt"
         )
     }
 }

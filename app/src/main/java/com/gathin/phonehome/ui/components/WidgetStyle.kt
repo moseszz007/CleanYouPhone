@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.WidgetGlowSoft
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -25,7 +26,7 @@ fun Modifier.widgetSheen(
     if (!effects) return this
     return this.drawWithCache {
         val radius = CornerRadius(cornerRadius.toPx())
-        val glowColor = glow ?: Color(0xFF6FB6FF)
+        val glowColor = glow ?: WidgetGlowSoft
         val glowBrush = Brush.radialGradient(
             colors = listOf(glowColor.copy(alpha = glowAlpha), glowColor.copy(alpha = 0f)),
             center = Offset(size.width * 0.88f, size.height * 0.06f),

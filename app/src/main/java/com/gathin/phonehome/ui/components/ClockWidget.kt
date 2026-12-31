@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.WidgetGlow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -89,7 +90,7 @@ fun ClockWidget(
             )
             .widgetSheen(
                 cornerRadius = AppShapes.Xl,
-                glow = accent ?: Color(0xFF5AA9FF),
+                glow = accent ?: WidgetGlow,
                 glowAlpha = 0.24f
             )
             .padding(

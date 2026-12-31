@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.MutedOnGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -81,7 +82,7 @@ fun FolderPickerPopup(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(R.string.dialog_close), color = Color(0xFFB0B7C0))
+                    Text(stringResource(R.string.dialog_close), color = MutedOnGlass)
                 }
             }
         }

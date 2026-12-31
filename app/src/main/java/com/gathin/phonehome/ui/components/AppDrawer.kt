@@ -344,6 +344,11 @@ fun AppDrawer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .edgeFade(
+                        enabled = LocalEffectsEnabled.current,
+                        top = 26.dp,
+                        bottom = 34.dp
+                    )
             ) {
                 LazyVerticalGrid(
                     state = gridState,

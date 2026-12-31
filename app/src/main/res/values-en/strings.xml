@@ -112,6 +112,8 @@
     <string name="settings_senior_summary">Large interface and protection</string>
     <string name="settings_senior_enabled">Enabled</string>
     <string name="settings_open">Open</string>
+    <string name="action_select">Select</string>
+    <string name="action_add">Add</string>
     <string name="settings_section_wallpapers">WALLPAPERS</string>
     <string name="settings_wallhaven_gallery">Wallhaven gallery</string>
     <string name="settings_remove_wallpaper">Remove wallpaper</string>
@@ -301,7 +303,7 @@
     <string name="settings_whats_new_title">What\'s new</string>
     <string name="settings_export_diagnostics">Share diagnostics</string>
     <string name="diagnostics_share_title">CleanYouPhone diagnostics</string>
-    <string name="whats_new_body">• Drawer: "Frequent" section — the apps you launch most\n• Audit fixes: weather dialog and calendar follow the system language, larger city chips\n• Wallpapers: preview and crop before applying — drag and pinch to choose the part\n• Themed icons (Android 13+): monochrome app icons tinted with the theme colour\n• Liquid glass: AGSL lens on the dock and clock (Android 13+)\n• Settings: section search and a section rail on tablets\n• Full-screen folders: name above icons, app search, Undo\n• App search in "All apps on screens" mode\n• Smooth page swiping without frame drops\n• Desktop lock indicator and hint\n• Layout import: progress and report\n• Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid\n• Multi-select icons in edit mode: tap to select, \"Remove from screen\" removes selected\n• Layout import: preview with report before applying\n• Senior mode: SOS 112 button, multiple quick contacts, PIN to open settings\n• System wallpaper by default: the launcher shows the same wallpaper as the system and Recents; a wallpaper picked in the launcher is applied to the system too\n• Smooth return from apps\n• Hardened PIN protection and stability\n• Improved stability, glass and notification badges</string>
+    <string name="whats_new_body">• Soft home reveal after unlocking and faded top/bottom edges of the app drawer list\n• Themed icons (Android 13+): monochrome app icons tinted with the theme colour\n• Liquid glass: AGSL lens on the dock and clock; wallpaper preview and crop before applying\n• Drawer: Recent and Frequent rows above the alphabet\n• Settings: section search; on tablets - a section rail\n• Weather and calendar follow the system language, 48 dp city chips, TalkBack action labels\n• App labels on bright wallpapers are no longer black (contrast with the theme scrim)\n• Icon cache 8 MB, foldable posture, palette on tokens</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
     <string name="folder_view_icon">Icon</string>

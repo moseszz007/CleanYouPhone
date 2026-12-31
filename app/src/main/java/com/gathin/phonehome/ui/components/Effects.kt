@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.IntSize
  */
 val LocalEffectsEnabled = compositionLocalOf { true }
 
+/** Current foldable posture (flat / tabletop / book); FLAT on regular phones and tablets. */
+val LocalFoldPosture = compositionLocalOf { com.gathin.phonehome.data.model.FoldPosture.FLAT }
+
 /** Alpha of the theme scrim drawn over the home wallpaper (also used to judge label contrast). */
 fun homeWallpaperScrim(luminance: Float, darkTheme: Boolean): Float =
     if (darkTheme) (0.46f + luminance * 0.42f).coerceIn(0.46f, 0.86f)

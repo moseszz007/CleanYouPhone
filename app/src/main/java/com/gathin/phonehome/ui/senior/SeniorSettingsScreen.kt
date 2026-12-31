@@ -519,7 +519,7 @@ private fun OptionRow(
             .clip(shape)
             .background(palette.card)
             .border(1.dp, palette.border, shape)
-            .clickable(onClick = onSelect)
+            .clickable(onClickLabel = stringResource(R.string.action_select), onClick = onSelect)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -602,7 +602,7 @@ private fun AvailableAppRow(app: AppInfo, onAdd: () -> Unit, palette: SeniorPale
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onAdd)
+            .clickable(onClickLabel = stringResource(R.string.action_add), onClick = onAdd)
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

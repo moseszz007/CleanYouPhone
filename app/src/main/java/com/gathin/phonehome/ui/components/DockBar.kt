@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.ScrimStrong
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import com.gathin.phonehome.ui.theme.AppShapes
@@ -297,7 +298,7 @@ private fun DockItemContent(app: AppInfo) {
                     .offset(x = (-2).dp, y = 2.dp)
                     .size(18.dp)
                     .clip(CircleShape)
-                    .background(Color(0xCC000000)),
+                    .background(ScrimStrong),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

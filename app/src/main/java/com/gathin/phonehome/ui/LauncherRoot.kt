@@ -1,5 +1,6 @@
 ﻿package com.gathin.phonehome.ui
 
+import com.gathin.phonehome.ui.theme.ScrimSoft
 import com.gathin.phonehome.ui.components.homeWallpaperScrim
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -340,6 +341,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     // Returning from another app (MainActivity.onResume after the first launch): play a
     // noticeable zoom/fade settle so the home screen appears smoothly instead of popping in.
     val resumeTick by viewModel.launcherResumeTick.collectAsStateWithLifecycle()
+    val unlockTick by viewModel.unlockTick.collectAsStateWithLifecycle()
     val homePressTick by viewModel.homePressTick.collectAsStateWithLifecycle()
     // Default-home watchdog: if another launcher became default (e.g. after an OEM update),
     // ask the system to make CleanYouPhone home again (unless a stock-layout import is active).
@@ -596,6 +598,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val returnSettle = remember { Animatable(1f) }
     var returnSettling by remember { mutableStateOf(false) }
     var lastReturnTick by remember { mutableIntStateOf(resumeTick) }
+    val unlockSettle = remember { Animatable(1f) }
+    var unlockAnimating by remember { mutableStateOf(false) }
+    var lastUnlockTick by remember { mutableIntStateOf(unlockTick) }
     val homeQuickActions = remember {
         HomeQuickActions(onAppInfo = viewModel::openAppInfo, onUninstall = viewModel::requestUninstall)
     }
@@ -651,6 +656,41 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             returnSettle.animateTo(1f, tween(durationMillis = 190, easing = FastOutSlowInEasing))
         } finally {
             returnSettling = false
+        }
+    }
+    // Unlock reveal (stock-like): the home layer settles from a slight zoom-out with a fade, while the
+    // tiles and dock icons replay their short staggered cascade. Never fires in lite mode, senior mode,
+    // during onboarding or when another launcher screen is in front.
+    LaunchedEffect(unlockTick, enterDone) {
+        if (unlockTick == lastUnlockTick) return@LaunchedEffect
+        lastUnlockTick = unlockTick
+        if (!enterDone || !effectsOn || settings.senior.enabled || !settings.onboardingDone) return@LaunchedEffect
+        if (drawerOpen || settingsOpen || wallpapersOpen || seniorSettingsOpen) return@LaunchedEffect
+        unlockSettle.snapTo(0f)
+        launchReveal.progress = 0f
+        unlockAnimating = true
+        try {
+            coroutineScope {
+                launch {
+                    unlockSettle.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                    )
+                }
+                launch {
+                    animate(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)
+                    ) { value, _ ->
+                        launchReveal.progress = value
+                    }
+                }
+            }
+        } finally {
+            launchReveal.progress = 1f
+            unlockSettle.snapTo(1f)
+            unlockAnimating = false
         }
     }
     var showWhatsNewAuto by remember { mutableStateOf(false) }
@@ -714,12 +754,13 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (!enterDone || returnSettling) {
+                    if (!enterDone || returnSettling || unlockAnimating) {
                         Modifier.graphicsLayer {
                             val enter = if (enterDone) 1f else appear.value
                             val settle = if (returnSettling) returnSettle.value else 1f
-                            alpha = enter * (0.90f + 0.10f * settle)
-                            val s = 0.985f + 0.015f * settle
+                            val unlock = if (unlockAnimating) unlockSettle.value else 1f
+                            alpha = enter * (0.90f + 0.10f * settle) * (0.55f + 0.45f * unlock)
+                            val s = (0.985f + 0.015f * settle) * (1f + 0.045f * (1f - unlock))
                             scaleX = s
                             scaleY = s
                         }
@@ -977,7 +1018,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     .padding(top = 8.dp, end = 12.dp)
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(Color(0x66000000)),
+                    .background(ScrimSoft),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

@@ -1,5 +1,7 @@
 package com.gathin.phonehome
 
+import com.gathin.phonehome.ui.components.rememberFoldPosture
+import com.gathin.phonehome.ui.components.LocalFoldPosture
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
                 Intent.ACTION_USER_PRESENT -> {
                     lastUserPresentAt = now
                     suppressNextReturn = false
+                    launcherViewModel.onScreenUnlocked()
                 }
             }
         }
@@ -135,6 +138,7 @@ class MainActivity : ComponentActivity() {
             // on the band where home labels actually sit (22%..82% of the height).
             val backdrop = androidx.compose.runtime.remember { GlassBackdropState() }
             val effectsOn = settings.effectsEnabled && !settings.lightMode && systemAnimationsOn
+            val foldPosture = rememberFoldPosture()
             SideEffect {
                 backdrop.enabled = effectsOn
                 backdrop.image = if (effectsOn) blurredWallpaper else null
@@ -179,6 +183,7 @@ class MainActivity : ComponentActivity() {
                 val badges by NotificationBadges.badges.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode),
+                    LocalFoldPosture provides foldPosture,
                     LocalThemedIcons provides (settings.themedIcons && Build.VERSION.SDK_INT >= 33),
                     LocalGlassBackdrop provides backdrop,
                     LocalIconScale provides (settings.iconSize / 100f),
@@ -228,6 +233,9 @@ class MainActivity : ComponentActivity() {
                 // Returned from another app (or from our own settings/wallpaper screens): let the
                 // launcher play its smooth zoom/settle animation instead of popping in statically.
                 launcherViewModel.onLauncherResumed()
+            } else if (wasPaused) {
+                // Screen-on / unlock: stock-like soft zoom-out, fade and icon cascade.
+                launcherViewModel.onScreenUnlocked()
             }
         }
     }

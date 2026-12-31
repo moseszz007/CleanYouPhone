@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.BadgeRed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,7 @@ fun NotificationBadge(count: Int, modifier: Modifier = Modifier) {
             .height(edge)
             .widthIn(min = edge)
             .clip(pill)
-            .background(Color(0xFFFF453A))
+            .background(BadgeRed)
             .border(1.5.dp, MaterialTheme.colorScheme.background, pill)
             .padding(horizontal = if (text.length > 1) 4.dp else 0.dp),
         contentAlignment = Alignment.Center
