@@ -1223,6 +1223,12 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**162 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 421 ключ); `connectedDebugAndroidTest` — 26/26.
 - Версия `2.3.0` (versionCode 168), коммит `a1db7a1`, тег `v2.3.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.3.0 (id 505838764); APK `CleanYouPhone-2.3.0.apk`, 2 344 296 байт, sha256 `09fe8dad126cfc710124f5a243a7c3fdf2b262df404ea77590294a2f0ae64935`.
 
+## Доработка 139 (01.01.2027) — разбор P1 аудита: память TECNO (без изменения кода)
+- **Что проверено:** `dumpsys meminfo`/`gfxinfo` для `com.gathin.phonehome` и для системных `com.android.settings` на TECNO LJ7 (Android 16).
+- **Результат:** 6 полноэкранных BLAST-буферов 1080×2460 (≈ 62.7 МБ) есть и у системных Settings — это ROM-конвейер, не лаунчер; в `Graphics` процесса они не входят. Собственная графика лаунчера: `Graphics` 32 820 КБ на главном, GPU-кэш 17.03 МБ (`Image/Texture` 14.95 МБ, 88 иконок/виджетов; `RenderTarget` 10.36 МБ), `Native Heap` 63 МБ, `Java Heap` 6.8 МБ; PSS 122–174 МБ против 62 МБ на Realme.
+- **Вывод:** P1 переведён в Resolved (не утечка); отчёт `docs/design/AUDIT-2026-12-31.md` дополнен разделом «Разбор». Опционально (отдельной задачей, с замером): `AppIconCache` 12 → 8 МБ, проверить источник полноэкранного `RenderTarget`.
+- APK/версия не менялись: релиз остаётся v2.3.0 (168).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
