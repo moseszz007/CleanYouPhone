@@ -1,5 +1,8 @@
 package com.gathin.phonehome.ui.components
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import com.gathin.phonehome.ui.theme.AppShapes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -75,6 +78,7 @@ fun DockBar(
     var pendingOrder by remember { mutableStateOf<List<String>?>(null) }
     var dragOrder by remember { mutableStateOf<List<AppInfo>?>(null) }
     var draggingKey by remember { mutableStateOf<String?>(null) }
+    var pressedDockKey by remember { mutableStateOf<String?>(null) }
     var pointerRootX by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(apps) { pendingOrder = null }
     val displayed = dragOrder
@@ -91,9 +95,9 @@ fun DockBar(
 
     val shadeGlass = LocalShadeGlass.current
     val base = if (shadeGlass) {
-        modifier.shadeGlassSurface(cornerRadius = 30.dp, accent = accent)
+        modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
     } else if (glass) {
-        modifier.iosGlassSurface(cornerRadius = 30.dp, accent = accent)
+        modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
     } else {
         modifier
             .clip(RoundedCornerShape(30.dp))
@@ -123,6 +127,7 @@ fun DockBar(
                         slotBounds[app.packageName]?.contains(downRoot) == true
                     } ?: return@awaitEachGesture
                     val hitBounds = slotBounds[hit.packageName] ?: return@awaitEachGesture
+                    pressedDockKey = hit.packageName
                     val startIndex = current.indexOfFirst { it.packageName == hit.packageName }
                     val early = withTimeoutOrNull(longPressMs) {
                         var total = Offset.Zero
@@ -141,13 +146,18 @@ fun DockBar(
                     }
                     when (early) {
                         "up" -> {
+                            pressedDockKey = null
                             // In edit mode a plain tap must not launch the app: the dock is
                             // being rearranged there (drag to reorder, long press for actions).
                             if (!editMode) launchNow.value(hit)
                             return@awaitEachGesture
                         }
-                        "move" -> return@awaitEachGesture
+                        "move" -> {
+                            pressedDockKey = null
+                            return@awaitEachGesture
+                        }
                     }
+                    pressedDockKey = null
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     val order = current.toMutableList()
                     dragOrder = order.toList()
@@ -204,6 +214,11 @@ fun DockBar(
         ) {
             displayed.forEachIndexed { index, app ->
                 val dragging = draggingKey == app.packageName
+                val pressScale by animateFloatAsState(
+                    targetValue = if (effects && pressedDockKey == app.packageName && !dragging) 0.94f else 1f,
+                    animationSpec = tween(durationMillis = 110),
+                    label = "dockPressScale"
+                )
                 key(app.packageName) {
                     Box(
                         modifier = (if (full) Modifier.weight(1f) else Modifier)
@@ -233,6 +248,9 @@ fun DockBar(
                                     val ds = 0.78f + 0.22f * r
                                     scaleX = ds
                                     scaleY = ds
+                                } else {
+                                    scaleX = pressScale
+                                    scaleY = pressScale
                                 }
                             }
                             .semantics {

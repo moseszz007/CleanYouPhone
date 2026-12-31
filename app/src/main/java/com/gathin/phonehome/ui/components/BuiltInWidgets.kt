@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.formatWeatherTemperature
@@ -170,12 +171,12 @@ fun IosDigitalClockTile(
             )
             .then(
                 if (LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-                    Modifier.shadeGlassSurface(cornerRadius = 30.dp)
+                    Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl)
                 } else {
-                    Modifier.iosGlassSurface(cornerRadius = 30.dp, strong = true)
+                    Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, strong = true)
                 }
             )
-            .widgetSheen(cornerRadius = 30.dp, glow = Color(0xFF7C8CFF), glowAlpha = 0.30f)
+            .widgetSheen(cornerRadius = AppShapes.Xl, glow = Color(0xFF7C8CFF), glowAlpha = 0.30f)
     ) {
         Column(
             modifier = Modifier
@@ -283,9 +284,9 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true, onClick:
             )
             .then(
                 if (LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-                    Modifier.shadeGlassSurface(cornerRadius = 30.dp)
+                    Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl)
                 } else {
-                    Modifier.iosGlassSurface(cornerRadius = 30.dp, strong = true)
+                    Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, strong = true)
                 }
             )
             .padding(12.dp),
@@ -371,8 +372,8 @@ fun IosWeatherTile(
         Column(
             modifier = modifier
                 .aspectRatio(1f)
-                .iosGlassSurface(cornerRadius = 30.dp, strong = true)
-                .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.26f)
+                .iosGlassSurface(cornerRadius = AppShapes.Xl, strong = true)
+                .widgetSheen(cornerRadius = AppShapes.Xl, glow = Color.White, glowAlpha = 0.26f)
                 .padding(15.dp)
         ) {
             Text(
@@ -399,12 +400,12 @@ fun IosWeatherTile(
             .aspectRatio(1f)
             .then(
                 if (shadeGlass) {
-                    Modifier.shadeGlassSurface(cornerRadius = 30.dp)
+                    Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl)
                 } else {
                     Modifier
                         .clip(shape)
                         .background(Brush.linearGradient(gradient))
-                        .widgetSheen(cornerRadius = 30.dp, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
+                        .widgetSheen(cornerRadius = AppShapes.Xl, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
                         .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
                 }
             )

@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gathin.phonehome.R
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import com.gathin.phonehome.data.AppInfo
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -113,7 +115,10 @@ fun AppTile(
                 text = app.label,
                 maxLines = if (LocalTwoLineLabels.current) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = (11 * labelScale).sp),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = (12 * labelScale).sp,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1.2f), 5f)
+                ),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 5.dp)
             )

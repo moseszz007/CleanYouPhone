@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.model.FolderData
 
 @Composable
@@ -41,7 +42,7 @@ fun FolderPickerPopup(
             modifier = Modifier
                 .dialogBlur()
                 .width(300.dp)
-                .iosGlassSurface(cornerRadius = 24.dp, strong = true)
+                .iosGlassSurface(cornerRadius = AppShapes.L, strong = true)
         ) {
             Column(modifier = Modifier.padding(vertical = 10.dp)) {
                 Text(

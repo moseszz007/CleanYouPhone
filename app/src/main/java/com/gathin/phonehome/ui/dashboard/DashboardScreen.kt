@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.compose.ui.viewinterop.AndroidView
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.iconRes
 import com.gathin.phonehome.data.weather.weatherCondition
@@ -211,7 +212,7 @@ private fun GlassCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .iosGlassSurface(cornerRadius = 26.dp, backdropEnabled = false)
+            .iosGlassSurface(cornerRadius = AppShapes.L, backdropEnabled = false)
             .padding(16.dp)
     ) {
         content()

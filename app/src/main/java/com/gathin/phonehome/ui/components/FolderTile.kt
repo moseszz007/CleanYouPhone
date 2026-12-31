@@ -43,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gathin.phonehome.R
+import androidx.compose.ui.graphics.luminance
+import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.FolderPreview
@@ -90,8 +92,8 @@ fun FolderTile(
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(26.dp))
                 .then(
-                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = 26.dp)
-                    else Modifier.iosGlassSurface(cornerRadius = 26.dp)
+                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.L)
+                    else Modifier.iosGlassSurface(cornerRadius = AppShapes.L)
                 )
                 .then(clickModifier)
                 .padding(10.dp)
@@ -196,8 +198,8 @@ fun FolderTile(
             modifier = Modifier
                 .size((56 * iconScale).dp)
                 .then(
-                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = 18.dp)
-                    else Modifier.iosGlassSurface(cornerRadius = 18.dp)
+                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.S)
+                    else Modifier.iosGlassSurface(cornerRadius = AppShapes.S)
                 )
                 .padding(6.dp),
             contentAlignment = Alignment.Center
@@ -266,15 +268,21 @@ fun FolderTile(
             )
         }
         if (showLabel) {
+            val labelColor = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground
+            val labelShadow = if (labelColor.luminance() < 0.5f) {
+                Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
+            } else {
+                Shadow(Color.White.copy(alpha = 0.85f), Offset(0f, 1f), 5f)
+            }
             Text(
                 text = folder.name,
                 maxLines = if (LocalTwoLineLabels.current) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = (11 * labelScale).sp,
-                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
+                    fontSize = (12 * labelScale).sp,
+                    shadow = labelShadow
                 ),
-                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
+                color = labelColor,
                 modifier = Modifier.padding(top = 5.dp)
             )
         }

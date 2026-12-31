@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.conditionRes
 import com.gathin.phonehome.data.weather.formatWeatherTemperature
@@ -83,11 +84,11 @@ fun ClockWidget(
     val plate = if (glass) {
         Modifier
             .then(
-                if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = 32.dp, accent = accent)
-                else Modifier.iosGlassSurface(cornerRadius = 32.dp, accent = accent)
+                if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
+                else Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
             )
             .widgetSheen(
-                cornerRadius = 32.dp,
+                cornerRadius = AppShapes.Xl,
                 glow = accent ?: Color(0xFF5AA9FF),
                 glowAlpha = 0.24f
             )

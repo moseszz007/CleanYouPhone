@@ -44,6 +44,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.AppShortcut
 
@@ -106,7 +107,7 @@ fun AppActionsDialog(
         Box(
             modifier = Modifier
                 .width(252.dp)
-                .iosGlassSurface(cornerRadius = 22.dp, strong = true)
+                .iosGlassSurface(cornerRadius = AppShapes.L, strong = true)
         ) {
             Column(
                 modifier = Modifier

@@ -261,19 +261,30 @@ class WallpaperStore(context: Context) {
     fun luminance(bitmap: ImageBitmap): Float {
         return try {
             val source = bitmap.asAndroidBitmap()
-            val size = 32
-            val scaled = source.scale(size, size)
-            val pixels = IntArray(size * size)
-            scaled.getPixels(pixels, 0, size, 0, 0, size, size)
+            val w = 32
+            val h = 64
+            val scaled = source.scale(w, h)
+            val pixels = IntArray(w * h)
+            scaled.getPixels(pixels, 0, w, 0, 0, w, h)
             if (scaled !== source) scaled.recycle()
+            // Home labels live between the top widget and the dock: measure only that band
+            // (22%..82% of the height), so a bright sky above or a dark dock below cannot skew the choice.
+            val fromRow = (h * 22) / 100
+            val toRow = (h * 82) / 100
             var sum = 0.0
-            for (p in pixels) {
-                val r = ((p shr 16) and 0xFF) / 255.0
-                val g = ((p shr 8) and 0xFF) / 255.0
-                val b = (p and 0xFF) / 255.0
-                sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
+            var count = 0
+            for (y in fromRow until toRow) {
+                val row = y * w
+                for (x in 0 until w) {
+                    val p = pixels[row + x]
+                    val r = ((p shr 16) and 0xFF) / 255.0
+                    val g = ((p shr 8) and 0xFF) / 255.0
+                    val b = (p and 0xFF) / 255.0
+                    sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
+                    count++
+                }
             }
-            (sum / pixels.size).toFloat().coerceIn(0f, 1f)
+            (sum / count.coerceAtLeast(1)).toFloat().coerceIn(0f, 1f)
         } catch (e: Exception) {
             0.5f
         }

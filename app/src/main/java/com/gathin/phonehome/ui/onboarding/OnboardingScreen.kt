@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.ui.components.iosGlassSurface
@@ -204,7 +205,7 @@ private fun OnboardingCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .iosGlassSurface(cornerRadius = 24.dp, backdropEnabled = false)
+            .iosGlassSurface(cornerRadius = AppShapes.L, backdropEnabled = false)
             .padding(16.dp)
     ) {
         Text(

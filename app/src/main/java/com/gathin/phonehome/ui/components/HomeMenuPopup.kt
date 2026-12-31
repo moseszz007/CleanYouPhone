@@ -30,6 +30,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.theme.AppShapes
 
 @Composable
 fun HomeMenuPopup(
@@ -82,7 +83,7 @@ fun HomeMenuPopup(
         Box(
             modifier = Modifier
                 .width(240.dp)
-                .iosGlassSurface(cornerRadius = 20.dp, strong = true)
+                .iosGlassSurface(cornerRadius = AppShapes.M, strong = true)
         ) {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 MenuRow(text = stringResource(R.string.dialog_menu_settings), onClick = onSettings)

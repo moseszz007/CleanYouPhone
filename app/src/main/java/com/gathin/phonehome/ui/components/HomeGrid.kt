@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import com.gathin.phonehome.R
+import androidx.compose.ui.graphics.luminance
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.FolderData
@@ -1913,15 +1914,23 @@ private fun TileContent(
             }
         }
         if (showLabel) {
+            val labelColor = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground
+            // White label -> dark halo (readable over busy/bright images); dark label -> soft light halo
+            // instead of a black smudge on a bright wallpaper.
+            val labelShadow = if (labelColor.luminance() < 0.5f) {
+                Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
+            } else {
+                Shadow(Color.White.copy(alpha = 0.85f), Offset(0f, 1f), 5f)
+            }
             Text(
                 text = app.label,
                 maxLines = if (LocalTwoLineLabels.current) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = (11 * labelScale).sp,
-                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
+                    fontSize = (12 * labelScale).sp,
+                    shadow = labelShadow
                 ),
-                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
+                color = labelColor,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 5.dp)
             )

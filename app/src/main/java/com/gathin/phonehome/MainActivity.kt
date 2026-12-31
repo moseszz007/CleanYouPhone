@@ -129,7 +129,9 @@ class MainActivity : ComponentActivity() {
             val settings by launcherViewModel.settings.collectAsStateWithLifecycle()
             val blurredWallpaper by launcherViewModel.drawerBackground.collectAsStateWithLifecycle()
             val wallpaperLuminance by launcherViewModel.wallpaperLuminance.collectAsStateWithLifecycle()
-            val labelOverride = if (settings.autoLabelColor && settings.wallpaperPath != null && wallpaperLuminance != null) {
+            // Works for the mirrored system wallpaper too (wallpaperPath may be null): luminance is measured
+            // on the band where home labels actually sit (22%..82% of the height).
+            val labelOverride = if (settings.autoLabelColor && wallpaperLuminance != null) {
                 if ((wallpaperLuminance ?: 0f) > 0.5f) Color(0xFF15171C) else Color.White
             } else {
                 null

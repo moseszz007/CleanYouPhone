@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.AppShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ fun GlassDialog(
                 .widthIn(max = 320.dp)
                 .fillMaxWidth()
                 .iosGlassSurface(
-                    cornerRadius = 30.dp,
+                    cornerRadius = AppShapes.Xl,
                     strong = dark,
                     backdropEnabled = false
                 )
