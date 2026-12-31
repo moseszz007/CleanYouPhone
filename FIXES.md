@@ -1130,7 +1130,7 @@
 - **Типографика:** базовый размер подписей 11 → 12 sp (сетка, папки, шторка, полноэкранная папка); tnum у часов/температуры уже был.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**142 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26.
 - **Проверено на Realme (1.6.0, fresh):** онбординг → «Что нового» → главный экран (подписи 12 sp, стекло 28 dp, системные обои); `FATAL` нет (скриншот `cyp_160_home.png`).
-- Версия `1.6.0` (versionCode 159); APK `CleanYouPhone-1.6.0.apk`, 2 279 500 байт, sha256 `da4eb8743ec24eb052c4f2c351a1d83d2751a7457e72e23e264acb921ef5cf91`.
+- Версия `1.6.0` (versionCode 159), коммит `0d68c34`, тег `v1.6.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v1.6.0 (id 505423263); APK `CleanYouPhone-1.6.0.apk`, 2 279 500 байт, sha256 `da4eb8743ec24eb052c4f2c351a1d83d2751a7457e72e23e264acb921ef5cf91`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
