@@ -1179,6 +1179,15 @@
 - Осталось по этапу 3: кроп обоев с превью (`WallpaperScreen`), микрокопирайт.
 - Версия `2.1.0` (versionCode 164), коммит `e006b1e`, тег `v2.1.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.1.0 (id 505616549); APK `CleanYouPhone-2.1.0.apk`, 2 326 716 байт, sha256 `06d623526e1238c5e79e4be4bfae1deadea892698a01f9d67569fe8e0adee547`.
 
+## Доработка 134 (31.12.2026) — фикс «чёрного» текста подписей на светлых обоях (TECNO) + переносы строк в «Что нового»
+- **Баг (TECNO LJ7, Android 16): подписи на главном стали чёрными на тёмном фоне.** Причина: цвет подписей выбирался по яркости сырых обоев (`wallpaperLuminance > 0.5 → Color(0xFF15171C)`), но поверх обоев в `LauncherRoot` рисуется тематическая шторка `MaterialTheme.colorScheme.background` с alpha = `0.46 + lum * 0.42` (тёмная тема). На TECNO обои светлые (закат) → luminance > 0.5 → выбирался чёрный текст, а шторка делала фон тёмным. На Realme обои тёмные, поэтому дефект не воспроизводился.
+- **Фикс:** в `ui/components/Effects.kt` вынесены `homeWallpaperScrim(luminance, darkTheme)` и `effectiveHomeLuminance(luminance, darkTheme)`; `LauncherRoot` использует `homeWallpaperScrim`, а `MainActivity` выбирает цвет подписей по эффективной яркости (обои + шторка). В тёмной теме эффективная яркость всегда ≤ 0.17, в светлой — всегда > 0.5, т.е. цвет подписей теперь согласован с тем, что реально видно на экране.
+- **«Что нового»:** в `values/strings.xml` и `values-en/strings.xml` обычные переносы строк внутри `whats_new_body` aapt схлопывал в пробелы (пункты склеивались в одну строку) — заменены на явные `\n`; диалог снова показывает по пункту на строку.
+- **Проверено на TECNO LJ7 (Android 16, SDK 36):** 2.1.1 установлен; подписи на главном («Часы», «Погода», «Nine», «Покупки», «Voice», «AIMP» и др.) стали белыми на тёмном фоне (скриншот), `FATAL` нет. Примечание: во время проверки устройство уходило в secure-локскрин (screencap = чёрный кадр) — разблокировано, настройки экрана возвращены (`screen_off_timeout 30000`, `screen_brightness_mode 1`, `screen_brightness 10`, `stayon false`).
+- **Проверено на Realme (65b23150, Android 14):** fresh-установка 2.1.1 — онбординг, «Что нового» (пункты построчно, скриншот), главный экран (подписи белые), `FATAL` нет, `stayon false`, `wm size/density` физические.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**143 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26. Замечание окружения: Gradle-демон один раз упал по OOM на `assembleDebug` — повтор успешен.
+- Версия `2.1.1` (versionCode 165); APK `CleanYouPhone-2.1.1.apk`, 2 326 716 байт, sha256 `56de8e1630483d4995691b661dc080d8c545c46a21f494c7e930cbbce9eee067`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

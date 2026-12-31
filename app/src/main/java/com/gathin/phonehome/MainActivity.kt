@@ -32,6 +32,7 @@ import com.gathin.phonehome.ui.components.GlassBackdropState
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
 import com.gathin.phonehome.ui.components.LocalThemedIcons
+import com.gathin.phonehome.ui.components.effectiveHomeLuminance
 import com.gathin.phonehome.ui.components.LocalIconScale
 import com.gathin.phonehome.ui.components.LocalIconShape
 import com.gathin.phonehome.ui.components.LocalLabelColor
@@ -132,11 +133,6 @@ class MainActivity : ComponentActivity() {
             val wallpaperLuminance by launcherViewModel.wallpaperLuminance.collectAsStateWithLifecycle()
             // Works for the mirrored system wallpaper too (wallpaperPath may be null): luminance is measured
             // on the band where home labels actually sit (22%..82% of the height).
-            val labelOverride = if (settings.autoLabelColor && wallpaperLuminance != null) {
-                if ((wallpaperLuminance ?: 0f) > 0.5f) Color(0xFF15171C) else Color.White
-            } else {
-                null
-            }
             val backdrop = androidx.compose.runtime.remember { GlassBackdropState() }
             val effectsOn = settings.effectsEnabled && !settings.lightMode && systemAnimationsOn
             SideEffect {
@@ -158,6 +154,15 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.SYSTEM -> systemDark
                 ThemeMode.DARK, ThemeMode.AMOLED -> true
+            }
+            // Labels must contrast with what is really on screen: the wallpaper plus the theme scrim
+            // drawn by LauncherRoot. Measuring the raw wallpaper picked black labels over a bright
+            // wallpaper that the dark scrim had already darkened.
+            val labelOverride = if (settings.autoLabelColor && wallpaperLuminance != null) {
+                val effective = effectiveHomeLuminance(wallpaperLuminance ?: 0.5f, dark)
+                if (effective > 0.5f) Color(0xFF15171C) else Color.White
+            } else {
+                null
             }
             val view = LocalView.current
             SideEffect {

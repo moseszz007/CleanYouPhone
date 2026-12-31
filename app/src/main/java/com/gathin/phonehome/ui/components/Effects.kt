@@ -14,6 +14,17 @@ import androidx.compose.ui.unit.IntSize
  */
 val LocalEffectsEnabled = compositionLocalOf { true }
 
+/** Alpha of the theme scrim drawn over the home wallpaper (also used to judge label contrast). */
+fun homeWallpaperScrim(luminance: Float, darkTheme: Boolean): Float =
+    if (darkTheme) (0.46f + luminance * 0.42f).coerceIn(0.46f, 0.86f)
+    else (0.62f + luminance * 0.30f).coerceIn(0.62f, 0.90f)
+
+/** Luminance of what the user actually sees on the home backdrop: the wallpaper under the theme scrim. */
+fun effectiveHomeLuminance(luminance: Float, darkTheme: Boolean): Float {
+    val scrim = homeWallpaperScrim(luminance, darkTheme)
+    return if (darkTheme) luminance * (1f - scrim) else luminance + (1f - luminance) * scrim
+}
+
 /** Themed (monochrome) app icons; true only on Android 13+ when the user turned the toggle on. */
 val LocalThemedIcons = compositionLocalOf { false }
 

@@ -301,20 +301,7 @@
     <string name="settings_whats_new_title">What\'s new</string>
     <string name="settings_export_diagnostics">Share diagnostics</string>
     <string name="diagnostics_share_title">CleanYouPhone diagnostics</string>
-    <string name="whats_new_body">• Themed icons (Android 13+): monochrome app icons tinted with the theme colour
-• Liquid glass: AGSL lens on the dock and clock (Android 13+)
-• Settings: section search and a section rail on tablets
-• Full-screen folders: name above icons, app search, Undo
-• App search in "All apps on screens" mode
-• Smooth page swiping without frame drops
-• Desktop lock indicator and hint
-• Layout import: progress and report
-• Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid\n• Multi-select icons in edit mode: tap to select, \"Remove from screen\" removes selected\n• Layout import: preview with report before applying
-• Senior mode: SOS 112 button, multiple quick contacts, PIN to open settings
-• System wallpaper by default: the launcher shows the same wallpaper as the system and Recents; a wallpaper picked in the launcher is applied to the system too
-• Smooth return from apps
-• Hardened PIN protection and stability
-• Improved stability, glass and notification badges</string>
+    <string name="whats_new_body">• Themed icons (Android 13+): monochrome app icons tinted with the theme colour\n• Liquid glass: AGSL lens on the dock and clock (Android 13+)\n• Settings: section search and a section rail on tablets\n• Full-screen folders: name above icons, app search, Undo\n• App search in "All apps on screens" mode\n• Smooth page swiping without frame drops\n• Desktop lock indicator and hint\n• Layout import: progress and report\n• Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid\n• Multi-select icons in edit mode: tap to select, \"Remove from screen\" removes selected\n• Layout import: preview with report before applying\n• Senior mode: SOS 112 button, multiple quick contacts, PIN to open settings\n• System wallpaper by default: the launcher shows the same wallpaper as the system and Recents; a wallpaper picked in the launcher is applied to the system too\n• Smooth return from apps\n• Hardened PIN protection and stability\n• Improved stability, glass and notification badges</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
     <string name="folder_view_icon">Icon</string>

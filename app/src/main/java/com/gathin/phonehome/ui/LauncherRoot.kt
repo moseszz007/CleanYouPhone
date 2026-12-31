@@ -1,5 +1,6 @@
 ﻿package com.gathin.phonehome.ui
 
+import com.gathin.phonehome.ui.components.homeWallpaperScrim
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
@@ -515,9 +516,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
     }
     val wallpaperScrim = remember(wallpaperLuminance, darkTheme) {
-        val lum = wallpaperLuminance ?: 0.5f
-        if (darkTheme) (0.46f + lum * 0.42f).coerceIn(0.46f, 0.86f)
-        else (0.62f + lum * 0.30f).coerceIn(0.62f, 0.90f)
+        homeWallpaperScrim(wallpaperLuminance ?: 0.5f, darkTheme)
     }
 
     BackHandler {
