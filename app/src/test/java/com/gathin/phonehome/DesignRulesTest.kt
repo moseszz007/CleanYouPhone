@@ -141,9 +141,7 @@ class DesignRulesTest {
     }
 
     private companion object {
-        val LEGACY_HEX_FILES = setOf(
-            // Themed / art palettes: season backdrops, widget skins, dashboard and senior themes.
-            "BuiltInWidgets.kt", "DashboardScreen.kt", "Season.kt", "SeniorHomeScreen.kt"
-        )
+        // All palettes live in ui/theme (Color.kt, Palettes.kt): no legacy exceptions left.
+        val LEGACY_HEX_FILES: Set<String> = emptySet()
     }
 }

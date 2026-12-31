@@ -1,5 +1,6 @@
 ﻿package com.gathin.phonehome.ui.dashboard
 
+import com.gathin.phonehome.ui.theme.WeatherGradients
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -340,25 +341,8 @@ private fun CalendarCard() {
     }
 }
 
-private fun weatherGradient(code: Int, day: Boolean): List<Color> {
-    if (!day) {
-        return when {
-            code >= 95 -> listOf(Color(0xFF35285F), Color(0xFF171029))
-            code in 50..67 || code in 80..84 -> listOf(Color(0xFF243B57), Color(0xFF0F1B2B))
-            else -> listOf(Color(0xFF1D2A4A), Color(0xFF0D1324))
-        }
-    }
-    return when {
-        code == 0 -> listOf(Color(0xFF3E9BEA), Color(0xFF1D5DA8))
-        code == 1 || code == 2 -> listOf(Color(0xFF4E8FC6), Color(0xFF295A86))
-        code == 3 -> listOf(Color(0xFF667585), Color(0xFF3A4653))
-        code == 45 || code == 48 -> listOf(Color(0xFF77808A), Color(0xFF4A545E))
-        code in 50..67 || code in 80..84 -> listOf(Color(0xFF2F6391), Color(0xFF16324F))
-        code in 68..79 || code in 85..90 -> listOf(Color(0xFF86AED0), Color(0xFF4C7396))
-        code >= 95 -> listOf(Color(0xFF4B3C86), Color(0xFF1D1740))
-        else -> listOf(Color(0xFF667585), Color(0xFF3A4653))
-    }
-}
+private fun weatherGradient(code: Int, day: Boolean): List<Color> =
+    WeatherGradients.sky(code, day)
 
 @Composable
 private fun WeatherCard(weather: WeatherData?) {

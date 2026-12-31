@@ -1,5 +1,7 @@
 package com.gathin.phonehome.ui.components
 
+import com.gathin.phonehome.ui.theme.WeatherGradients
+import com.gathin.phonehome.ui.theme.WidgetColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -176,7 +178,7 @@ fun IosDigitalClockTile(
                     Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, strong = true)
                 }
             )
-            .widgetSheen(cornerRadius = AppShapes.Xl, glow = Color(0xFF7C8CFF), glowAlpha = 0.30f)
+            .widgetSheen(cornerRadius = AppShapes.Xl, glow = WidgetColors.ClockTileGlow, glowAlpha = 0.30f)
     ) {
         Column(
             modifier = Modifier
@@ -292,10 +294,10 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true, onClick:
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
-        val faceCenter = if (dark) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
-        val faceEdge = if (dark) Color(0xFFE4E5EC) else Color(0xFFE9EAF0)
-        val inkColor = Color(0xFF1C1C1E)
-        val accentColor = Color(0xFFFF9F0A)
+        val faceCenter = WidgetColors.ClockFaceCenter
+        val faceEdge = if (dark) WidgetColors.ClockFaceEdgeDark else WidgetColors.ClockFaceEdgeLight
+        val inkColor = WidgetColors.ClockInk
+        val accentColor = WidgetColors.ClockAccent
         Canvas(Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension / 2f - 1.dp.toPx()
@@ -352,7 +354,7 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true, onClick:
             if (effects) {
                 hand(second * 6f, 0.77f, 1.6f, accentColor)
             }
-            drawCircle(color = Color(0xFFFFFFFF), radius = 4.6.dp.toPx(), center = center)
+            drawCircle(color = WidgetColors.ClockPivot, radius = 4.6.dp.toPx(), center = center)
             drawCircle(color = inkColor, radius = 3.4.dp.toPx(), center = center)
             if (effects) {
                 drawCircle(color = accentColor, radius = 1.8.dp.toPx(), center = center)
@@ -497,22 +499,5 @@ fun IosWeatherTile(
     }
 }
 
-private fun widgetWeatherGradient(code: Int, day: Boolean): List<Color> {
-    if (!day) {
-        return when {
-            code >= 95 -> listOf(Color(0xFF4A3A86), Color(0xFF2B2054), Color(0xFF130F24))
-            code in 50..67 || code in 80..84 -> listOf(Color(0xFF3B5E85), Color(0xFF1F3654), Color(0xFF0D1828))
-            else -> listOf(Color(0xFF2F426E), Color(0xFF1A2748), Color(0xFF0B1022))
-        }
-    }
-    return when {
-        code == 0 -> listOf(Color(0xFF57B8FF), Color(0xFF2E7FD6), Color(0xFF17509B))
-        code == 1 || code == 2 -> listOf(Color(0xFF6FA9DD), Color(0xFF3D76AE), Color(0xFF224E7E))
-        code == 3 -> listOf(Color(0xFF8593A3), Color(0xFF566475), Color(0xFF35404D))
-        code == 45 || code == 48 -> listOf(Color(0xFF98A2AC), Color(0xFF6A747E), Color(0xFF454E58))
-        code in 50..67 || code in 80..84 -> listOf(Color(0xFF4C86B8), Color(0xFF28567F), Color(0xFF122E4B))
-        code in 68..79 || code in 85..90 -> listOf(Color(0xFFA9CBE8), Color(0xFF6E96BC), Color(0xFF476C90))
-        code >= 95 -> listOf(Color(0xFF6A58B0), Color(0xFF3B2D76), Color(0xFF1A1438))
-        else -> listOf(Color(0xFF8593A3), Color(0xFF566475), Color(0xFF35404D))
-    }
-}
+private fun widgetWeatherGradient(code: Int, day: Boolean): List<Color> =
+    WeatherGradients.widget(code, day)

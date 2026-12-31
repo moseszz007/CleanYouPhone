@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui.season
 
+import com.gathin.phonehome.ui.theme.SeasonPalettes
 import androidx.compose.ui.graphics.Color
 import com.gathin.phonehome.R
 import java.util.Calendar
@@ -42,23 +43,14 @@ data class SeasonPalette(
     val ornament: Color
 )
 
-fun palette(season: Season): SeasonPalette = when (season) {
-    Season.SPRING -> SeasonPalette(
-        Color(0xFF17301F), Color(0xFF08100B), Color(0xFF9CD87A), Color(0xFF58B99A), Color(0xFFF2C6D4)
-    )
-    Season.SUMMER -> SeasonPalette(
-        Color(0xFF152B2A), Color(0xFF0A0E0E), Color(0xFFFFB45C), Color(0xFF4E9A88), Color(0xFFFFF3D0)
-    )
-    Season.WINTER -> SeasonPalette(
-        Color(0xFF1B2638), Color(0xFF070A12), Color(0xFF9CC4F0), Color(0xFF6E88C8), Color(0xFFDCEBFA)
-    )
-    Season.NEW_YEAR -> SeasonPalette(
-        Color(0xFF0C201A), Color(0xFF060B09), Color(0xFFFFC46A), Color(0xFF4E8FA8), Color(0xFFEAF3FF)
-    )
-    Season.AUTUMN -> SeasonPalette(
-        Color(0xFF30141A), Color(0xFF0C090A), Color(0xFFD9703A), Color(0xFF8A5C7A), Color(0xFFE8A471)
-    )
-    else -> SeasonPalette(
-        Color(0xFF1D1915), Color(0xFF0A0908), Color(0xFFC9A87A), Color(0xFF6A7890), Color(0xFFC9A87A)
-    )
+fun palette(season: Season): SeasonPalette {
+    val c = when (season) {
+        Season.SPRING -> SeasonPalettes.Spring
+        Season.SUMMER -> SeasonPalettes.Summer
+        Season.WINTER -> SeasonPalettes.Winter
+        Season.NEW_YEAR -> SeasonPalettes.NewYear
+        Season.AUTUMN -> SeasonPalettes.Autumn
+        else -> SeasonPalettes.Base
+    }
+    return SeasonPalette(c[0], c[1], c[2], c[3], c[4])
 }

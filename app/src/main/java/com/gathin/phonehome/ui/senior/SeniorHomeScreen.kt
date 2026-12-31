@@ -1,5 +1,6 @@
 ﻿package com.gathin.phonehome.ui.senior
 
+import com.gathin.phonehome.ui.theme.SeniorPaletteColors
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -139,21 +140,21 @@ fun seniorPalette(scheme: SeniorScheme, systemDark: Boolean): SeniorPalette {
     }
     return if (dark) {
         SeniorPalette(
-            background = Color(0xFF000000),
-            card = Color(0xFF121212),
-            border = Color(0xFFFFD60A),
-            text = Color(0xFFFFFFFF),
-            accent = Color(0xFFFFD60A),
-            accentText = Color(0xFF000000)
+            background = SeniorPaletteColors.DarkBackground,
+            card = SeniorPaletteColors.DarkCard,
+            border = SeniorPaletteColors.DarkBorder,
+            text = SeniorPaletteColors.DarkText,
+            accent = SeniorPaletteColors.DarkAccent,
+            accentText = SeniorPaletteColors.DarkAccentText
         )
     } else {
         SeniorPalette(
-            background = Color(0xFFFFFFFF),
-            card = Color(0xFFFFFFFF),
-            border = Color(0xFF000000),
-            text = Color(0xFF000000),
-            accent = Color(0xFF0A57C2),
-            accentText = Color(0xFFFFFFFF)
+            background = SeniorPaletteColors.LightBackground,
+            card = SeniorPaletteColors.LightCard,
+            border = SeniorPaletteColors.LightBorder,
+            text = SeniorPaletteColors.LightText,
+            accent = SeniorPaletteColors.LightAccent,
+            accentText = SeniorPaletteColors.LightAccentText
         )
     }
 }
@@ -424,7 +425,7 @@ private fun SeniorSosButton(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFFC62828))
+            .background(SeniorPaletteColors.SosRed)
             .border(2.dp, palette.border, RoundedCornerShape(18.dp))
             .clickable(onClickLabel = stringResource(R.string.senior_sos_button), onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
