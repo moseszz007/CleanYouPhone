@@ -1121,7 +1121,7 @@
 - Идея из дизайн-скиллов: `impeccable` craft-floor (рант/глубина/типографика), `liquid-glass` (рант 1.2 px + верхний блик + эхо; AGSL-линза — вариант M — отложена).
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**142 юнит-теста**, lint 0 errors / 0 warnings); `connectedDebugAndroidTest` — 26/26.
 - **Проверено на Realme (1.5.0, fresh):** онбординг → «Что нового» → главный экран: системные обои, стеклянная карточка часов с ярким рантом сверху-слева и верхним бликом, док со стеклом и рантом; `FATAL` нет (скриншот `cyp_150_home.png`).
-- Версия `1.5.0` (versionCode 158); APK `CleanYouPhone-1.5.0.apk`, 2 279 500 байт, sha256 `9aa3e49d26b2ac6d160cb8fb1bb2aa6100bd82cf43e405ecf1399f53ed375076`.
+- Версия `1.5.0` (versionCode 158), коммит `256c7d6`, тег `v1.5.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v1.5.0 (id 505407930); APK `CleanYouPhone-1.5.0.apk`, 2 279 500 байт, sha256 `9aa3e49d26b2ac6d160cb8fb1bb2aa6100bd82cf43e405ecf1399f53ed375076`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
