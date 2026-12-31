@@ -553,6 +553,30 @@ fun AppDrawer(
                             }
                         }
                     }
+                    if (query.isNotBlank() && apps.isEmpty() && contacts.isEmpty() &&
+                        calcResult == null && conversionResult == null && !settingsMatch
+                    ) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "no_results") {
+                            Text(
+                                text = stringResource(R.string.drawer_nothing_found),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 28.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else if (query.isNotBlank() && apps.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "results_count") {
+                            Text(
+                                text = stringResource(R.string.drawer_results_count, apps.size),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                            )
+                        }
+                    }
                     itemsIndexed(
                         items = items,
                         span = { _, item ->

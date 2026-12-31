@@ -64,6 +64,7 @@ class SettingsRepository(context: Context) {
         val season = stringPreferencesKey("season_choice")
         val glass = booleanPreferencesKey("glass_effect")
         val shadeGlass = booleanPreferencesKey("shade_glass")
+    val dynamicColor = booleanPreferencesKey("dynamic_color")
         val ensureDefaultHome = booleanPreferencesKey("ensure_default_home")
         val drawerBlur = intPreferencesKey("drawer_blur")
         val weatherEnabled = booleanPreferencesKey("weather_enabled")
@@ -135,6 +136,7 @@ class SettingsRepository(context: Context) {
                 seasonChoice = prefs[Keys.season] ?: "auto",
                 glassEffect = prefs[Keys.glass] ?: true,
                 shadeGlass = prefs[Keys.shadeGlass] ?: false,
+            dynamicColor = prefs[Keys.dynamicColor] ?: true,
                 ensureDefaultHome = prefs[Keys.ensureDefaultHome] ?: true,
                 drawerBlur = DrawerBlur.normalize(prefs[Keys.drawerBlur] ?: DrawerBlur.DEFAULT),
                 weatherEnabled = prefs[Keys.weatherEnabled] ?: true,
@@ -202,6 +204,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setShadeGlass(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.shadeGlass] = enabled }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.dynamicColor] = enabled }
     }
 
     suspend fun setLightMode(enabled: Boolean) {
@@ -424,6 +430,7 @@ class SettingsRepository(context: Context) {
             payload.doubleTapLock?.let { prefs[Keys.doubleTapLock] = it }
             payload.lockDesktop?.let { prefs[Keys.lockDesktop] = it }
             payload.shadeGlass?.let { prefs[Keys.shadeGlass] = it }
+            payload.dynamicColor?.let { prefs[Keys.dynamicColor] = it }
             payload.ensureDefaultHome?.let { prefs[Keys.ensureDefaultHome] = it }
             payload.dockSlots?.let { prefs[Keys.dockSlots] = it }
             payload.homeWidgets?.let { prefs[Keys.homeWidgets] = it.joinToString(",") }

@@ -1,16 +1,25 @@
 package com.gathin.phonehome.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import com.gathin.phonehome.data.model.ThemeMode
 
 @Composable
-fun CleanPhoneTheme(mode: ThemeMode, accent: Color? = null, content: @Composable () -> Unit) {
+fun CleanPhoneTheme(
+    mode: ThemeMode,
+    accent: Color? = null,
+    dynamicColor: Boolean = false,
+    content: @Composable () -> Unit
+) {
     val dark = when (mode) {
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -26,7 +35,17 @@ fun CleanPhoneTheme(mode: ThemeMode, accent: Color? = null, content: @Composable
         dark -> InkSurface
         else -> LightSurface
     }
-    val primary = accent ?: Accent
+    // Accent priority: explicit (seasonal) accent -> Material You dynamic primary (Android 12+, opt-out in settings)
+    // -> the launcher brand accent.
+    val context = LocalContext.current
+    val dynamicPrimary = if (accent == null && dynamicColor && Build.VERSION.SDK_INT >= 31) {
+        runCatching {
+            if (dark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
+        }.getOrNull()
+    } else {
+        null
+    }
+    val primary = accent ?: dynamicPrimary ?: Accent
     val amoled = mode == ThemeMode.AMOLED
     val onPrimaryColor = if (primary.luminance() > 0.5f) Color.Black else Color.White
     val scheme = if (dark) {

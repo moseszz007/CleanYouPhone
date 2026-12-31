@@ -1294,6 +1294,7 @@ private fun LauncherSettingsLayer(
         onSeason = viewModel::setSeasonChoice,
         onGlass = viewModel::setGlassEffect,
         onShadeGlass = viewModel::setShadeGlass,
+        onDynamicColor = viewModel::setDynamicColor,
         onEnsureDefaultHome = viewModel::setEnsureDefaultHome,
         onDrawerBlur = viewModel::setDrawerBlur,
         onWeather = viewModel::setWeatherEnabled,

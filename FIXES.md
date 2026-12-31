@@ -1132,6 +1132,17 @@
 - **Проверено на Realme (1.6.0, fresh):** онбординг → «Что нового» → главный экран (подписи 12 sp, стекло 28 dp, системные обои); `FATAL` нет (скриншот `cyp_160_home.png`).
 - Версия `1.6.0` (versionCode 159), коммит `0d68c34`, тег `v1.6.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v1.6.0 (id 505423263); APK `CleanYouPhone-1.6.0.apk`, 2 279 500 байт, sha256 `da4eb8743ec24eb052c4f2c351a1d83d2751a7457e72e23e264acb921ef5cf91`.
 
+## Доработка 129 (31.12.2026) — этап 2 дизайн-плана (P2, часть 1): Material You, motion-токены и вход папки, sticky-заголовки настроек, карточка часов, поиск в шторке
+- **Material You (Android 12+):** `LauncherSettings.dynamicColor` (по умолчанию true), DataStore `dynamic_color`, бэкап `dynamicColor`; переключатель «Цвет системы (Material You)» в «Оформлении» (показывается на API 31+); `CleanPhoneTheme(dynamicColor = …)` — приоритет акцента: сезонный accent → системный dynamic primary (`dynamicDarkColorScheme`/`dynamicLightColorScheme`) → бренд `#0A84FF`.
+- **Motion:** новый `ui/theme/Motion` (PressMs 110 / FastMs 180 / BaseMs 200 / OverlayMs 220, EnterScale 0.96, PressScale 0.94); вход `FolderPopup`: fade 0→1 + scale 0.96→1 за 200 мс `FastOutSlowInEasing` в `graphicsLayer` диалога; при выключенных эффектах — мгновенно.
+- **Настройки:** все 18 заголовков секций переведены на `stickyHeader` (липкие при скролле, `@OptIn(ExperimentalFoundationApi)`).
+- **Карточка часов:** «Ощущ. −10°» — обычный вторичный текст (12 sp, secondary) без капсулы — меньше декора, чище иерархия.
+- **Шторка:** при непустом запросе — счётчик «Найдено: N» и пустое состояние «Ничего не найдено» (кнопка веб-поиска уже есть в блоке поиска).
+- Отложено (нужен рефактор `AppDrawer`/списка настроек): «Недавние» в шторке, поиск по настройкам, 2 колонки настроек на планшете — перенесено в следующий этап.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**142 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26.
+- **Проверено на Realme (1.7.0, fresh):** онбординг → «Что нового» → главный экран (карточка часов без капсулы, система обоев/стекло на месте); `FATAL` нет (скриншот `cyp_170_home.png`).
+- Версия `1.7.0` (versionCode 160); APK `CleanYouPhone-1.7.0.apk`, 2 307 908 байт, sha256 `19157824d98ae3c0722c2808bfee22be028f0f38a3d1b3064e5cb519093d060e`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

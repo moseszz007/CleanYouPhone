@@ -457,4 +457,7 @@
     <string name="senior_settings_pin_set_title">Задайте PIN для входа в настройки</string>
     <string name="senior_settings_pin_message">PIN понадобится при входе в настройки режима для пожилых.</string>
     <string name="pin_error_throttled">Слишком много попыток. Повторите через %1$d с</string>
+    <string name="settings_dynamic_color">Цвет системы (Material You)</string>
+    <string name="drawer_results_count">Найдено: %1$d</string>
+    <string name="drawer_nothing_found">Ничего не найдено</string>
 </resources>

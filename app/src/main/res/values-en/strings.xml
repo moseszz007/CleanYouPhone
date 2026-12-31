@@ -455,4 +455,7 @@
     <string name="senior_settings_pin_set_title">Set PIN to open settings</string>
     <string name="senior_settings_pin_message">The PIN is required to open senior settings.</string>
     <string name="pin_error_throttled">Too many attempts. Try again in %1$d s</string>
+    <string name="settings_dynamic_color">System colour (Material You)</string>
+    <string name="drawer_results_count">Found: %1$d</string>
+    <string name="drawer_nothing_found">Nothing found</string>
 </resources>

@@ -188,29 +188,21 @@ fun ClockWidget(
                         )
                     }
                     weather.feelsLike?.let { feels ->
-                        Spacer(Modifier.height(if (compact) 3.dp else 5.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (glass) Color.White.copy(alpha = 0.16f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                )
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.widget_weather_feels_short,
-                                    formatWeatherTemperature(feels)
-                                ),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = if (compact) 9.sp else 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = primary.copy(alpha = 0.85f),
-                                maxLines = 1
-                            )
-                        }
+                        // Feels-like is secondary data: plain secondary text instead of a pill that
+                        // competed with the temperature number (craft floor: hierarchy over decoration).
+                        Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.widget_weather_feels_short,
+                                formatWeatherTemperature(feels)
+                            ),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = if (compact) 10.sp else 12.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = secondary,
+                            maxLines = 1
+                        )
                     }
                     Spacer(Modifier.height(if (compact) 3.dp else 4.dp))
                     Text(

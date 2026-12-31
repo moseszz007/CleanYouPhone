@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 null
             }
-            CleanPhoneTheme(effectiveMode, seasonPalette?.accent) {
+            CleanPhoneTheme(effectiveMode, seasonPalette?.accent, dynamicColor = settings.dynamicColor) {
                 val badges by NotificationBadges.badges.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode),

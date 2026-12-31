@@ -957,6 +957,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setShadeGlass(enabled) }
     }
 
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock { settingsRepository.setDynamicColor(enabled) }
+        }
+    }
+
     fun setLightMode(enabled: Boolean) {
         viewModelScope.launch {
             settingsMutex.withLock {

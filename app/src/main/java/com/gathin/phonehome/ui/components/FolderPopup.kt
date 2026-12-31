@@ -91,6 +91,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
 import com.gathin.phonehome.R
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
 import kotlinx.coroutines.delay
@@ -164,6 +167,22 @@ fun FolderPopup(
         }
     }
 
+    // Enter like the glass it is: fade in from 0.96 scale (never scale(0)), 200 ms strong ease-out.
+    // Only the launcher's effects path animates; with effects off the folder appears instantly.
+    val motionEffects = LocalEffectsEnabled.current
+    var folderAppeared by remember { mutableStateOf(!motionEffects) }
+    val folderEnterAlpha by animateFloatAsState(
+        targetValue = if (folderAppeared) 1f else 0f,
+        animationSpec = tween(durationMillis = com.gathin.phonehome.ui.theme.Motion.BaseMs, easing = FastOutSlowInEasing),
+        label = "folderEnterAlpha"
+    )
+    val folderEnterScale by animateFloatAsState(
+        targetValue = if (folderAppeared) 1f else com.gathin.phonehome.ui.theme.Motion.EnterScale,
+        animationSpec = tween(durationMillis = com.gathin.phonehome.ui.theme.Motion.BaseMs, easing = FastOutSlowInEasing),
+        label = "folderEnterScale"
+    )
+    LaunchedEffect(Unit) { folderAppeared = true }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -172,6 +191,13 @@ fun FolderPopup(
             modifier = Modifier
                 .dialogBlur()
                 .fillMaxSize()
+                .graphicsLayer {
+                    if (motionEffects) {
+                        alpha = folderEnterAlpha
+                        scaleX = folderEnterScale
+                        scaleY = folderEnterScale
+                    }
+                }
                 .background(Color(0x9910141C))
                 .statusBarsPadding()
                 .navigationBarsPadding()
