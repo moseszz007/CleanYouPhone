@@ -1,5 +1,6 @@
 package com.gathin.phonehome.data
 
+import com.gathin.phonehome.data.model.LaunchFrequency
 import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -68,6 +69,7 @@ class SettingsRepository(context: Context) {
         val themedIcons = booleanPreferencesKey("themed_icons")
         val ensureDefaultHome = booleanPreferencesKey("ensure_default_home")
         val drawerBlur = intPreferencesKey("drawer_blur")
+        val launchCounts = stringPreferencesKey("launch_counts")
         val weatherEnabled = booleanPreferencesKey("weather_enabled")
         val weatherCity = stringPreferencesKey("weather_city")
         val weatherCities = stringPreferencesKey("weather_cities")
@@ -364,6 +366,18 @@ class SettingsRepository(context: Context) {
         appContext.launcherDataStore.edit { prefs ->
             prefs[Keys.appLockPinHash] = hash
             if (hash.isEmpty()) prefs[Keys.lockedPackages] = emptySet()
+        }
+    }
+
+    /** packageName -> launch count, persisted for the "Frequently used" drawer section. */
+    val launchCounts: Flow<Map<String, Int>> = appContext.launcherDataStore.data
+        .map { LaunchFrequency.parse(it[Keys.launchCounts]) }
+
+    suspend fun recordLaunch(packageName: String) {
+        if (packageName.isBlank()) return
+        appContext.launcherDataStore.edit { prefs ->
+            val next = LaunchFrequency.record(LaunchFrequency.parse(prefs[Keys.launchCounts]), packageName)
+            prefs[Keys.launchCounts] = LaunchFrequency.serialize(next)
         }
     }
 

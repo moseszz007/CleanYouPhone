@@ -108,6 +108,7 @@ fun AppDrawer(
     query: String,
     apps: List<AppInfo>,
     recentApps: List<AppInfo> = emptyList(),
+    frequentApps: List<AppInfo> = emptyList(),
     columns: Int,
     background: ImageBitmap?,
     showLabels: Boolean = true,
@@ -127,7 +128,7 @@ fun AppDrawer(
     }
     // A new Recent row is inserted ABOVE the alphabet sections. LazyGrid keeps the previous first
     // visible item ("Д") anchored, which hid the new row above the viewport - scroll back to the top.
-    LaunchedEffect(recentApps) {
+    LaunchedEffect(recentApps, frequentApps) {
         gridState.scrollToItem(0)
     }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -201,8 +202,14 @@ fun AppDrawer(
         }
         positions
     }
-    // The "Recent" block is rendered before the alphabet sections, so the letter index bar must skip it.
-    val recentIndexOffset = if (query.isBlank() && recentApps.isNotEmpty()) 1 + recentApps.size else 0
+    // The "Recent" and "Frequently used" blocks are rendered before the alphabet sections, so the
+    // letter index bar must skip them.
+    val topBlocksOffset = if (query.isBlank()) {
+        (if (recentApps.isNotEmpty()) 1 + recentApps.size else 0) +
+            (if (frequentApps.isNotEmpty()) 1 + frequentApps.size else 0)
+    } else {
+        0
+    }
     var drag by remember { mutableFloatStateOf(0f) }
     val tileBounds = remember { mutableMapOf<String, Rect>() }
 
@@ -610,6 +617,31 @@ fun AppDrawer(
                             )
                         }
                     }
+                    if (query.isBlank() && frequentApps.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "frequent_header") {
+                            Text(
+                                text = stringResource(R.string.drawer_frequent_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                            )
+                        }
+                        itemsIndexed(
+                            items = frequentApps,
+                            span = { _, _ -> GridItemSpan(1) },
+                            key = { _, app -> "frequent_" + app.key }
+                        ) { _, app ->
+                            AppTile(
+                                app = app,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned { tileBounds[app.key] = it.boundsInRoot() },
+                                showLabel = showLabels,
+                                onClick = { onLaunch(app) },
+                                onLongClick = { onLongPress(app, tileBounds[app.key]) }
+                            )
+                        }
+                    }
                     itemsIndexed(
                         items = items,
                         span = { _, item ->
@@ -665,7 +697,7 @@ fun AppDrawer(
                                     letterAt(down.position.y)?.let { letter ->
                                         activeLetter = letter
                                         indexJob?.cancel()
-                                        indexJob = scope.launch { gridState.scrollToItem((headerPositions[letter] ?: 0) + recentIndexOffset) }
+                                        indexJob = scope.launch { gridState.scrollToItem((headerPositions[letter] ?: 0) + topBlocksOffset) }
                                     }
                                     while (true) {
                                         val event = awaitPointerEvent()
@@ -677,7 +709,7 @@ fun AppDrawer(
                                                 if (letter != activeLetter) {
                                                     activeLetter = letter
                                                     indexJob?.cancel()
-                                                    indexJob = scope.launch { gridState.scrollToItem((headerPositions[letter] ?: 0) + recentIndexOffset) }
+                                                    indexJob = scope.launch { gridState.scrollToItem((headerPositions[letter] ?: 0) + topBlocksOffset) }
                                                 }
                                             }
                                         }

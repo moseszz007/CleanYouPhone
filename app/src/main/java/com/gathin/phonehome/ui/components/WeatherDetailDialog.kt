@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -126,7 +127,7 @@ fun WeatherDetailDialog(
                             )
                         }
                         WeatherChip(
-                            text = "Д ${weather.max}°   Н ${weather.min}°",
+                            text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),
                             color = contentColor
                         )
                     }
@@ -169,7 +170,9 @@ fun WeatherDetailDialog(
                                         else Color.White.copy(alpha = 0.10f)
                                     )
                                     .clickable(role = Role.Button) { onSelectCity(city) }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = city,

@@ -18,6 +18,7 @@
 - док → dock
 - папка → folder
 - «Недавние» → Recent
+- «Часто используемые» → Frequent
 - Оформление → Appearance
 - Сезонный фон → Seasonal backdrop
 - «Эффект стекла» → Glass effect

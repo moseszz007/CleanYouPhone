@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui
 
+import com.gathin.phonehome.data.model.LaunchFrequency
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.ComponentCallbacks2
@@ -229,6 +230,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
     private val _recentPackages = MutableStateFlow<List<String>>(emptyList())
     val recentPackages: StateFlow<List<String>> = _recentPackages.asStateFlow()
+    private val _frequentPackages = MutableStateFlow<List<String>>(emptyList())
+    val frequentPackages: StateFlow<List<String>> = _frequentPackages.asStateFlow()
     val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
     fun openFolderPicker(app: AppInfo) { _folderPickerApp.value = app }
     fun closeFolderPicker() { _folderPickerApp.value = null }
@@ -367,6 +370,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        // "Frequently used" row: persisted launch counts minus what is already shown in "Recent".
+        viewModelScope.launch {
+            combine(settingsRepository.launchCounts, _recentPackages) { counts, recent ->
+                LaunchFrequency.top(counts, exclude = recent.toSet())
+            }.collect { list -> _frequentPackages.value = list }
+        }
         // System wallpaper changed (Settings, another launcher, our own mirroring) -> reload the mirrored background.
         ContextCompat.registerReceiver(
             application, wallpaperChangedReceiver,
@@ -1064,6 +1073,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Most-recently-launched apps first (in-memory, max 8): powers the "Recent" row in the drawer. */
     private fun rememberRecent(packageName: String) {
         _recentPackages.value = (listOf(packageName) + _recentPackages.value.filterNot { it == packageName }).take(8)
+        viewModelScope.launch { settingsRepository.recordLaunch(packageName) }
     }
 
     fun launch(app: AppInfo) {

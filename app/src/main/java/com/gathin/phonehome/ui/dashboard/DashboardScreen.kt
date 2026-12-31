@@ -241,12 +241,17 @@ private fun CardTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
 private fun CalendarCard() {
     val today = remember { LocalDate.now() }
     var month by remember { mutableStateOf(YearMonth.from(today)) }
-    val locale = remember { Locale("ru") }
+    val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     val monthTitle = remember(month) {
         val formatted = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
         formatted.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
     }
-    val weekdays = remember { listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс") }
+    val weekdays = remember(locale) {
+        java.time.DayOfWeek.values().map { day ->
+            val short = day.getDisplayName(java.time.format.TextStyle.SHORT, locale)
+            short.replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString() }
+        }
+    }
     val firstDay = remember(month) { month.atDay(1) }
     val offset = remember(month) { firstDay.dayOfWeek.value - 1 }
     val daysCount = remember(month) { month.lengthOfMonth() }
@@ -373,7 +378,7 @@ private fun WeatherCard(weather: WeatherData?) {
     }
     val shape = RoundedCornerShape(26.dp)
     val gradient = remember(weather.code, weather.day) { weatherGradient(weather.code, weather.day) }
-    val locale = remember { Locale("ru") }
+    val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     Column(
         modifier = Modifier
             .fillMaxWidth()
