@@ -31,6 +31,7 @@ data class BackupPayload(
     val lockDesktop: Boolean? = null,
     val shadeGlass: Boolean? = null,
     val dynamicColor: Boolean? = null,
+    val themedIcons: Boolean? = null,
     val ensureDefaultHome: Boolean? = null,
     val dockSlots: Int? = null,
     val homeWidgets: List<String>? = null,
@@ -94,6 +95,7 @@ object SettingsBackup {
         root.put("lockDesktop", settings.lockDesktop)
         if (settings.shadeGlass) root.put("shadeGlass", true)
         if (!settings.dynamicColor) root.put("dynamicColor", false)
+        if (settings.themedIcons) root.put("themedIcons", true)
         if (!settings.ensureDefaultHome) root.put("ensureDefaultHome", false)
         root.put("dockSlots", settings.dockSlots)
         root.put("homeWidgets", JSONArray(settings.homeWidgets))
@@ -183,6 +185,9 @@ object SettingsBackup {
             } else null,
             dynamicColor = if (root.has("dynamicColor")) {
                 root.optBoolean("dynamicColor", true)
+            } else null,
+            themedIcons = if (root.has("themedIcons")) {
+                root.optBoolean("themedIcons", false)
             } else null,
             ensureDefaultHome = if (root.has("ensureDefaultHome")) {
                 root.optBoolean("ensureDefaultHome", true)

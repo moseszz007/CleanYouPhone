@@ -34,6 +34,8 @@ data class LauncherSettings(
     val glassEffect: Boolean = true,
     val shadeGlass: Boolean = false,
     val dynamicColor: Boolean = true,
+    /** Android 13+ themed icons: monochrome app icons tinted with the theme colour. */
+    val themedIcons: Boolean = false,
     val drawerBlur: Int = DrawerBlur.DEFAULT,
     val weatherEnabled: Boolean = true,
     val weatherCity: String = "Пенза",

@@ -65,6 +65,7 @@ class SettingsRepository(context: Context) {
         val glass = booleanPreferencesKey("glass_effect")
         val shadeGlass = booleanPreferencesKey("shade_glass")
     val dynamicColor = booleanPreferencesKey("dynamic_color")
+        val themedIcons = booleanPreferencesKey("themed_icons")
         val ensureDefaultHome = booleanPreferencesKey("ensure_default_home")
         val drawerBlur = intPreferencesKey("drawer_blur")
         val weatherEnabled = booleanPreferencesKey("weather_enabled")
@@ -137,6 +138,7 @@ class SettingsRepository(context: Context) {
                 glassEffect = prefs[Keys.glass] ?: true,
                 shadeGlass = prefs[Keys.shadeGlass] ?: false,
             dynamicColor = prefs[Keys.dynamicColor] ?: true,
+                themedIcons = prefs[Keys.themedIcons] ?: false,
                 ensureDefaultHome = prefs[Keys.ensureDefaultHome] ?: true,
                 drawerBlur = DrawerBlur.normalize(prefs[Keys.drawerBlur] ?: DrawerBlur.DEFAULT),
                 weatherEnabled = prefs[Keys.weatherEnabled] ?: true,
@@ -208,6 +210,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setDynamicColor(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.dynamicColor] = enabled }
+    }
+
+    suspend fun setThemedIcons(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.themedIcons] = enabled }
     }
 
     suspend fun setLightMode(enabled: Boolean) {
@@ -431,6 +437,7 @@ class SettingsRepository(context: Context) {
             payload.lockDesktop?.let { prefs[Keys.lockDesktop] = it }
             payload.shadeGlass?.let { prefs[Keys.shadeGlass] = it }
             payload.dynamicColor?.let { prefs[Keys.dynamicColor] = it }
+            payload.themedIcons?.let { prefs[Keys.themedIcons] = it }
             payload.ensureDefaultHome?.let { prefs[Keys.ensureDefaultHome] = it }
             payload.dockSlots?.let { prefs[Keys.dockSlots] = it }
             payload.homeWidgets?.let { prefs[Keys.homeWidgets] = it.joinToString(",") }

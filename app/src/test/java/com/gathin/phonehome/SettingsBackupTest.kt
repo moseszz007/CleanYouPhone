@@ -145,6 +145,15 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun themedIconsRoundTrip() {
+        val settings = LauncherSettings(themedIcons = true)
+        val payload = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(settings)))
+        assertEquals(true, payload.themedIcons)
+        val off = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings())))
+        assertNull(off.themedIcons)
+    }
+
+    @Test
     fun gestureActionsNormalize() {
         assertEquals(GestureActions.SEARCH, GestureActions.normalize("search", GestureActions.DRAWER))
         assertEquals(GestureActions.DRAWER, GestureActions.normalize("bad", GestureActions.DRAWER))

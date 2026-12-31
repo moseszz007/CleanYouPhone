@@ -124,6 +124,7 @@ fun LauncherSettingsScreen(
     onGlass: (Boolean) -> Unit,
     onShadeGlass: (Boolean) -> Unit = {},
     onDynamicColor: (Boolean) -> Unit = {},
+    onThemedIcons: (Boolean) -> Unit = {},
     onEnsureDefaultHome: (Boolean) -> Unit = {},
     onDrawerBlur: (Int) -> Unit,
     onWeather: (Boolean) -> Unit,
@@ -570,6 +571,15 @@ fun LauncherSettingsScreen(
                             title = stringResource(R.string.settings_dynamic_color),
                             checked = settings.dynamicColor,
                             onCheckedChange = onDynamicColor
+                        )
+                    }
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    item {
+                        SwitchRow(
+                            title = stringResource(R.string.settings_themed_icons),
+                            checked = settings.themedIcons,
+                            onCheckedChange = onThemedIcons
                         )
                     }
                 }

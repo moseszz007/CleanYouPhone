@@ -31,6 +31,7 @@ import com.gathin.phonehome.ui.LauncherViewModel
 import com.gathin.phonehome.ui.components.GlassBackdropState
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalGlassBackdrop
+import com.gathin.phonehome.ui.components.LocalThemedIcons
 import com.gathin.phonehome.ui.components.LocalIconScale
 import com.gathin.phonehome.ui.components.LocalIconShape
 import com.gathin.phonehome.ui.components.LocalLabelColor
@@ -173,6 +174,7 @@ class MainActivity : ComponentActivity() {
                 val badges by NotificationBadges.badges.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalEffectsEnabled provides (settings.effectsEnabled && !settings.lightMode),
+                    LocalThemedIcons provides (settings.themedIcons && Build.VERSION.SDK_INT >= 33),
                     LocalGlassBackdrop provides backdrop,
                     LocalIconScale provides (settings.iconSize / 100f),
                     LocalIconShape provides IconShapeOption.fromKey(settings.iconShape),

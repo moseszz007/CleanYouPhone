@@ -301,7 +301,10 @@
     <string name="settings_whats_new_title">What\'s new</string>
     <string name="settings_export_diagnostics">Share diagnostics</string>
     <string name="diagnostics_share_title">CleanYouPhone diagnostics</string>
-    <string name="whats_new_body">• Full-screen folders: name above icons, app search, Undo
+    <string name="whats_new_body">• Themed icons (Android 13+): monochrome app icons tinted with the theme colour
+• Liquid glass: AGSL lens on the dock and clock (Android 13+)
+• Settings: section search and a section rail on tablets
+• Full-screen folders: name above icons, app search, Undo
 • App search in "All apps on screens" mode
 • Smooth page swiping without frame drops
 • Desktop lock indicator and hint
@@ -456,6 +459,7 @@
     <string name="senior_settings_pin_message">The PIN is required to open senior settings.</string>
     <string name="pin_error_throttled">Too many attempts. Try again in %1$d s</string>
     <string name="settings_dynamic_color">System colour (Material You)</string>
+    <string name="settings_themed_icons">Themed icons</string>
     <string name="drawer_results_count">Found: %1$d</string>
     <string name="drawer_nothing_found">Nothing found</string>
     <string name="drawer_recent_title">Recent</string>

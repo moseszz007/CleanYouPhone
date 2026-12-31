@@ -1301,6 +1301,7 @@ private fun LauncherSettingsLayer(
         onGlass = viewModel::setGlassEffect,
         onShadeGlass = viewModel::setShadeGlass,
         onDynamicColor = viewModel::setDynamicColor,
+        onThemedIcons = viewModel::setThemedIcons,
         onEnsureDefaultHome = viewModel::setEnsureDefaultHome,
         onDrawerBlur = viewModel::setDrawerBlur,
         onWeather = viewModel::setWeatherEnabled,

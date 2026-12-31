@@ -97,7 +97,7 @@ fun DockBar(
     val base = if (shadeGlass) {
         modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
     } else if (glass) {
-        modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
+        modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent, lens = true)
     } else {
         modifier
             .clip(RoundedCornerShape(30.dp))

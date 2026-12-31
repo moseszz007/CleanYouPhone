@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.IntSize
  */
 val LocalEffectsEnabled = compositionLocalOf { true }
 
+/** Themed (monochrome) app icons; true only on Android 13+ when the user turned the toggle on. */
+val LocalThemedIcons = compositionLocalOf { false }
+
 /**
  * Pre-blurred wallpaper + root size, used by glass surfaces to paint a blurred backdrop crop
  * behind each card (cheap "frosted glass" without per-frame backdrop blur).

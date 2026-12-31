@@ -85,7 +85,7 @@ fun ClockWidget(
         Modifier
             .then(
                 if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
-                else Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
+                else Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent, lens = true)
             )
             .widgetSheen(
                 cornerRadius = AppShapes.Xl,

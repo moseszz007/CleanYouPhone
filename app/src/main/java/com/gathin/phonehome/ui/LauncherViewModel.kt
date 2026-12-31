@@ -966,6 +966,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setThemedIcons(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock { settingsRepository.setThemedIcons(enabled) }
+        }
+    }
+
     fun setLightMode(enabled: Boolean) {
         viewModelScope.launch {
             settingsMutex.withLock {

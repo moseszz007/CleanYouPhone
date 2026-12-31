@@ -1,5 +1,10 @@
 package com.gathin.phonehome.ui.components
 
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.annotation.RequiresApi
+import android.graphics.RuntimeShader
 import android.os.Build
 import android.view.View
 import android.view.ViewParent
@@ -168,7 +173,8 @@ fun Modifier.iosGlassSurface(
     cornerRadius: Dp = 24.dp,
     strong: Boolean = false,
     accent: Color? = null,
-    backdropEnabled: Boolean = true
+    backdropEnabled: Boolean = true,
+    lens: Boolean = false
 ): Modifier {
     val effects = LocalEffectsEnabled.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -212,6 +218,18 @@ fun Modifier.iosGlassSurface(
                 null
             }
             val useBackdrop = crop != null
+            // Variant M: AGSL lens over the blurred backdrop (API 33+), magnifies the glass near the rim.
+            val lensShader = if (lens && effects && crop != null && backdropImage != null && Build.VERSION.SDK_INT >= 33) {
+                createLensShader(
+                    backdropImage,
+                    crop,
+                    size.width.roundToInt().coerceAtLeast(1),
+                    size.height.roundToInt().coerceAtLeast(1),
+                    radius
+                )
+            } else {
+                null
+            }
             val baseTop: Color
             val baseBottom: Color
             if (useBackdrop) {
@@ -260,7 +278,15 @@ fun Modifier.iosGlassSurface(
                 Color(0x1A000000)
             }
             onDrawBehind {
-                if (crop != null && backdropImage != null) {
+                if (lensShader != null) {
+                    drawIntoCanvas { canvas ->
+                        val paint = android.graphics.Paint().apply {
+                            shader = lensShader
+                            isAntiAlias = true
+                        }
+                        canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
+                    }
+                } else if (crop != null && backdropImage != null) {
                     drawImage(
                         image = backdropImage,
                         srcOffset = IntOffset(crop.left, crop.top),
@@ -393,6 +419,62 @@ fun Modifier.shadeGlassSurface(
             }
         }
 }
+
+/**
+ * AGSL "liquid lens" (variant M): samples the blurred wallpaper crop and gently magnifies it near the
+ * card rim, with a small chromatic split. Returns null if the shader cannot be created, so callers
+ * fall back to the plain backdrop draw.
+ */
+@RequiresApi(33)
+private fun createLensShader(
+    image: ImageBitmap,
+    crop: IntRect,
+    widthPx: Int,
+    heightPx: Int,
+    radiusPx: Float
+): android.graphics.Shader? {
+    return try {
+        val bitmap = image.asAndroidBitmap()
+        val bitmapShader = android.graphics.BitmapShader(
+            bitmap,
+            android.graphics.Shader.TileMode.CLAMP,
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        val sx = widthPx.toFloat() / crop.width.coerceAtLeast(1)
+        val sy = heightPx.toFloat() / crop.height.coerceAtLeast(1)
+        val matrix = android.graphics.Matrix()
+        matrix.setScale(sx, sy)
+        matrix.postTranslate(crop.left.toFloat(), crop.top.toFloat())
+        bitmapShader.setLocalMatrix(matrix)
+        val shader = RuntimeShader(LENS_AGSL)
+        shader.setInputShader("image", bitmapShader)
+        shader.setFloatUniform("cardSize", widthPx.toFloat(), heightPx.toFloat())
+        shader.setFloatUniform("radius", radiusPx)
+        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.22f).coerceAtLeast(1f))
+        shader
+    } catch (e: Throwable) {
+        null
+    }
+}
+
+private const val LENS_AGSL = """
+uniform shader image;
+uniform float2 cardSize;
+uniform float radius;
+uniform float band;
+half4 main(float2 coord) {
+    float2 center = cardSize * 0.5;
+    float2 q = abs(coord - center) - (center - float2(radius, radius));
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    float t = clamp(1.0 + d / max(band, 1.0), 0.0, 1.0);
+    float k = t * t * 0.16;
+    float2 p = center + (coord - center) * (1.0 - k);
+    float2 p2 = center + (coord - center) * (1.0 - k * 0.90);
+    half4 c = image.eval(p);
+    half4 c2 = image.eval(p2);
+    return half4(c.r, c2.g, c.b, c.a);
+}
+"""
 
 internal fun computeBackdropCrop(
     image: ImageBitmap,

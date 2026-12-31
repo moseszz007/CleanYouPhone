@@ -301,7 +301,10 @@
     <string name="settings_whats_new_title">Что нового</string>
     <string name="settings_export_diagnostics">Отправить диагностику</string>
     <string name="diagnostics_share_title">Диагностика CleanYouPhone</string>
-    <string name="whats_new_body">• Полноэкранные папки: название над иконками, поиск приложений, Undo
+    <string name="whats_new_body">• Тематические иконки (Android 13+): монохромные иконки приложений в цвет темы
+• Жидкое стекло: AGSL-линза на доке и часах (Android 13+)
+• Настройки: поиск по разделам и боковая навигация на планшете
+• Полноэкранные папки: название над иконками, поиск приложений, Undo
 • Поиск приложений в режиме «Все приложения на экранах»
 • Плавное перелистывание страниц без фриза
 • Индикатор и подсказка «Защиты рабочего стола»
@@ -458,6 +461,7 @@
     <string name="senior_settings_pin_message">PIN понадобится при входе в настройки режима для пожилых.</string>
     <string name="pin_error_throttled">Слишком много попыток. Повторите через %1$d с</string>
     <string name="settings_dynamic_color">Цвет системы (Material You)</string>
+    <string name="settings_themed_icons">Тематические иконки</string>
     <string name="drawer_results_count">Найдено: %1$d</string>
     <string name="drawer_nothing_found">Ничего не найдено</string>
     <string name="drawer_recent_title">Недавние</string>

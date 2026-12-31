@@ -3,7 +3,12 @@ package com.gathin.phonehome.ui.components
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import android.util.LruCache
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
@@ -43,6 +49,10 @@ object AppIconCache {
         cache.put(key, value)
     }
 
+    /** Cache key for the icon of [packageName]/[activityName]; themed entries are tinted per theme colour. */
+    fun keyOf(packageName: String, activityName: String, themed: Boolean = false, tint: Int = 0): String =
+        if (themed) "$packageName/$activityName#themed-" + java.lang.Integer.toHexString(tint) else "$packageName/$activityName"
+
     fun evictPackage(packageName: String) {
         val prefix = "$packageName/"
         cache.snapshot().keys.filter { it.startsWith(prefix) }.forEach { cache.remove(it) }
@@ -57,11 +67,32 @@ object AppIconCache {
         cache.trimToSize(maxBytes.coerceAtLeast(0))
     }
 
-    fun load(context: Context, packageName: String, activityName: String): ImageBitmap? {
-        val key = "$packageName/$activityName"
+    /**
+     * Loads the icon bitmap. With [themed] = true (Android 13+) the monochrome layer of the adaptive
+     * icon is drawn tinted with [tint]; apps without a monochrome layer keep their colour icon.
+     */
+    fun load(
+        context: Context,
+        packageName: String,
+        activityName: String,
+        themed: Boolean = false,
+        tint: Int = 0
+    ): ImageBitmap? {
+        val key = keyOf(packageName, activityName, themed, tint)
         cache.get(key)?.let { return it }
+        val bitmap = if (themed && Build.VERSION.SDK_INT >= 33) {
+            themedBitmap(context, packageName, activityName, tint)
+                ?: loadColored(context, packageName, activityName)
+        } else {
+            loadColored(context, packageName, activityName)
+        }
+        if (bitmap != null) cache.put(key, bitmap)
+        return bitmap
+    }
+
+    private fun loadColored(context: Context, packageName: String, activityName: String): ImageBitmap? {
         val pm = context.packageManager
-        val bitmap = try {
+        return try {
             pm.getActivityIcon(ComponentName(packageName, activityName))
                 .toBitmap(128, 128, Bitmap.Config.ARGB_8888)
                 .asImageBitmap()
@@ -74,8 +105,29 @@ object AppIconCache {
                 null
             }
         }
-        if (bitmap != null) cache.put(key, bitmap)
-        return bitmap
+    }
+
+    @RequiresApi(33)
+    private fun themedBitmap(context: Context, packageName: String, activityName: String, tint: Int): ImageBitmap? {
+        val pm = context.packageManager
+        val drawable = try {
+            pm.getActivityIcon(ComponentName(packageName, activityName))
+        } catch (e: Exception) {
+            try {
+                pm.getApplicationIcon(packageName)
+            } catch (e2: Exception) {
+                null
+            }
+        } ?: return null
+        val mono = (drawable as? AdaptiveIconDrawable)?.monochrome ?: return null
+        return try {
+            // Same bounds/scaling as the regular foreground layer, so themed icons line up with colour ones.
+            val themed = AdaptiveIconDrawable(null, mono)
+            themed.colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN)
+            themed.toBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap()
+        } catch (e: Exception) {
+            null
+        }
     }
 }
 
@@ -91,12 +143,14 @@ fun AppIcon(
     contentScale: ContentScale = ContentScale.Fit
 ) {
     val context = LocalContext.current
-    val key = app.key
+    val themed = LocalThemedIcons.current
+    val tint = MaterialTheme.colorScheme.onSurface.toArgb()
+    val key = AppIconCache.keyOf(app.packageName, app.activityName, themed, tint)
     var bitmap by remember(key) { mutableStateOf(AppIconCache.get(key)) }
     LaunchedEffect(key) {
         if (bitmap == null) {
             bitmap = withContext(Dispatchers.IO) {
-                AppIconCache.load(context, app.packageName, app.activityName)
+                AppIconCache.load(context, app.packageName, app.activityName, themed = themed, tint = tint)
             }
         }
     }
