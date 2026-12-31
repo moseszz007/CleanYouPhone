@@ -1221,7 +1221,7 @@
 - **Проверено на Realme (65b23150):** до fresh-установки — сценарий: запуски приложений из шторки → «Часто используемые» с заголовком отображаются во всех проверенных состояниях (только frequent; recent 1 + frequent 2; recent 3 + frequent 2; recent 4 + frequent 1), порядок и индексы букв корректны, `FATAL` нет (промежуточное наблюдение «заголовок не в дампе» не воспроизвелось); после `connected`-тестов — fresh-установка 2.3.0: онбординг → «Что нового» → шторка, `FATAL` нет, `stayon false`, `wm size/density` физические.
 - **Проверено на TECNO LJ7 (Android 16, SDK 36):** release 2.3.0 установлен, запуск, показано «Что нового», `FATAL`/ошибок AGSL нет; `stayon false`.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**162 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 421 ключ); `connectedDebugAndroidTest` — 26/26.
-- Версия `2.3.0` (versionCode 168); APK `CleanYouPhone-2.3.0.apk`, 2 344 296 байт, sha256 `09fe8dad126cfc710124f5a243a7c3fdf2b262df404ea77590294a2f0ae64935`.
+- Версия `2.3.0` (versionCode 168), коммит `a1db7a1`, тег `v2.3.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.3.0 (id 505838764); APK `CleanYouPhone-2.3.0.apk`, 2 344 296 байт, sha256 `09fe8dad126cfc710124f5a243a7c3fdf2b262df404ea77590294a2f0ae64935`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
