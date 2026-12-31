@@ -991,22 +991,24 @@ private fun PageIndicator(
         if (pageCount > 1) {
             for (index in 0 until pageCount) {
                 val active = index == page
-                val targetSize = if (active) 6.dp else 4.dp
-                val dotSize = if (effects) {
-                    animateDpAsState(targetValue = targetSize, animationSpec = tween(160), label = "pageDotSize").value
+                // Capsule indicator: the current page stretches into a 16x6 dp pill while the others
+                // stay 6 dp dots; width and alpha animate together (180 ms, no extra layers).
+                val targetWidth = if (active) 16.dp else 6.dp
+                val dotWidth = if (effects) {
+                    animateDpAsState(targetValue = targetWidth, animationSpec = tween(180), label = "pagePillWidth").value
                 } else {
-                    targetSize
+                    targetWidth
                 }
-                val targetAlpha = if (active) 0.72f else 0.26f
+                val targetAlpha = if (active) 0.82f else 0.30f
                 val dotAlpha = if (effects) {
-                    animateFloatAsState(targetValue = targetAlpha, animationSpec = tween(160), label = "pageDotAlpha").value
+                    animateFloatAsState(targetValue = targetAlpha, animationSpec = tween(180), label = "pagePillAlpha").value
                 } else {
                     targetAlpha
                 }
                 Box(
                     modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .size(dotSize)
+                        .padding(horizontal = 3.dp)
+                        .size(width = dotWidth, height = 6.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onBackground.copy(alpha = dotAlpha))
                 )

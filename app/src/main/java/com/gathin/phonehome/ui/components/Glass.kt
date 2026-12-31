@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
@@ -131,6 +132,36 @@ private fun lifted(color: Color): Color = Color(
     blue = color.blue * 0.34f + 0.66f,
     alpha = 0.90f
 )
+
+/**
+ * Liquid-glass rim (variant S, no shader, no extra layer): one 1.2 dp stroke lit from the top-left
+ * with a soft echo at the bottom-right, drawn inside the existing drawWithCache pass.
+ */
+internal fun DrawScope.drawLiquidRim(radiusPx: Float, darkGlass: Boolean, strokeWidthPx: Float) {
+    if (size.width <= strokeWidthPx || size.height <= strokeWidthPx) return
+    val inset = strokeWidthPx / 2f
+    val top = if (darkGlass) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.90f)
+    val mid = if (darkGlass) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.35f)
+    val echo = if (darkGlass) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
+    val brush = Brush.linearGradient(
+        colorStops = arrayOf(
+            0.00f to top,
+            0.28f to mid,
+            0.55f to Color.Transparent,
+            0.78f to Color.Transparent,
+            1.00f to echo
+        ),
+        start = Offset.Zero,
+        end = Offset(size.width, size.height)
+    )
+    drawRoundRect(
+        brush = brush,
+        topLeft = Offset(inset, inset),
+        size = Size((size.width - strokeWidthPx).coerceAtLeast(0f), (size.height - strokeWidthPx).coerceAtLeast(0f)),
+        cornerRadius = CornerRadius((radiusPx - inset).coerceAtLeast(0f)),
+        style = Stroke(width = strokeWidthPx)
+    )
+}
 
 @Composable
 fun Modifier.iosGlassSurface(
@@ -268,6 +299,21 @@ fun Modifier.iosGlassSurface(
                         )
                     }
                 }
+                if (effects) {
+                    // Liquid top sheen: soft light across the upper part, then the lit rim.
+                    val sheenBrush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (darkGlass) 0.16f else 0.32f),
+                            Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.38f
+                    )
+                    clipRect(0f, 0f, size.width, size.height * 0.38f) {
+                        drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
+                    }
+                    drawLiquidRim(radiusPx = radius, darkGlass = darkGlass, strokeWidthPx = 1.2.dp.toPx())
+                }
             }
         }
 }
@@ -334,8 +380,9 @@ fun Modifier.shadeGlassSurface(
                 drawRoundRect(
                     color = rim,
                     cornerRadius = CornerRadius(radius),
-                    style = Stroke(width = 1.2.dp.toPx())
+                    style = Stroke(width = 1.0.dp.toPx())
                 )
+                drawLiquidRim(radiusPx = radius, darkGlass = dark, strokeWidthPx = 1.3.dp.toPx())
                 if (accent != null) {
                     drawRoundRect(
                         color = accent.copy(alpha = if (dark) 0.30f else 0.35f),
