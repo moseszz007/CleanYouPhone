@@ -1177,7 +1177,7 @@
 - **Проверено на TECNO LJ7 (192.168.1.241:5555, Android 16, SDK 36):** release 2.1.0 установлен, лаунчер запущен (существующая раскладка: страницы с виджетами, папки, док), часовые/погодные карточки и папки отрисованы, `FATAL`/ошибок шейдеров в logcat нет.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**143 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26.
 - Осталось по этапу 3: кроп обоев с превью (`WallpaperScreen`), микрокопирайт.
-- Версия `2.1.0` (versionCode 164); APK `CleanYouPhone-2.1.0.apk`, 2 326 716 байт, sha256 `06d623526e1238c5e79e4be4bfae1deadea892698a01f9d67569fe8e0adee547`.
+- Версия `2.1.0` (versionCode 164), коммит `e006b1e`, тег `v2.1.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.1.0 (id 505616549); APK `CleanYouPhone-2.1.0.apk`, 2 326 716 байт, sha256 `06d623526e1238c5e79e4be4bfae1deadea892698a01f9d67569fe8e0adee547`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
