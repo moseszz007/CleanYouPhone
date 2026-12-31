@@ -1,0 +1,179 @@
+---
+name: CleanYouPhone
+description: Material 3 launcher for phones, tablets and foldables — quiet, legible, fast on cold start.
+colors:
+  background-dark: "#0E0F12"
+  surface-dark: "#1C1C1E"
+  surface-high-dark: "#2C2C2E"
+  background-light: "#F2F2F7"
+  surface-light: "#FFFFFF"
+  accent: "#0A84FF"
+  on-dark: "#F5F5F7"
+  on-dark-muted: "#A1A1A6"
+  on-light: "#1C1C1E"
+  on-light-muted: "#6C6C70"
+  glass-tint-dark-top: "#A8343742"
+  glass-tint-dark-bottom: "#A2343640"
+  glass-tint-light-top: "#CCFFFFFF"
+  glass-tint-light-bottom: "#C8FFFFFF"
+  label-on-dark: "#FFFFFF"
+  label-on-light: "#15171C"
+  outline-dark: "#4DFFFFFF"
+  outline-light: "#4D000000"
+  error-dark: "#FF8A80"
+  error-light: "#B3261E"
+typography:
+  display-time:
+    fontFamily: "system (Roboto)"
+    fontSize: "56sp"
+    fontWeight: 400
+    lineHeight: "58sp"
+    letterSpacing: "-0.5sp"
+    notes: "compact 40sp/42sp; fontFeatureSettings tnum; ClockWidget.kt"
+  headline-large:
+    fontFamily: "Roboto"
+    fontSize: "44sp"
+    fontWeight: 400
+    lineHeight: "52sp"
+    letterSpacing: "-0.5sp"
+  headline-small:
+    fontSize: "24sp"
+    lineHeight: "32sp"
+  title-medium:
+    fontSize: "16sp"
+    fontWeight: 500
+    lineHeight: "22sp"
+  body-large:
+    fontSize: "16sp"
+    lineHeight: "24sp"
+  body-medium:
+    fontSize: "14sp"
+    lineHeight: "20sp"
+  label-large:
+    fontSize: "14sp"
+    fontWeight: 500
+    lineHeight: "20sp"
+  label-medium:
+    fontSize: "12sp"
+    fontWeight: 500
+    lineHeight: "16sp"
+  home-label:
+    notes: "Material bodyMedium, LocalLabelScale 0.8..1.2; 1 строка ellipsis или 2 строки по настройке"
+rounded:
+  s: "16dp"
+  m: "20dp"
+  l: "24dp"
+  xl: "28dp"
+spacing:
+  screen-padding: "20dp"
+  card-padding-compact: "16dp"
+  card-padding: "20dp"
+  touch-target: "48dp"
+  grid-gap-min: "8dp"
+layout:
+  compact-max: "599dp"
+  medium-min: "600dp"
+  expanded-min: "840dp"
+  content-max-phone: "720dp"
+  content-max-wide-settings: "960dp"
+  dashboard-max-wide: "820dp"
+  settings-rail: "216dp"
+  side-panel-landscape-phone: "260dp"
+  side-panel-landscape-tablet: "320dp"
+  drawer-columns: "4..8"
+  wallpaper-columns: "2..6"
+motion:
+  press-ms: 110
+  fast-ms: 180
+  base-ms: 200
+  overlay-ms: 220
+  press-scale: 0.94
+  enter-scale: 0.96
+  launch-reveal-ms: 360
+  long-press-ms: 320
+  known-drift:
+    app-tile-press: "AppTile.kt: scale 0.96 / tween(120) — расходится с Motion.PressScale 0.94 / PressMs 110"
+components:
+  app-tile:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/AppTile.kt"
+    radius: "{rounded.m}"
+    label: "home-label, ellipsis; однострочная по умолчанию"
+    press: "scale 0.96 / tween 120 (см. known-drift)"
+  folder-tile:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/FolderTile.kt"
+    labelColor: "LocalLabelColor (эффективная яркость обоев + скрайма) или onBackground"
+  dock:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/DockBar.kt"
+    corner: "{rounded.xl}"
+    slots: "DockRules.MAX_APPS = 5"
+    glass: "iosGlassSurface(lens = true) / shadeGlassSurface"
+  clock-card:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/ClockWidget.kt"
+    corner: "{rounded.xl}"
+    glass: "iosGlassSurface(lens = true) + widgetSheen"
+  glass-dialog:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassDialog.kt"
+  switch-row:
+    source: "app/src/main/java/com/gathin/phonehome/ui/settings/LauncherSettingsScreen.kt (SwitchRow)"
+  settings-nav-rail:
+    source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsSectionSearch.kt (SettingsSectionNav)"
+    width: "216dp при rememberWideWindow() (>= 600dp)"
+---
+
+## Overview
+CleanYouPhone — инструмент (режим Operate), не витрина. Три принципа: читаемость при любых обоях, предсказуемые
+жесты, отсутствие прыжков вёрстки. Структура и навигация — Material 3; бренд выражается через токены темы
+(цветовые роли, шкала типов, формы, motion). Эффекты — матовое стекло (вариант S) и AGSL-линза (вариант M) только
+на доке и часах, при `effectsEnabled && !lightMode`, SDK ≥ 33, с откатом на `drawImage`.
+
+## Colors
+Роли Material 3 (`Theme.kt`): light/dark/AMOLED + динамический цвет (Android 12+, Material You) + сезонный акцент.
+Палитра — `ui/theme/Color.kt`; сырые hex вне `theme/` — только в legacy-файлах из allowlist
+`DesignRulesTest` (см. `DESIGN_RULES_LEGACY_HEX`), новые файлы — через токены.
+Цвет подписей главного — по **эффективной** яркости фона: `effectiveHomeLuminance(обои, dark)` учитывает
+тематическую шторку `homeWallpaperScrim` (в тёмной теме подписи всегда светлые, в светлой — тёмные).
+Стекло: `Glass.kt` (тёмные/светлые тинты выше), ошибки — роли `error`/`onError`.
+
+## Typography
+Только роли Material (`Type.kt`, `CleanTypography`): `headlineLarge 44/52`, `headlineSmall 24/32`,
+`titleMedium 16/22`, `bodyLarge 16/24`, `bodyMedium 14/20`, `labelLarge 14/20`, `labelMedium 12/16`.
+Системный шрифт (Roboto), только `sp`; время — `headlineLarge` c `tnum` (56sp/40sp compact, `ClockWidget.kt`).
+Подписи главного — `bodyMedium` с `LocalLabelScale` 0.8..1.2; одна строка с ellipsis, двухстрочный режим — по
+настройке `twoLineLabels`.
+
+## Layout
+Порог классов окна — `WindowLayout` (M3 adaptive): compact < 600 dp, medium ≥ 600 dp, expanded ≥ 840 dp;
+эффективный класс = минимум из класса устройства и класса окна (split-screen, складной).
+Телефон портрет: 4–5 колонок (`gridColumns`), ландшафт: 7–11 + боковая панель 260 dp; планшет портрет: 5–8
+(9 при 5 колонках), ландшафт: +панель 320 dp; док: `DockRules.MAX_APPS = 5`; шторка 4–8 колонок; галерея обоев 2–6.
+Списки/настройки: `rememberContentPadding(max = 720..960 dp)`; настройки при ≥ 600 dp — rail 216 dp + список
+(контент ≤ 960 dp). Тач-цель ≥ 48 dp, зазор ≥ 8 dp.
+
+## Elevation & Depth
+Стекло — плоское матовое: тинт + размытый кроп обоев (`GlassBackdropState`), верхний sheen и «жидкий» rim
+(`drawLiquidRim`), без shader-шейпов. Линза (AGSL) — только `iosGlassSurface(lens = true)` для `DockBar` и
+`ClockWidget`, при `effects && SDK ≥ 33 && crop != null`, иначе прежний `drawImage`. Тени — только для
+`strong`-поверхностей при `effects` (2 dp). Полный «лёгкий режим» = без эффектов и анимаций.
+
+## Shapes
+`AppShapes`: `S 16`, `M 20`, `L 24`, `Xl 28`; иконки — `IconShapeOption` (скруглённая/круглая/…), клип иконки —
+`iconShapeFor`. Правило: не клипать кликабельный бокс с текстом меньшим радиусом, чем карточка (баг «Пенза»→«Пенз|»).
+Внутренние клипы — только если элемент сам рисует фон.
+
+## Components
+Ссылки в YAML-компонентах выше. Изменение компонента = обновление его секции в этом файле и, если правило
+проверяемо, тест в `DesignRulesTest.kt`. См. также `docs/design/MOTION_ANDROID.md` (движение),
+`GESTURES_ANDROID.md` (жесты), `EDGE_CASES.md` (худшие данные), `COPY.md` (тексты).
+
+## Do's and Don'ts
+- Do: цвет подписей главного считать от `effectiveHomeLuminance` (обои + шторка), не от сырых обоев.
+- Don't: не клипать кликабельный бокс с текстом меньшим радиусом, чем карточка/фон.
+- Don't: не добавлять сырые hex вне `ui/theme/Color.kt`; новые файлы с `Color(0x` валят `DesignRulesTest`.
+- Do: анимации — только transform/alpha в `graphicsLayer`-лямбдах (без рекомпозиции на кадр); при
+  `lightMode`/`effectsEnabled=false`/`!systemAnimationsOn` — мгновенно.
+- Do: пресс-состояние — 0.94–0.96 / 100–160 мс (`Motion.PressMs`), появление — не с `scale(0)` (`Motion.EnterScale`).
+- Do: строки «Что нового» — с явными `\n` (обычные переносы aapt склеивает в пробелы); проверка —
+  `tools/check_strings.py`.
+- Do: 48 dp минимум для тач-целей и 8 dp зазора; `sp` для текста; контент не под системными панелями (insets).
+- Don't: не менять `DESIGN.md` из `learn-taste` и `impeccable` в одном шаге; токены — только через секции
+  DESIGN.md, правила — в `## Do's and Don'ts`.

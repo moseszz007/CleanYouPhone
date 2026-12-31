@@ -1,0 +1,9 @@
+{
+  "hook": {
+    "enabled": false,
+    "quiet": true
+  },
+  "detector": {
+    "ignoreFiles": ["**/*.kt", "**/*.xml"]
+  }
+}
