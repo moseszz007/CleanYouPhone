@@ -70,6 +70,10 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.gathin.phonehome.R
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.material.icons.outlined.Search
 import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.DockRules
@@ -143,6 +147,9 @@ fun LauncherSettingsScreen(
 ) {
     BackHandler(enabled = active, onBack = onBack)
     val listState = rememberLazyListState()
+    val sectionPositions = remember { mutableStateMapOf<String, Int>() }
+    val settingsScope = rememberCoroutineScope()
+    var showSectionSearch by remember { mutableStateOf(false) }
     LaunchedEffect(active) {
         // The screen stays composed offscreen between openings; start at the top every time
         // and quietly refresh the update status when the screen becomes visible.
@@ -225,9 +232,14 @@ fun LauncherSettingsScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onBackground
                 )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { showSectionSearch = true }) {
+                    Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.settings_search_hint))
+                }
             }
             LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_theme)) }
+                with(SettingsListScope(this, sectionPositions)) {
+                section("sec_theme") { SectionTitle(stringResource(R.string.settings_section_theme)) }
                 items(ThemeMode.entries.toList()) { mode ->
                     SettingsRow(
                         title = themeLabel(mode),
@@ -235,7 +247,7 @@ fun LauncherSettingsScreen(
                         onClick = { onTheme(mode) }
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_grid)) }
+                section("sec_grid") { SectionTitle(stringResource(R.string.settings_section_grid)) }
                 items(listOf(4, 5)) { columns ->
                     SettingsRow(
                         title = stringResource(R.string.settings_columns_count, columns),
@@ -276,7 +288,7 @@ fun LauncherSettingsScreen(
                         onClick = { onIconShape(option.key) }
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_home)) }
+                section("sec_home") { SectionTitle(stringResource(R.string.settings_section_home)) }
                 items(listOf(HomeMode.ALL_APPS, HomeMode.DRAWER)) { mode ->
                     SettingsRow(
                         title = stringResource(
@@ -329,7 +341,7 @@ fun LauncherSettingsScreen(
                         onEnsureDefaultHome = onEnsureDefaultHome
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_widgets)) }
+                section("sec_widgets") { SectionTitle(stringResource(R.string.settings_section_widgets)) }
                 items(HomeWidgets.ALL) { token ->
                     SettingsRow(
                         title = stringResource(
@@ -351,7 +363,7 @@ fun LauncherSettingsScreen(
                         }
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_gestures)) }
+                section("sec_gestures") { SectionTitle(stringResource(R.string.settings_section_gestures)) }
                 item {
                     Text(
                         text = stringResource(R.string.settings_swipe_up),
@@ -418,7 +430,7 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_notifications)) }
+                section("sec_notifications") { SectionTitle(stringResource(R.string.settings_section_notifications)) }
                 item {
                     SwitchRow(
                         title = stringResource(R.string.settings_notification_dots),
@@ -455,7 +467,7 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_senior)) }
+                section("sec_senior") { SectionTitle(stringResource(R.string.settings_section_senior)) }
                 item {
                     Row(
                         modifier = Modifier
@@ -477,7 +489,7 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_wallpapers)) }
+                section("sec_wallpapers") { SectionTitle(stringResource(R.string.settings_section_wallpapers)) }
                 item {
                     Row(
                         modifier = Modifier
@@ -504,7 +516,7 @@ fun LauncherSettingsScreen(
                         TextButton(onClick = { confirmClearWallpaper = true }) { Text(stringResource(R.string.settings_remove_wallpaper)) }
                     }
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_appearance)) }
+                section("sec_appearance") { SectionTitle(stringResource(R.string.settings_section_appearance)) }
                 item {
                     SwitchRow(
                         title = stringResource(R.string.settings_seasonal_backdrop),
@@ -578,7 +590,7 @@ fun LauncherSettingsScreen(
                         modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_season)) }
+                section("sec_season") { SectionTitle(stringResource(R.string.settings_section_season)) }
                 items(Season.entries.toList()) { season ->
                     SettingsRow(
                         title = stringResource(season.titleRes),
@@ -586,7 +598,7 @@ fun LauncherSettingsScreen(
                         onClick = { onSeason(season.key) }
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_weather)) }
+                section("sec_weather") { SectionTitle(stringResource(R.string.settings_section_weather)) }
                 item {
                     SwitchRow(
                         title = stringResource(R.string.settings_show_weather),
@@ -608,7 +620,7 @@ fun LauncherSettingsScreen(
                         onClick = { showCitiesDialog = true }
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_apps)) }
+                section("sec_apps") { SectionTitle(stringResource(R.string.settings_section_apps)) }
                 item {
                     SwitchRow(
                         title = stringResource(R.string.settings_hide_labels),
@@ -637,7 +649,7 @@ fun LauncherSettingsScreen(
                         onClick = { showHiddenDialog = true }
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_dock)) }
+                section("sec_dock") { SectionTitle(stringResource(R.string.settings_section_dock)) }
                 item {
                     DockEditor(
                         dock = settings.dockPackages,
@@ -645,7 +657,7 @@ fun LauncherSettingsScreen(
                         onDock = onDock
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_app_lock)) }
+                section("sec_app_lock") { SectionTitle(stringResource(R.string.settings_section_app_lock)) }
                 item {
                     SettingsRow(
                         title = stringResource(
@@ -669,7 +681,7 @@ fun LauncherSettingsScreen(
                         onClick = onOpenOnboarding
                     )
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_backup)) }
+                section("sec_backup") { SectionTitle(stringResource(R.string.settings_section_backup)) }
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -714,7 +726,7 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_favorites)) }
+                section("sec_favorites") { SectionTitle(stringResource(R.string.settings_section_favorites)) }
                 item {
                     Text(
                         text = stringResource(R.string.settings_favorites_hint),
@@ -728,7 +740,7 @@ fun LauncherSettingsScreen(
                         Text(stringResource(R.string.settings_clear_favorites))
                     }
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_updates)) }
+                section("sec_updates") { SectionTitle(stringResource(R.string.settings_section_updates)) }
                 if (appVersion.isNotEmpty()) {
                     item {
                         Text(
@@ -793,7 +805,7 @@ fun LauncherSettingsScreen(
                         }
                     }
                 }
-                stickyHeader { SectionTitle(stringResource(R.string.settings_section_about)) }
+                section("sec_about") { SectionTitle(stringResource(R.string.settings_section_about)) }
                 item {
                     SettingsRow(
                         title = stringResource(R.string.settings_whats_new),
@@ -830,8 +842,19 @@ fun LauncherSettingsScreen(
                     )
                 }
                 item { Spacer(Modifier.height(24.dp)) }
+                }
             }
         }
+    }
+    if (showSectionSearch) {
+        SettingsSectionSearchDialog(
+            onDismiss = { showSectionSearch = false },
+            onSelect = { key ->
+                showSectionSearch = false
+                val target = sectionPositions[key] ?: 0
+                settingsScope.launch { listState.animateScrollToItem(target) }
+            }
+        )
     }
     if (showWhatsNew) {
         com.gathin.phonehome.ui.components.WhatsNewDialog(onDismiss = { showWhatsNew = false })

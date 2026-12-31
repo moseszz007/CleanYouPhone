@@ -459,4 +459,6 @@
     <string name="drawer_results_count">Found: %1$d</string>
     <string name="drawer_nothing_found">Nothing found</string>
     <string name="drawer_recent_title">Recent</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_placeholder">Settings section…</string>
 </resources>

@@ -1151,6 +1151,15 @@
 - Осталось по этапу 2: поиск по своим настройкам и 2 колонки настроек на планшете (нужен рефактор списка настроек).
 - Версия `1.8.0` (versionCode 161), коммит `31f4b18`, тег `v1.8.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v1.8.0 (id 505455335); APK `CleanYouPhone-1.8.0.apk`, 2 308 352 байт, sha256 `767ab5eac733d728dc7b3015dfaa32957d0ca369acf68cb23d4222e65d0aeb09`.
 
+## Доработка 131 (31.12.2026) — этап 2 дизайн-плана (P2, хвост): поиск-переход по разделам настроек
+- **`ui/settings/SettingsSectionSearch.kt` (новый):** `SettingsListScope` — обёртка над `LazyListScope`, считает позиции keyed-элементов (`item`/`items`/`section`) для `animateScrollToItem`; каталог 18 разделов настроек с ключевыми словами (RU/EN); диалог `SettingsSectionSearchDialog` (поле поиска + список совпавших разделов).
+- **`LauncherSettingsScreen`:** заголовки секций вызываются через `section("sec_…")` (записывают свою позицию в `mutableStateMapOf`), в шапке — иконка поиска, по выбору раздела список плавно прокручивается к нему. Строки RU/EN `settings_search_hint`, `settings_search_placeholder`.
+- **Грабли реализации:** (1) в Compose 1.13 у `LazyListScope.stickyHeader` два перегруза (content `() -> Unit` и `(Int) -> Unit`) — прямой вызов из обёртки даёт overload ambiguity, поэтому в `SettingsListScope` отдельный метод `section()`; (2) ключи, сгенерированные regex как `sec_settings_section_*`, не совпадали с каталогом `sec_*` — поиск скроллил в 0; исправлено.
+- **Проверено на Realme (1.9.0, обновление поверх 1.8.0):** Настройки → иконка поиска → «dock» → «ДОК» → список прокручен к секции «ДОК» (видны «До пяти приложений для нижней панели», ниже «БЛОКИРОВКА ПРИЛОЖЕНИЙ»), `FATAL` нет.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**142 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26.
+- Осталось из этапа 2: 2 колонки настроек на планшете (нужен рефактор списка настроек). Далее этап 3: themed иконки, AGSL-линза (вариант M), кроп обоев, микрокопирайт.
+- Версия `1.9.0` (versionCode 162); APK `CleanYouPhone-1.9.0.apk`, 2 325 696 байт, sha256 `394bcd65f7336af8b1db763005639f23659223450fa29d6933541672ecfc7ab4`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
