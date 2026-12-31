@@ -72,56 +72,76 @@ fun BuiltInWidgetsColumn(
     onClockClick: (() -> Unit)? = null,
     onWeatherClick: (() -> Unit)? = null
 ) {
-    val hasCard = HomeWidgets.CLOCK_WEATHER in widgets
-    val smallTokens = listOf(HomeWidgets.CLOCK_TILE, HomeWidgets.CLOCK_DIGITAL, HomeWidgets.WEATHER_TILE)
-        .filter { it in widgets }
-    if (!hasCard && smallTokens.isEmpty()) return
-    val weatherTileShown = HomeWidgets.WEATHER_TILE in widgets
+    val smallTokens = setOf(HomeWidgets.CLOCK_TILE, HomeWidgets.CLOCK_DIGITAL, HomeWidgets.WEATHER_TILE)
+    val ordered = widgets.distinct().filter { it == HomeWidgets.CLOCK_WEATHER || it in smallTokens }
+    if (ordered.isEmpty()) return
+    val weatherTileShown = HomeWidgets.WEATHER_TILE in ordered
     val clockWeather = if (weatherTileShown) null else weather
     val clockLabel = stringResource(R.string.widget_label_clock)
     val weatherLabel = stringResource(R.string.widget_label_weather)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (hasCard) {
-            ClockWidget(
-                modifier = Modifier.fillMaxWidth(),
-                glass = glass,
-                accent = accent,
-                weather = clockWeather,
-                active = active,
-                onClockClick = onClockClick,
-                onWeatherClick = onWeatherClick
-            )
-        }
-        smallTokens.chunked(2).forEach { chunk ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                chunk.forEach { token ->
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        val tileModifier = Modifier.fillMaxWidth()
-                        when (token) {
-                            HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier, active = active, onClick = onClockClick)
-                            HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier, active = active, onClick = onClockClick)
-                            else -> IosWeatherTile(weather = weather, modifier = tileModifier, onWeatherClick = onWeatherClick)
-                        }
-                        Spacer(Modifier.height(5.dp))
-                        // Same style as app icon labels on the home screen.
-                        Text(
-                            text = if (token == HomeWidgets.WEATHER_TILE) weatherLabel else clockLabel,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = (11 * LocalLabelScale.current).sp
-                            ),
-                            color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+    // Respect the order chosen on page 0: the big card takes a full row, small tiles pair up in rows of two.
+    val rows = remember(ordered) {
+        val result = ArrayList<List<String>>()
+        val pending = ArrayList<String>()
+        for (token in ordered) {
+            if (token == HomeWidgets.CLOCK_WEATHER) {
+                pending.chunked(2).forEach { result.add(it) }
+                pending.clear()
+                result.add(listOf(HomeWidgets.CLOCK_WEATHER))
+            } else {
+                pending.add(token)
+                if (pending.size == 2) {
+                    result.add(pending.toList())
+                    pending.clear()
                 }
-                if (chunk.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (pending.isNotEmpty()) result.add(pending.toList())
+        result
+    }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rows.forEach { row ->
+            if (row.size == 1 && row[0] == HomeWidgets.CLOCK_WEATHER) {
+                ClockWidget(
+                    modifier = Modifier.fillMaxWidth(),
+                    glass = glass,
+                    accent = accent,
+                    weather = clockWeather,
+                    active = active,
+                    onClockClick = onClockClick,
+                    onWeatherClick = onWeatherClick
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    row.forEach { token ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            val tileModifier = Modifier.fillMaxWidth()
+                            when (token) {
+                                HomeWidgets.CLOCK_TILE -> IosClockTile(tileModifier, active = active, onClick = onClockClick)
+                                HomeWidgets.CLOCK_DIGITAL -> IosDigitalClockTile(weather = clockWeather, modifier = tileModifier, active = active, onClick = onClockClick)
+                                else -> IosWeatherTile(weather = weather, modifier = tileModifier, onWeatherClick = onWeatherClick)
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            // Same style as app icon labels on the home screen.
+                            Text(
+                                text = if (token == HomeWidgets.WEATHER_TILE) weatherLabel else clockLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = (11 * LocalLabelScale.current).sp
+                                ),
+                                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }

@@ -1,5 +1,6 @@
 ﻿package com.gathin.phonehome.ui
 
+import com.gathin.phonehome.ui.components.LauncherSnackbar
 import com.gathin.phonehome.ui.theme.ScrimSoft
 import com.gathin.phonehome.ui.components.homeWallpaperScrim
 import android.appwidget.AppWidgetHost
@@ -923,6 +924,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     allAppsMode = allAppsMode,
                     homePages = settings.homePages,
                     homeWidgets = settings.homeWidgets,
+                    onHomeWidgets = viewModel::setHomeWidgets,
                     onSetHomePages = viewModel::setHomePages,
                     onOpenDashboard = { openDashboard() },
                     onOpenLeftDragProgress = { onDashboardDrag(it) },
@@ -1103,7 +1105,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 96.dp)
-        )
+        ) { data ->
+            LauncherSnackbar(data)
+        }
         }
         }
         }

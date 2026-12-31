@@ -1,5 +1,7 @@
 ﻿package com.gathin.phonehome.ui.home
 
+import com.gathin.phonehome.ui.components.WidgetOrderDialog
+import androidx.compose.animation.core.FastOutSlowInEasing
 import android.appwidget.AppWidgetHost
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -145,6 +147,7 @@ fun HomeScreen(
     onMoveToDock: (AppInfo, Int?) -> Unit,
     allAppsMode: Boolean = false,    homePages: Int = 1,
     homeWidgets: List<String> = emptyList(),
+    onHomeWidgets: (List<String>) -> Unit = {},
     onSetHomePages: (Int) -> Unit = {},
     onOpenDashboard: () -> Unit = {},
     onOpenLeftDragProgress: (Float) -> Unit = {},
@@ -182,6 +185,7 @@ fun HomeScreen(
     }
     var dockHighlight by remember { mutableStateOf(false) }
     var widgetMenu by remember { mutableStateOf<HomeAppWidget?>(null) }
+    var widgetOrderOpen by remember { mutableStateOf(false) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableIntStateOf(0) }
     // Edit-mode multi-select: tap an app to toggle it, then batch-remove selected apps.
@@ -376,14 +380,11 @@ fun HomeScreen(
                                 widgetWidthPx = r.width
                             }
                             .graphicsLayer {
-                                // Follows the page drag continuously (fades/slides with the finger).
+                                // Widgets appear by sliding down from above (no fade); page drag still shifts them.
                                 val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
                                 val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
-                                alpha = p * r
-                                translationY = -(1f - p) * 30.dp.toPx()
-                                val s = 0.94f + 0.06f * r
-                                scaleX = s
-                                scaleY = s
+                                alpha = p
+                                translationY = -(1f - p) * 30.dp.toPx() - (1f - r) * size.height
                             }
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(widgetGestureModifier)
@@ -640,7 +641,7 @@ fun HomeScreen(
                         // flashed at full opacity for one frame before fading in.
                         val widgetEnter = remember { Animatable(0f) }
                         LaunchedEffect(Unit) {
-                            widgetEnter.animateTo(1f, tween(durationMillis = if (widgetEffects) 170 else 0))
+                            widgetEnter.animateTo(1f, tween(durationMillis = if (widgetEffects) 220 else 0, easing = FastOutSlowInEasing))
                         }
                         Box(
                             modifier = Modifier
@@ -659,13 +660,13 @@ fun HomeScreen(
                                         widgetWidthPx = r.width
                                     }
                                     .graphicsLayer {
+                                        // Slide down from above on entrance / unlock / page return — no alpha fade.
                                         val p = (1f - pageParallax.position.coerceIn(0f, 1f)).coerceIn(0f, 1f)
                                         val r = launchReveal?.fraction(0.02f, 0.46f) ?: 1f
-                                        alpha = p * r * widgetEnter.value
-                                        translationY = -(1f - p) * 30.dp.toPx()
-                                        val s = 0.94f + 0.06f * r
-                                        scaleX = s
-                                        scaleY = s
+                                        val enter = widgetEnter.value
+                                        alpha = p
+                                        translationY = -(1f - p) * 30.dp.toPx() -
+                                            (1f - r) * size.height - (1f - enter) * size.height
                                     }
                                     .then(widgetGestureModifier)
                             ) {
@@ -775,6 +776,14 @@ fun HomeScreen(
                 menuAnchor = null
                 onAddWidget()
             },
+            onWidgetOrder = if (widgetVisible && homeWidgets.isNotEmpty()) {
+                {
+                    menuAnchor = null
+                    widgetOrderOpen = true
+                }
+            } else {
+                null
+            },
             onAddPage = if (gridPageCount < 6) {
                 {
                     menuAnchor = null
@@ -794,6 +803,20 @@ fun HomeScreen(
                 null
             },
             onDismiss = { menuAnchor = null }
+        )
+    }
+    if (widgetOrderOpen && homeWidgets.isNotEmpty()) {
+        WidgetOrderDialog(
+            widgets = homeWidgets,
+            onMove = { from, to ->
+                val list = homeWidgets.filter { it in HomeWidgets.ALL }.toMutableList()
+                if (from in list.indices && to in list.indices) {
+                    val item = list.removeAt(from)
+                    list.add(to, item)
+                    onHomeWidgets(list)
+                }
+            },
+            onDismiss = { widgetOrderOpen = false }
         )
     }
     widgetMenu?.let { widget ->

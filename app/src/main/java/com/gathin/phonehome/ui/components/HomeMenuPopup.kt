@@ -44,6 +44,7 @@ fun HomeMenuPopup(
     onAutoFolders: (() -> Unit)? = null,
     onAutoArrange: (() -> Unit)? = null,
     onAddWidget: (() -> Unit)? = null,
+    onWidgetOrder: (() -> Unit)? = null,
     onAddPage: (() -> Unit)? = null,
     onRemoveEmptyPage: (() -> Unit)? = null,
     onDismiss: () -> Unit
@@ -100,6 +101,9 @@ fun HomeMenuPopup(
                 }
                 if (onAddWidget != null) {
                     MenuRow(text = stringResource(R.string.dialog_menu_add_widget), onClick = onAddWidget)
+                }
+                if (onWidgetOrder != null) {
+                    MenuRow(text = stringResource(R.string.widget_order_title), onClick = onWidgetOrder)
                 }
                 if (onAddPage != null) {
                     MenuRow(text = stringResource(R.string.dialog_menu_add_page), onClick = onAddPage)
