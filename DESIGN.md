@@ -92,14 +92,12 @@ motion:
   enter-scale: 0.96
   launch-reveal-ms: 360
   long-press-ms: 320
-  known-drift:
-    app-tile-press: "AppTile.kt: scale 0.96 / tween(120) — расходится с Motion.PressScale 0.94 / PressMs 110"
 components:
   app-tile:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/AppTile.kt"
     radius: "{rounded.m}"
     label: "home-label, ellipsis; однострочная по умолчанию"
-    press: "scale 0.96 / tween 120 (см. known-drift)"
+    press: "{motion.press-scale} / {motion.press-ms}, graphicsLayer, без движения при effects=false"
   folder-tile:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/FolderTile.kt"
     labelColor: "LocalLabelColor (эффективная яркость обоев + скрайма) или onBackground"
@@ -179,7 +177,7 @@ CleanYouPhone — инструмент (режим Operate), не витрина
 - Don't: не добавлять сырые hex вне `ui/theme/Color.kt`; новые файлы с `Color(0x` валят `DesignRulesTest`.
 - Do: анимации — только transform/alpha в `graphicsLayer`-лямбдах (без рекомпозиции на кадр); при
   `lightMode`/`effectsEnabled=false`/`!systemAnimationsOn` — мгновенно.
-- Do: пресс-состояние — 0.94–0.96 / 100–160 мс (`Motion.PressMs`), появление — не с `scale(0)` (`Motion.EnterScale`).
+- Do: пресс-состояние — `Motion.PressScale` (0.94) / `Motion.PressMs` (110) через `graphicsLayer`, при `effects=false` — без масштаба; появление — не с `scale(0)` (`Motion.EnterScale`).
 - Do: строки «Что нового» — с явными `\n` (обычные переносы aapt склеивает в пробелы); проверка —
   `tools/check_strings.py`.
 - Do: 48 dp минимум для тач-целей и 8 dp зазора; `sp` для текста; контент не под системными панелями (insets).

@@ -59,12 +59,12 @@
     <string name="drawer_wallpapers_result">Wallpapers</string>
     <string name="settings_section_widgets">HOME WIDGETS</string>
     <string name="widget_clock_weather">Clock &amp; weather (card)</string>
-    <string name="widget_clock_tile">Clock (iOS-style tile)</string>
+    <string name="widget_clock_tile">Clock (tile)</string>
     <string name="widget_clock_digital">Digital clock tile</string>
-    <string name="widget_weather_tile">Weather (iOS-style tile)</string>
+    <string name="widget_weather_tile">Weather (tile)</string>
     <string name="widget_label_clock">Clock</string>
     <string name="widget_label_weather">Weather</string>
-    <string name="widget_weather_hi_lo">H %1$d°  L %2$d°</string>
+    <string name="widget_weather_hi_lo">H %1$d° · L %2$d°</string>
     <string name="widget_weather_feels_like">Feels like %1$d°</string>
     <string name="settings_two_line_labels">Two-line labels</string>
     <string name="settings_auto_label_color">Automatic label colour</string>

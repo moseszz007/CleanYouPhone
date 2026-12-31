@@ -27,7 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
@@ -50,9 +50,11 @@ fun AppTile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = tween(120),
+    val effects = LocalEffectsEnabled.current
+    // Same press vocabulary as the dock (DESIGN.md Motion: PressScale 0.94, PressMs 110); no motion in lite mode.
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && effects) com.gathin.phonehome.ui.theme.Motion.PressScale else 1f,
+        animationSpec = tween(com.gathin.phonehome.ui.theme.Motion.PressMs),
         label = "tileScale"
     )
     val iconScale = LocalIconScale.current
@@ -61,7 +63,10 @@ fun AppTile(
     val locked = app.packageName in LocalLockedPackages.current
     Column(
         modifier = modifier
-            .scale(scale)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(RoundedCornerShape(20.dp))
             .combinedClickable(
                 interactionSource = interaction,

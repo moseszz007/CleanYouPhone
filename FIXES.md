@@ -1207,6 +1207,13 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**157 юнит-тестов**, lint 0/0, `design-stop` 0 замечаний); `connectedDebugAndroidTest` — 26/26. Замечание окружения: `assembleRelease` один раз упал (OOM демона) — повтор успешен.
 - Версия `2.2.0` (versionCode 166), коммит `6711df4`, тег `v2.2.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.2.0 (id 505694277); APK `CleanYouPhone-2.2.0.apk`, 2 327 000 байт, sha256 `f6b956339ca7dd456047a2d8f2eb08db24053854b862b6718f91551083b54df3`.
 
+## Доработка 137 (31.12.2026) — v2.2.1: пресс-состояние AppTile по токенам Motion + микрокопирайт (плитки виджетов, hi/lo)
+- **`AppTile.kt`:** пресс-состояние переведено с `scale 0.96 / tween(120)` + `Modifier.scale` на `Motion.PressScale` (0.94) / `Motion.PressMs` (110) через `graphicsLayer`-лямбду; при `LocalEffectsEnabled == false` масштаб не анимируется (лёгкий режим). Дрейф `AppTile` из `DESIGN.md` закрыт (секция `known-drift` удалена, компонент и Do-правило обновлены).
+- **Микрокопирайт по `COPY.md`:** `widget_clock_tile` / `widget_weather_tile` — убрано «как в iOS / iOS-style tile» (RU: «Часы (плитка)», «Погода (плитка)»; EN: «Clock (tile)», «Weather (tile)»); `widget_weather_hi_lo` — двойной пробел заменён на « · » (RU «Д %1$d° · Н %2$d°», EN «H %1$d° · L %2$d°»). `tools/check_strings.py` — OK (420 ключей).
+- **Проверено на Realme (65b23150, Android 14):** release 2.2.1 установлен поверх 2.2.0 — главный экран и виджет отрисованы, `FATAL` нет; после `connected`-тестов — fresh-установка 2.2.1: онбординг → «Что нового» → HOME, `FATAL` нет, `stayon false`, `wm size/density` физические. TECNO `192.168.1.241:5555` в этот раз недоступен (connect: ошибка 10060) — смоук не проводился.
+- `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**157 юнит-тестов**, lint 0/0, `design-stop` 0 замечаний); `connectedDebugAndroidTest` — 26/26.
+- Версия `2.2.1` (versionCode 167); APK `CleanYouPhone-2.2.1.apk`, 2 326 956 байт, sha256 `ba653bbde6d71f9c7f55ffeb0d380c357314183e5aeb0204e9e23ba7f0d921ec`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
