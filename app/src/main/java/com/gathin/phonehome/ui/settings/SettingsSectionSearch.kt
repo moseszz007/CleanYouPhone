@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.R
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.gathin.phonehome.ui.components.GlassDialog
 
 /**
@@ -129,4 +131,29 @@ fun SettingsSectionSearchDialog(
             }
         }
     )
+}
+
+/** Tablet / expanded-window layout: a rail listing every settings section; tapping one scrolls the list to it. */
+@Composable
+fun SettingsSectionNav(
+    modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit
+) {
+    val titles = SETTINGS_SECTIONS.map { stringResource(it.titleRes) }
+    LazyColumn(modifier = modifier) {
+        itemsIndexed(SETTINGS_SECTIONS, key = { _, section -> section.key }) { index, section ->
+            TextButton(
+                onClick = { onSelect(section.key) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = titles[index],
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 }

@@ -70,6 +70,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.gathin.phonehome.R
+import com.gathin.phonehome.ui.components.rememberWideWindow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateMapOf
@@ -210,7 +213,8 @@ fun LauncherSettingsScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        val contentPadding = rememberContentPadding(720, 20)
+        val wideWindow = rememberWideWindow()
+        val contentPadding = rememberContentPadding(if (wideWindow) 960 else 720, 20)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -237,6 +241,28 @@ fun LauncherSettingsScreen(
                     Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.settings_search_hint))
                 }
             }
+            Row(modifier = Modifier.weight(1f)) {
+                if (wideWindow) {
+                    // Tablet / unfolded foldable: section rail on the left (Material adaptive pattern),
+                    // the settings list keeps the rest of the width.
+                    SettingsSectionNav(
+                        modifier = Modifier
+                            .width(216.dp)
+                            .fillMaxHeight()
+                            .padding(end = 12.dp),
+                        onSelect = { key ->
+                            // animateScrollToItem can stop as soon as the target becomes visible (wide windows),
+                            // so make sure the section header actually ends up at the top of the list.
+                            val target = sectionPositions[key] ?: 0
+                            settingsScope.launch {
+                                listState.animateScrollToItem(target)
+                                if (listState.firstVisibleItemIndex != target) {
+                                    listState.scrollToItem(target)
+                                }
+                            }
+                        }
+                    )
+                }
             LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
                 with(SettingsListScope(this, sectionPositions)) {
                 section("sec_theme") { SectionTitle(stringResource(R.string.settings_section_theme)) }
@@ -844,6 +870,7 @@ fun LauncherSettingsScreen(
                 item { Spacer(Modifier.height(24.dp)) }
                 }
             }
+            }
         }
     }
     if (showSectionSearch) {
@@ -852,7 +879,12 @@ fun LauncherSettingsScreen(
             onSelect = { key ->
                 showSectionSearch = false
                 val target = sectionPositions[key] ?: 0
-                settingsScope.launch { listState.animateScrollToItem(target) }
+                settingsScope.launch {
+                    listState.animateScrollToItem(target)
+                    if (listState.firstVisibleItemIndex != target) {
+                        listState.scrollToItem(target)
+                    }
+                }
             }
         )
     }
