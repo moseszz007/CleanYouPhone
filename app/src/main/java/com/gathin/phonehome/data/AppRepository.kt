@@ -47,6 +47,12 @@ class AppRepository(context: Context) {
         }
     }
 
+    private val localeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_LOCALE_CHANGED) refresh(immediate = true)
+        }
+    }
+
     init {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -56,6 +62,11 @@ class AppRepository(context: Context) {
             addDataScheme("package")
         }
         ContextCompat.registerReceiver(appContext, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // App labels (loadLabel) are snapshotted at scan time: rescan when the system language changes.
+        ContextCompat.registerReceiver(
+            appContext, localeReceiver,
+            IntentFilter(Intent.ACTION_LOCALE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         refresh(immediate = true)
     }
 
@@ -160,6 +171,10 @@ class AppRepository(context: Context) {
         AppIconCache.clear()
         try {
             appContext.unregisterReceiver(receiver)
+        } catch (_: IllegalArgumentException) {
+        }
+        try {
+            appContext.unregisterReceiver(localeReceiver)
         } catch (_: IllegalArgumentException) {
         }
     }

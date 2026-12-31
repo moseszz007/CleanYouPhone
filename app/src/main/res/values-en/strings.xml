@@ -205,7 +205,7 @@
     <!-- Wallpapers -->
     <string name="wallpapers_back">Back</string>
     <string name="wallpapers_title">Wallpapers</string>
-    <string name="wallpapers_remove">Remove</string>
+    <string name="wallpapers_use_system">System</string>
     <string name="wallpapers_pick_local">From gallery</string>
     <string name="wallpapers_retry">Retry</string>
     <string name="wallpapers_empty">No wallpapers</string>
@@ -308,6 +308,9 @@
 • Layout import: progress and report
 • Swipe down to close a folder\n• Dock is editable in edit mode: reorder and drag from the grid\n• Multi-select icons in edit mode: tap to select, \"Remove from screen\" removes selected\n• Layout import: preview with report before applying
 • Senior mode: SOS 112 button, multiple quick contacts, PIN to open settings
+• System wallpaper by default: the launcher shows the same wallpaper as the system and Recents; a wallpaper picked in the launcher is applied to the system too
+• Smooth return from apps
+• Hardened PIN protection and stability
 • Improved stability, glass and notification badges</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
@@ -451,4 +454,5 @@
     <string name="senior_settings_pin_remove">Remove PIN</string>
     <string name="senior_settings_pin_set_title">Set PIN to open settings</string>
     <string name="senior_settings_pin_message">The PIN is required to open senior settings.</string>
+    <string name="pin_error_throttled">Too many attempts. Try again in %1$d s</string>
 </resources>

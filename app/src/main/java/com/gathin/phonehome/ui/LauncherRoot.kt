@@ -37,6 +37,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +59,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -69,6 +71,7 @@ import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.AppShortcut
 import com.gathin.phonehome.access.LockAccessibilityService
 import com.gathin.phonehome.data.model.AppLock
+import com.gathin.phonehome.data.model.PinThrottle
 import com.gathin.phonehome.data.model.DockRules
 import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
@@ -149,6 +152,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val undo by viewModel.undo.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val configuration = LocalConfiguration.current
     val composeDensity = LocalDensity.current
     val windowInfo = LocalWindowInfo.current
@@ -295,17 +299,6 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             }
         }
     }
-    LaunchedEffect(settings.appWidgets) {
-        if (settings.appWidgets.isEmpty()) return@LaunchedEffect
-        val manager = AppWidgetManager.getInstance(context)
-        val invalid = settings.appWidgets.filter { w ->
-            runCatching { manager.getAppWidgetInfo(w.id) == null }.getOrDefault(false)
-        }
-        invalid.forEach { w ->
-            runCatching { appWidgetHost.deleteAppWidgetId(w.id) }
-            viewModel.removeHomeWidget(w.id)
-        }
-    }
     var dashboardOpen by remember { mutableStateOf(false) }
     var dashboardVisible by remember { mutableStateOf(false) }
     var dashboardPrepared by remember { mutableStateOf(false) }
@@ -319,6 +312,27 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     var drawerPrepared by remember { mutableStateOf(false) }
     val drawerAnim = remember { Animatable(0f) }
     val ready by viewModel.ready.collectAsStateWithLifecycle()
+    // Home AppWidgetHost hygiene: delete orphan ids (not referenced by settings) and widgets whose provider is gone.
+    // `ready` guards the sweep: before settings are loaded appWidgets is empty and live ids must not be deleted.
+    LaunchedEffect(ready, settings.appWidgets) {
+        if (!ready) return@LaunchedEffect
+        val known = settings.appWidgets.map { it.id }.toSet()
+        val liveIds: IntArray? = runCatching { appWidgetHost.appWidgetIds }.getOrNull()
+        if (liveIds != null) {
+            for (id in liveIds) {
+                if (id !in known) runCatching { appWidgetHost.deleteAppWidgetId(id) }
+            }
+        }
+        if (settings.appWidgets.isEmpty()) return@LaunchedEffect
+        val manager = AppWidgetManager.getInstance(context)
+        val invalid = settings.appWidgets.filter { w ->
+            runCatching { manager.getAppWidgetInfo(w.id) == null }.getOrDefault(false)
+        }
+        invalid.forEach { w ->
+            runCatching { appWidgetHost.deleteAppWidgetId(w.id) }
+            viewModel.removeHomeWidget(w.id)
+        }
+    }
     val importPreview by viewModel.importPreview.collectAsStateWithLifecycle()
     // Returning from another app (MainActivity.onResume after the first launch): play a
     // noticeable zoom/fade settle so the home screen appears smoothly instead of popping in.
@@ -578,6 +592,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     // staggered scale/fade cascade (drawn in graphicsLayer lambdas, no per-frame recomposition).
     val appear = remember { Animatable(0f) }
     val launchReveal = remember { LaunchRevealState() }
+    val returnSettle = remember { Animatable(1f) }
+    var returnSettling by remember { mutableStateOf(false) }
+    var lastReturnTick by remember { mutableIntStateOf(resumeTick) }
     val homeQuickActions = remember {
         HomeQuickActions(onAppInfo = viewModel::openAppInfo, onUninstall = viewModel::requestUninstall)
     }
@@ -619,6 +636,22 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         // allocated is released instead of staying alive for the whole session.
         enterDone = true
     }
+    // Return-from-app settle: subtle fade (0.90 -> 1) + 1.5% scale over 190 ms. Fires only when
+    // MainActivity decided this resume is a real return from another app (never on unlock/screen-on),
+    // only with effects on, and only when the home screen is actually visible. The temporary
+    // graphicsLayer is dropped right after the settle so no full-screen buffer stays allocated.
+    LaunchedEffect(resumeTick, enterDone) {
+        if (resumeTick == lastReturnTick) return@LaunchedEffect
+        lastReturnTick = resumeTick
+        if (!enterDone || !effectsOn || settings.senior.enabled || !settings.onboardingDone) return@LaunchedEffect
+        returnSettle.snapTo(0f)
+        returnSettling = true
+        try {
+            returnSettle.animateTo(1f, tween(durationMillis = 190, easing = FastOutSlowInEasing))
+        } finally {
+            returnSettling = false
+        }
+    }
     var showWhatsNewAuto by remember { mutableStateOf(false) }
     val appVersionName = remember(context) {
         runCatching {
@@ -637,7 +670,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(
+                if (currentWallpaper == null && !settings.seasonalBackdrop) Color.Transparent
+                else MaterialTheme.colorScheme.background
+            )
             .onGloballyPositioned { coords ->
                 val size = coords.size
                 if (glassBackdrop.rootSize != size) glassBackdrop.rootSize = size
@@ -674,13 +710,22 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
         }
         if (ready) {
         Box(
-            modifier = if (!enterDone) {
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = appear.value }
-            } else {
-                Modifier.fillMaxSize()
-            }
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (!enterDone || returnSettling) {
+                        Modifier.graphicsLayer {
+                            val enter = if (enterDone) 1f else appear.value
+                            val settle = if (returnSettling) returnSettle.value else 1f
+                            alpha = enter * (0.90f + 0.10f * settle)
+                            val s = 0.985f + 0.015f * settle
+                            scaleX = s
+                            scaleY = s
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
         val lockedDesktopHintText = stringResource(R.string.desktop_locked_hint)
         val lockedDesktopHint: () -> Unit = remember(context, lockedDesktopHintText) {
@@ -1176,14 +1221,25 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 unlockError = null
             },
             onConfirm = { pin ->
-                if (AppLock.matches(pin, settings.appLockPinHash)) {
+                val now = System.currentTimeMillis()
+                val waitMs = PinThrottle.remainingLockMs(now)
+                if (waitMs > 0) {
+                    unlockError = resources.getString(R.string.pin_error_throttled, ((waitMs + 999) / 1000).toInt())
+                } else if (AppLock.matches(pin, settings.appLockPinHash)) {
+                    PinThrottle.recordSuccess()
+                    viewModel.upgradeLegacyPin(pin)
                     val shortcut = unlockShortcut
                     unlockApp = null
                     unlockShortcut = null
                     unlockError = null
                     if (shortcut != null) viewModel.launchShortcut(app, shortcut) else viewModel.launch(app)
                 } else {
-                    unlockError = pinErrorWrongText
+                    val penalty = PinThrottle.recordFailure(now)
+                    unlockError = if (penalty > 0) {
+                        resources.getString(R.string.pin_error_throttled, (penalty / 1000).toInt())
+                    } else {
+                        pinErrorWrongText
+                    }
                 }
             }
         )

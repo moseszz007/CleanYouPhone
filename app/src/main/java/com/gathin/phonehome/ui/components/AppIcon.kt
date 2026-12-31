@@ -52,6 +52,11 @@ object AppIconCache {
         cache.evictAll()
     }
 
+    /** Keeps at most [maxBytes] of icons in memory (used by onTrimMemory while in background). */
+    fun trimTo(maxBytes: Int) {
+        cache.trimToSize(maxBytes.coerceAtLeast(0))
+    }
+
     fun load(context: Context, packageName: String, activityName: String): ImageBitmap? {
         val key = "$packageName/$activityName"
         cache.get(key)?.let { return it }

@@ -205,7 +205,7 @@
     <!-- Wallpapers -->
     <string name="wallpapers_back">Назад</string>
     <string name="wallpapers_title">Обои</string>
-    <string name="wallpapers_remove">Убрать</string>
+    <string name="wallpapers_use_system">Системные</string>
     <string name="wallpapers_pick_local">Из галереи</string>
     <string name="wallpapers_retry">Повторить</string>
     <string name="wallpapers_empty">Нет обоев</string>
@@ -308,6 +308,9 @@
 • Импорт раскладки: прогресс и отчёт (что перенесено, что нет)
 • Свайп вниз закрывает папку\n• Док редактируется в редакторе: перестановка и перенос из сетки\n• Мультивыбор иконок в редакторе: тап отмечает, «Убрать с экрана» убирает отмеченные\n• Импорт раскладки: предпросмотр с отчётом перед применением
 • Режим для пожилых: кнопка SOS 112, несколько быстрых контактов, PIN на вход в настройки
+• Обои системы по умолчанию: лаунчер показывает те же обои, что система и диспетчер; выбранные в лаунчере обои применяются и к системе
+• Плавный возврат из приложения
+• Усилена защита PIN-кодов и стабильность
 • Улучшены стабильность, стекло и бейджи уведомлений</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_view_tile">Плитка</string>
@@ -453,4 +456,5 @@
     <string name="senior_settings_pin_remove">Убрать PIN</string>
     <string name="senior_settings_pin_set_title">Задайте PIN для входа в настройки</string>
     <string name="senior_settings_pin_message">PIN понадобится при входе в настройки режима для пожилых.</string>
+    <string name="pin_error_throttled">Слишком много попыток. Повторите через %1$d с</string>
 </resources>

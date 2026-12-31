@@ -1097,6 +1097,23 @@
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**136 юнит-тестов**, lint 0 errors / 0 warnings); `connectedDebugAndroidTest` — **26/26**.
 - Версия `1.3.0` (versionCode 156), коммит `361ca9c`, тег `v1.3.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v1.3.0 (id 504546056); APK `CleanYouPhone-1.3.0.apk`, 2 278 328 байт, sha256 `5cfe24a933681f5db59bdeaefaccf4fa3b6c51d597aea5796530ccff0dd5c73b`.
 
+## Доработка 126 (31.12.2026) — обои системы по умолчанию, плавный возврат из приложения, исправления аудита
+- **Обои как в системе (главное):** если своя картинка не выбрана (`wallpaperPath == null`), лаунчер показывает системные обои — `WallpaperStore.loadSystemWallpaper()` (`WallpaperManager.drawable`, downscale ≤1600; `SecurityException` → null), с яркостью для подписей и размытым фоном шторки (`loadBlurredSystemBackground`); дополнительно `android:windowShowWallpaper=true`, прозрачный `windowBackground` и прозрачный корень, когда картинки нет; подписка на `ACTION_WALLPAPER_CHANGED` (в VM) перезагружает фон. Выбранные в лаунчере обои теперь применяются и к системе (`WallpaperManager.setStream(..., FLAG_SYSTEM)`, разрешение `SET_WALLPAPER`), так что лаунчер, диспетчер и локскрин показывают одну и ту же картинку. В экране обоев кнопка «Системные» (бывшая «Убрать», активна при своей картинке).
+- **Плавный возврат из приложения:** в `LauncherRoot` временный graphicsLayer по `launcherResumeTick`: alpha 0.90→1, scale 0.985→1, 190 мс `FastOutSlowInEasing`; срабатывает только для настоящего возврата (логика `MainActivity.shouldPlayReturnAnimation` — не при разблокировке/включении экрана), выключен при effectsOff/lightMode/«убрать анимацию»/senior-режиме; слой снимается по завершении анимации (постоянный fullscreen-буфер не держится), входной каскад запуска не изменён.
+- **Исправления аудита (v1.4.0):**
+  - release-подпись: debug-фолбэк удалён; без `keystore.properties` задачи `assembleRelease`/`packageRelease`/`bundleRelease` падают с сообщением (A-1);
+  - краш виджета дашборда: `getAppWidgetInfo` перечитывается на композицию, `host.createView` обёрнут в `runCatching` с заглушкой; hostId дашборда фиксированный 20002 вместо случайного (L-1, L-13);
+  - смена языка системы: ресивер `ACTION_LOCALE_CHANGED` в `AppRepository` → пересканирование приложений (L-2);
+  - `onTrimMemory`: `AppIconCache.trimTo(4/2 МБ)`, сброс `thumbCache`/blurred/фона (`WallpaperStore.trimForBackground`), `onLauncherVisible()` перечитывает фон при возврате (L-5);
+  - restore: чтение файла бэкапа с лимитом 1 МиБ на `Dispatchers.IO`, `applyRestore` под `settingsMutex` (L-9, A-3);
+  - бэкап v2: `SettingsBackup.VERSION = 2`, лимиты списков/строк (favorites/screenOrder/folders/customLabels/widgets/cities), PIN-хеши не экспортируются и не восстанавливаются из бэкапа (L-8, A-2);
+  - PIN: PBKDF2-HMAC-SHA256 (120 000 итераций, случайная соль в формате `pbkdf2$120000$salt$hash`), legacy SHA-256 ещё принимается и перехешируется после успешного входа (`upgradeLegacyPin`); троттлинг `PinThrottle`: 5 ошибок → 30 с, далее +30 с за попытку, в обоих PIN-диалогах (A-2);
+  - обои: `wallpaperPath` валидируется (только `filesDir/wallpapers`), лимит 30 МБ на чтение и локальную копию (`saveLocal` с ограниченным копированием) (L-10);
+  - мелочи: `smallestScreenSize` в `configChanges` (L-14), `screenReceiver` — `RECEIVER_NOT_EXPORTED` (L-18), `clearOld` на IO (L-19), `setIntent` в `onNewIntent` (L-20), очистка orphan `appWidgetId` после загрузки настроек (L-11), актуальные строки «Что нового».
+- **Тесты:** 142 юнит-теста (+2 AppLock: PBKDF2/legacy, +2 PinThrottle, +3 SettingsBackup: v2 без хешей, v1-хеши не восстанавливаются, лимиты списков), lint 0 errors / 0 warnings, `connectedDebugAndroidTest` — 26/26.
+- **Проверено на Realme (1.4.0, update 1.3.0 → 1.4.0):** `Что нового` с новыми строками; на главном экране системные обои (скриншот: RGB-разброс по сетке 63, синие тона — не однотонный фон `#0B0E13`); `FATAL` в logcat нет; после connected-тестов установлен release 1.4.0 (fresh, онбординг).
+- Версия `1.4.0` (versionCode 157); APK `CleanYouPhone-1.4.0.apk`, 2 279 500 байт, sha256 `5ac27957c24fb00e0b564a2f73d1fb0bd9f441d97c2e42b0c56a14723c395e43`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

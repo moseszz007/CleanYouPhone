@@ -1,13 +1,17 @@
 package com.gathin.phonehome.ui
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.net.Uri
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.provider.MediaStore
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gathin.phonehome.R
@@ -47,6 +51,7 @@ import com.gathin.phonehome.data.wallpaper.WallpaperStore
 import com.gathin.phonehome.data.weather.WeatherCache
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.WeatherRepository
+import com.gathin.phonehome.ui.components.AppIconCache
 import com.gathin.phonehome.util.PackageUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +80,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val appRepository = AppRepository(application)
     private val settingsRepository = SettingsRepository(application)
     private val wallpaperStore = WallpaperStore(application)
+    private val backgroundReload = MutableStateFlow(0)
+    private val systemWallpaperReload = MutableStateFlow(0)
+    private val wallpaperChangedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_WALLPAPER_CHANGED) systemWallpaperReload.value += 1
+        }
+    }
     private val weatherRepository = WeatherRepository()
     private val shortcutRepository = ShortcutRepository(application)
 
@@ -352,6 +364,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        // System wallpaper changed (Settings, another launcher, our own mirroring) -> reload the mirrored background.
+        ContextCompat.registerReceiver(
+            application, wallpaperChangedReceiver,
+            IntentFilter(Intent.ACTION_WALLPAPER_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         viewModelScope.launch {
             settingsRepository.settings.first()
             _settingsLoaded.value = true
@@ -419,21 +436,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _wallpaperCategory.value = WallpaperCategory.fromKey(current.wallpaperCategory)
         }
         viewModelScope.launch {
-            settingsRepository.settings
-                .map { Triple(it.wallpaperPath, it.lightMode, it.drawerBlur) }
-                .distinctUntilChanged()
+            combine(
+                settingsRepository.settings
+                    .map { Triple(it.wallpaperPath, it.lightMode, it.drawerBlur) }
+                    .distinctUntilChanged(),
+                combine(backgroundReload, systemWallpaperReload) { a, b -> a + b }
+            ) { spec, _ -> spec }
                 .collect { (path, light, drawerBlur) ->
-                    val background = path?.let { wallpaperStore.loadBackground(it) }
+                    // No custom launcher wallpaper -> mirror the system wallpaper, so the launcher,
+                    // Recents and the lock screen always show the same background.
+                    val managedPath = path?.takeIf { wallpaperStore.isManagedWallpaper(it) }
+                    val background = when {
+                        managedPath != null -> wallpaperStore.loadBackground(managedPath)
+                        path == null -> withContext(Dispatchers.IO) { wallpaperStore.loadSystemWallpaper() }
+                        else -> null
+                    }
                     _wallpaperBackground.value = background
                     _wallpaperLuminance.value = background?.let { wallpaperStore.luminance(it) }
                     // The blurred drawer backdrop is a full-screen bitmap: build it only when
                     // the drawer is actually opened (in "all apps on screens" mode it is never
                     // needed, so it must not sit in memory or slow down startup).
-                    drawerBgSpec = if (light || path == null) {
-                        null
-                    } else {
-                        DrawerBgSpec(path, DrawerBlur.radius(drawerBlur))
-                    }
+                    drawerBgSpec = if (light) null else DrawerBgSpec(managedPath, DrawerBlur.radius(drawerBlur))
                     if (drawerBgSpec == null) {
                         drawerBgLoadedFor = null
                         _drawerBackground.value = null
@@ -492,7 +515,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         appRepository.refresh(immediate = true)
     }
 
-    private data class DrawerBgSpec(val path: String, val blur: Int)
+    private data class DrawerBgSpec(val path: String?, val blur: Int)
     private var drawerBgSpec: DrawerBgSpec? = null
     private var drawerBgLoadedFor: DrawerBgSpec? = null
 
@@ -502,7 +525,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         drawerBgLoadedFor = spec
         viewModelScope.launch {
             val bmp = withContext(Dispatchers.IO) {
-                wallpaperStore.loadBlurredBackground(spec.path, spec.blur)
+                if (spec.path != null) {
+                    wallpaperStore.loadBlurredBackground(spec.path, spec.blur)
+                } else {
+                    wallpaperStore.loadBlurredSystemBackground(_wallpaperBackground.value, spec.blur)
+                }
             }
             if (drawerBgSpec == spec) {
                 _drawerBackground.value = bmp
@@ -510,6 +537,36 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 drawerBgLoadedFor = null
             }
         }
+    }
+
+    /** Activity.onTrimMemory: drop rebuildable caches so the process survives in background (no cold start on return). */
+    fun onTrimMemory(level: Int) {
+        when (level) {
+            ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                AppIconCache.trimTo(4 * 1024 * 1024)
+                wallpaperStore.trimForBackground(dropBackground = false)
+                _drawerBackground.value = null
+                drawerBgLoadedFor = null
+            }
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE,
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW,
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
+            ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
+            ComponentCallbacks2.TRIM_MEMORY_MODERATE,
+            ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
+                AppIconCache.trimTo(2 * 1024 * 1024)
+                wallpaperStore.trimForBackground(dropBackground = true)
+                _drawerBackground.value = null
+                drawerBgLoadedFor = null
+                _wallpaperBackground.value = null
+                _wallpaperLuminance.value = null
+            }
+        }
+    }
+
+    /** MainActivity.onResume: re-decode the mirrored/custom background if a trim dropped it. */
+    fun onLauncherVisible() {
+        if (_wallpaperBackground.value == null) backgroundReload.value += 1
     }
 
     fun openDrawer() {
@@ -584,7 +641,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setSeniorSettingsPin(pin: String) {
         if (!AppLock.isValidPin(pin)) return
-        updateSenior { it.copy(settingsPinHash = AppLock.hashPin(pin)) }
+        val hash = AppLock.hashPin(pin, AppLock.newSaltHex())
+        updateSenior { it.copy(settingsPinHash = hash) }
     }
 
     fun clearSeniorSettingsPin() = updateSenior { it.copy(settingsPinHash = "") }
@@ -1685,7 +1743,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (!AppLock.isValidPin(pin)) return
         viewModelScope.launch {
             settingsMutex.withLock {
-                settingsRepository.setAppLockPinHash(AppLock.hashPin(pin))
+                settingsRepository.setAppLockPinHash(AppLock.hashPin(pin, AppLock.newSaltHex()))
             }
         }
     }
@@ -1710,9 +1768,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (!AppLock.isValidPin(pin)) return
         viewModelScope.launch {
             settingsMutex.withLock {
-                settingsRepository.setAppLockPinHash(AppLock.hashPin(pin))
+                settingsRepository.setAppLockPinHash(AppLock.hashPin(pin, AppLock.newSaltHex()))
                 settingsRepository.setLocked(app.packageName, true)
             }
+        }
+    }
+
+    /** After a successful unlock: rehash legacy v1 SHA-256 PIN hashes with the current PBKDF2 format. */
+    fun upgradeLegacyPin(pin: String) {
+        val s = settings.value
+        if (AppLock.isLegacy(s.appLockPinHash) && AppLock.matches(pin, s.appLockPinHash)) {
+            val hash = AppLock.hashPin(pin, AppLock.newSaltHex())
+            viewModelScope.launch {
+                settingsMutex.withLock { settingsRepository.setAppLockPinHash(hash) }
+            }
+        }
+        if (AppLock.isLegacy(s.senior.settingsPinHash) && AppLock.matches(pin, s.senior.settingsPinHash)) {
+            val hash = AppLock.hashPin(pin, AppLock.newSaltHex())
+            updateSenior { it.copy(settingsPinHash = hash) }
         }
     }
 
@@ -1748,7 +1821,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun restoreSettings(text: String): Boolean {
         val restored = SettingsBackup.fromJson(text) ?: return false
-        viewModelScope.launch { settingsRepository.applyRestore(restored) }
+        viewModelScope.launch {
+            settingsMutex.withLock { settingsRepository.applyRestore(restored) }
+        }
         return true
     }
 
@@ -1757,7 +1832,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val app = getApplication<Application>()
         val text = AutoBackup.load(app) ?: return false
         val restored = SettingsBackup.fromJson(text) ?: return false
-        viewModelScope.launch { settingsRepository.applyRestore(restored) }
+        viewModelScope.launch {
+            settingsMutex.withLock { settingsRepository.applyRestore(restored) }
+        }
         return true
     }
 
@@ -1818,7 +1895,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val file = wallpaperStore.apply(wallpaper)
                 if (file != null) {
                     settingsRepository.setWallpaper(file.absolutePath, _wallpaperCategory.value.key)
-                    wallpaperStore.clearOld(wallpaper.id)
+                    // Mirror to the system wallpaper: Recents and the lock screen show the same picture.
+                    withContext(Dispatchers.IO) {
+                        wallpaperStore.setSystemWallpaper(file)
+                        wallpaperStore.clearOld(wallpaper.id)
+                    }
                 } else {
                     _wallpaperError.value = getApplication<Application>().getString(R.string.vm_wallpaper_download_failed)
                 }
@@ -1839,7 +1920,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val file = wallpaperStore.saveLocal(uri)
                 if (file != null) {
                     settingsRepository.setWallpaper(file.absolutePath, _wallpaperCategory.value.key)
-                    wallpaperStore.clearOld(file.nameWithoutExtension)
+                    withContext(Dispatchers.IO) {
+                        wallpaperStore.setSystemWallpaper(file)
+                        wallpaperStore.clearOld(file.nameWithoutExtension)
+                    }
                 } else {
                     _wallpaperError.value = getApplication<Application>().getString(R.string.vm_wallpaper_apply_failed)
                 }
@@ -1853,17 +1937,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** Switches the launcher back to the system wallpaper (the launcher mirrors whatever the system shows). */
     fun clearWallpaper() {
         viewModelScope.launch {
             settingsRepository.setWallpaper(null, settings.value.wallpaperCategory)
-            wallpaperStore.clearOld(null)
+            withContext(Dispatchers.IO) { wallpaperStore.clearOld(null) }
             _wallpaperBackground.value = null
             _wallpaperLuminance.value = null
             _drawerBackground.value = null
+            backgroundReload.value += 1
         }
     }
 
     override fun onCleared() {
+        runCatching { getApplication<Application>().unregisterReceiver(wallpaperChangedReceiver) }
         appRepository.close()
     }
 

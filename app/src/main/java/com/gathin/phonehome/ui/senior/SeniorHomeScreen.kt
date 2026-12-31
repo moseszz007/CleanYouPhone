@@ -23,6 +23,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -89,6 +90,7 @@ import androidx.core.net.toUri
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.AppLock
+import com.gathin.phonehome.data.model.PinThrottle
 import com.gathin.phonehome.data.model.SENIOR_EMERGENCY_NUMBER
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
@@ -168,6 +170,7 @@ fun SeniorHomeScreen(
     val palette = seniorPalette(config.scheme, isSystemInDarkTheme())
     val tileMetrics = metrics(config.size)
     val context = LocalContext.current
+    val resources = LocalResources.current
     val noCallPermissionText = stringResource(R.string.senior_no_call_permission)
     var showAllApps by rememberSaveable { mutableStateOf(false) }
     var pendingNumber by rememberSaveable { mutableStateOf<String?>(null) }
@@ -389,12 +392,22 @@ fun SeniorHomeScreen(
             error = pinError,
             onDismiss = { pinDialogOpen = false; pinError = null },
             onConfirm = { pin ->
-                if (AppLock.matches(pin, config.settingsPinHash)) {
+                val now = System.currentTimeMillis()
+                val waitMs = PinThrottle.remainingLockMs(now)
+                if (waitMs > 0) {
+                    pinError = resources.getString(R.string.pin_error_throttled, ((waitMs + 999) / 1000).toInt())
+                } else if (AppLock.matches(pin, config.settingsPinHash)) {
+                    PinThrottle.recordSuccess()
                     pinDialogOpen = false
                     pinError = null
                     onOpenSettings()
                 } else {
-                    pinError = pinWrongText
+                    val penalty = PinThrottle.recordFailure(now)
+                    pinError = if (penalty > 0) {
+                        resources.getString(R.string.pin_error_throttled, (penalty / 1000).toInt())
+                    } else {
+                        pinWrongText
+                    }
                 }
             }
         )

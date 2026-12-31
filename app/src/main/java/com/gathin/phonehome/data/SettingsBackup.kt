@@ -65,9 +65,18 @@ data class BackupPayload(
 )
 
 object SettingsBackup {
+    const val VERSION = 2
+    private const val MAX_LIST_ITEMS = 400
+    private const val MAX_VALUE_CHARS = 1024
+    private const val MAX_LABEL_CHARS = 128
+    private const val MAX_FOLDERS = 100
+    private const val MAX_FOLDER_APPS = 240
+    private const val MAX_APP_WIDGETS = 64
+    private const val MAX_WEATHER_CITIES = 20
+
     fun toJson(settings: LauncherSettings): String {
         val root = JSONObject()
-        root.put("version", 1)
+        root.put("version", VERSION)
         root.put("favorites", JSONArray(settings.favoritePackages.toList()))
         root.put("favoriteOrder", JSONArray(settings.favoriteOrder))
         root.put("homeMode", settings.homeMode.name)
@@ -106,7 +115,8 @@ object SettingsBackup {
         if (!settings.autoLabelColor) root.put("autoLabelColor", false)
         root.put("hidden", JSONArray(settings.hiddenPackages.toList()))
         root.put("locked", JSONArray(settings.lockedPackages.toList()))
-        root.put("appLockPinHash", settings.appLockPinHash)
+        // PIN hashes are device-local secrets: never export them (v2+).
+        root.put("appLockPinSet", settings.appLockPinHash.isNotEmpty())
         root.put("wallpaperCategory", settings.wallpaperCategory)
         root.put("folders", foldersToJson(settings.folders))
         if (settings.autoFolderOverrides.isNotEmpty()) {
@@ -222,6 +232,7 @@ object SettingsBackup {
                 val array = root.optJSONArray("weatherCities") ?: JSONArray()
                 ArrayList<String>().apply {
                     for (i in 0 until array.length()) {
+                        if (size >= MAX_WEATHER_CITIES) break
                         val city = array.optString(i).trim().take(64)
                         if (city.isNotEmpty()) add(city)
                     }
@@ -237,7 +248,7 @@ object SettingsBackup {
             lockedPackages = if (root.has("locked")) {
                 root.optJSONArray("locked").toStringList().toSet()
             } else null,
-            appLockPinHash = if (root.has("appLockPinHash")) root.optString("appLockPinHash") else null,
+            appLockPinHash = null, // PIN is device-local: never restored from a backup (v2+)
             folders = if (root.has("folders")) parseFolders(root.optJSONArray("folders")) else null,
             autoFolderOverrides = if (root.has("autoFolderOverrides")) {
                 parseAutoFolderOverrides(root.optJSONObject("autoFolderOverrides"))
@@ -266,6 +277,7 @@ object SettingsBackup {
         val seen = mutableSetOf<String>()
         return buildList {
             for (i in 0 until array.length()) {
+                if (size >= MAX_FOLDERS) break
                 val item = array.optJSONObject(i) ?: continue
                 val id = item.optString("id")
                 if (id.isBlank() || id.contains(',') || id.contains(':')) continue
@@ -274,15 +286,16 @@ object SettingsBackup {
                 val packages = buildList {
                     if (packagesJson != null) {
                         for (j in 0 until packagesJson.length()) {
+                            if (size >= MAX_FOLDER_APPS) break
                             val pkg = packagesJson.optString(j)
-                            if (pkg.isNotBlank() && pkg != "null") add(pkg)
+                            if (pkg.isNotBlank() && pkg != "null") add(pkg.take(MAX_VALUE_CHARS))
                         }
                     }
                 }
                 add(
                     FolderData(
                         id = id,
-                        name = item.optString("name", "Папка"),
+                        name = item.optString("name", "Папка").take(MAX_LABEL_CHARS),
                         packages = packages,
                         large = item.optBoolean("large", false)
                     )
@@ -309,6 +322,7 @@ object SettingsBackup {
         val seen = mutableSetOf<Int>()
         return buildList {
             for (i in 0 until array.length()) {
+                if (size >= MAX_APP_WIDGETS) break
                 val item = array.optJSONObject(i) ?: continue
                 val id = item.optInt("id", -1)
                 val provider = item.optString("provider")
@@ -384,7 +398,7 @@ object SettingsBackup {
             contacts = parseSeniorContacts(json),
             lockEditing = json.optBoolean("lockEditing", false),
             hideOtherApps = json.optBoolean("hideOtherApps", false),
-            settingsPinHash = json.optString("settingsPinHash").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+            settingsPinHash = "" // PIN is device-local: never restored from a backup (v2+)
         )
     }
 
@@ -427,7 +441,7 @@ object SettingsBackup {
             contacts.put(item)
         }
         json.put("contacts", contacts)
-        json.put("settingsPinHash", config.settingsPinHash)
+        json.put("settingsPinSet", config.settingsPinRequired)
         // Legacy single-contact mirror so older builds can still read the first contact.
         val first = config.contacts.firstOrNull()
         json.put("contactName", first?.name ?: "")
@@ -437,12 +451,13 @@ object SettingsBackup {
         return json
     }
 
-    private fun JSONArray?.toStringList(): List<String> {
+    private fun JSONArray?.toStringList(limit: Int = MAX_LIST_ITEMS): List<String> {
         if (this == null) return emptyList()
         return buildList {
             for (index in 0 until length()) {
+                if (size >= limit) break
                 val value = optString(index)
-                if (value.isNotBlank()) add(value)
+                if (value.isNotBlank()) add(value.take(MAX_VALUE_CHARS))
             }
         }
     }

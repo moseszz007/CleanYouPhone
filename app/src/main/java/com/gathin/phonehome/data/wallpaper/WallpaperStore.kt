@@ -1,8 +1,11 @@
 ﻿package com.gathin.phonehome.data.wallpaper
 
+import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.util.Log
 import android.util.LruCache
@@ -16,12 +19,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
 class WallpaperStore(context: Context) {
     private val appContext = context.applicationContext
     private val dir = File(appContext.filesDir, "wallpapers").apply { mkdirs() }
+
+    companion object {
+        const val MAX_WALLPAPER_BYTES = 30_000_000L
+        private const val SYSTEM_WALLPAPER_KEY = "system"
+    }
     private val thumbCache = object : LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
     }
@@ -72,7 +81,20 @@ class WallpaperStore(context: Context) {
             val tmp = File(dir, "$id.tmp")
             val input = appContext.contentResolver.openInputStream(uri) ?: return@withContext null
             input.use { src ->
-                tmp.outputStream().use { dst -> src.copyTo(dst) }
+                tmp.outputStream().use { dst ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = src.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_WALLPAPER_BYTES) {
+                            tmp.delete()
+                            return@withContext null
+                        }
+                        dst.write(buf, 0, n)
+                    }
+                }
             }
             if (tmp.length() <= 0L) {
                 tmp.delete()
@@ -101,7 +123,7 @@ class WallpaperStore(context: Context) {
         val bitmap = withContext(Dispatchers.IO) {
             try {
                 val file = File(path)
-                if (!file.exists()) return@withContext null
+                if (!isManagedWallpaper(path) || file.length() > MAX_WALLPAPER_BYTES) return@withContext null
                 decode(file.readBytes(), 1600)
             } catch (e: CancellationException) {
                 throw e
@@ -120,7 +142,7 @@ class WallpaperStore(context: Context) {
         val bitmap = withContext(Dispatchers.IO) {
             val decodeBlurred: () -> ImageBitmap? = block@{
                 val file = File(path)
-                if (!file.exists()) return@block null
+                if (!isManagedWallpaper(path) || file.length() > MAX_WALLPAPER_BYTES) return@block null
                 val bytes = file.readBytes()
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -155,6 +177,79 @@ class WallpaperStore(context: Context) {
         }
         if (bitmap != null) blurred = Cached(path, bitmap, blurRadius)
         return bitmap
+    }
+
+    /** Only files inside filesDir/wallpapers are valid wallpapers (a restored backup may carry any path). */
+    fun isManagedWallpaper(path: String): Boolean = runCatching {
+        val file = File(path).canonicalFile
+        file.parentFile == dir.canonicalFile && file.isFile
+    }.getOrDefault(false)
+
+    /**
+     * Decodes the current system wallpaper (static wallpaper or a live wallpaper's static preview), downscaled.
+     * The launcher shows the system wallpaper as its default background. If the OS denies the read
+     * (SecurityException on newer releases), returns null and the window wallpaper behind the
+     * transparent launcher window is used instead.
+     */
+    @SuppressLint("MissingPermission")
+    fun loadSystemWallpaper(): ImageBitmap? = try {
+        val wm = WallpaperManager.getInstance(appContext)
+        val bitmap = (wm.drawable as? BitmapDrawable)?.bitmap
+        if (bitmap == null || bitmap.width <= 0 || bitmap.height <= 0) {
+            null
+        } else {
+            val maxSide = maxOf(bitmap.width, bitmap.height)
+            if (maxSide > 1600) {
+                val scale = 1600f / maxSide
+                val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
+                val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
+                bitmap.scale(w, h).asImageBitmap()
+            } else {
+                bitmap.asImageBitmap()
+            }
+        }
+    } catch (e: SecurityException) {
+        null
+    } catch (e: Exception) {
+        Log.e("WallpaperStore", "loadSystemWallpaper failed", e)
+        null
+    }
+
+    /** Blurred drawer backdrop for the system wallpaper (built from the decoded background bitmap). */
+    fun loadBlurredSystemBackground(source: ImageBitmap?, radius: Int = 10): ImageBitmap? {
+        if (source == null) return null
+        val blurRadius = radius.coerceIn(1, 32)
+        blurred?.takeIf { it.path == SYSTEM_WALLPAPER_KEY && it.blurRadius == blurRadius }?.let { return it.bitmap }
+        val result = try {
+            val src = source.asAndroidBitmap()
+            val targetWidth = 360
+            val targetHeight = (src.height * targetWidth.toFloat() / src.width).toInt().coerceIn(1, 1200)
+            val scaled = src.scale(targetWidth, targetHeight)
+            val blurredBitmap = blur(scaled, blurRadius)
+            if (scaled !== src) scaled.recycle()
+            blurredBitmap.asImageBitmap()
+        } catch (e: Exception) {
+            Log.e("WallpaperStore", "loadBlurredSystemBackground failed", e)
+            null
+        }
+        if (result != null) blurred = Cached(SYSTEM_WALLPAPER_KEY, result, blurRadius)
+        return result
+    }
+
+    /** Mirrors our wallpaper into the system so Recents/lock screen share the same background. */
+    fun setSystemWallpaper(file: File): Boolean = runCatching {
+        val wm = WallpaperManager.getInstance(appContext)
+        FileInputStream(file).use { input ->
+            wm.setStream(input, null, true, WallpaperManager.FLAG_SYSTEM)
+        }
+        true
+    }.getOrDefault(false)
+
+    /** Frees bitmaps that are cheap to rebuild (thumbnails, blurred backdrop; main background only on real pressure). */
+    fun trimForBackground(dropBackground: Boolean) {
+        thumbCache.evictAll()
+        blurred = null
+        if (dropBackground) background = null
     }
 
     fun clearCache() {

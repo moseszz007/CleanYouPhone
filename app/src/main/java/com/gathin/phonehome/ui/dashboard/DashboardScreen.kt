@@ -650,7 +650,7 @@ private fun AppWidgetsCard() {
     val hostId = remember {
         val existing = prefs.getInt("host_id", 0)
         if (existing > 0) existing else {
-            val created = 10000 + (System.currentTimeMillis() % 50000).toInt()
+            val created = 20002 // reserved dashboard host id (home screen uses 20001, never collide)
             prefs.edit { putInt("host_id", created) }
             created
         }
@@ -743,7 +743,8 @@ private fun AppWidgetsCard() {
             } else {
                 widgetIds.forEach { id ->
                     key(id) {
-                        val info = remember { runCatching { manager.getAppWidgetInfo(id) }.getOrNull() }
+                        // Re-read on every composition: the provider may be updated/removed while the launcher is alive.
+                        val info = runCatching { manager.getAppWidgetInfo(id) }.getOrNull()
                         if (info != null) {
                             Column(
                                 modifier = Modifier
@@ -788,7 +789,11 @@ private fun AppWidgetsCard() {
                                     }
                                 }
                                 AndroidView(
-                                    factory = { ctx -> host.createView(ctx, id, info) },
+                                    factory = { ctx ->
+                                        // A broken third-party widget must never crash the dashboard.
+                                        runCatching { host.createView(ctx, id, info) }.getOrNull()
+                                            ?: android.view.View(ctx)
+                                    },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 48.dp)

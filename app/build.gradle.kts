@@ -9,8 +9,10 @@ plugins {
 }
 
 val keystorePropsFile = rootProject.file("keystore.properties")
+// Никакого fallback на debug-keystore: без проектного ключа release-артефакт не собирается.
+val hasReleaseKeystore = keystorePropsFile.exists()
 val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) FileInputStream(keystorePropsFile).use { load(it) }
+    if (hasReleaseKeystore) FileInputStream(keystorePropsFile).use { load(it) }
 }
 
 android {
@@ -23,23 +25,18 @@ android {
         minSdk = 26
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 156
-        versionName = "1.3.0-compose"
+        versionCode = 157
+        versionName = "1.4.0-compose"
         vectorDrawables { useSupportLibrary = true }
     }
 
     signingConfigs {
         create("release") {
-            if (keystorePropsFile.exists()) {
+            if (hasReleaseKeystore) {
                 storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
-            } else {
-                storeFile = File(System.getProperty("user.home"), ".android/debug.keystore")
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
             }
         }
     }
@@ -48,7 +45,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release") else null
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -110,4 +107,16 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+}
+
+// Fail fast: release APK/AAB cannot be produced without the project keystore (debug builds are unaffected).
+tasks.matching { it.name in setOf("assembleRelease", "packageRelease", "bundleRelease") }.configureEach {
+    doFirst {
+        if (!hasReleaseKeystore) {
+            throw GradleException(
+                "keystore.properties is missing: release builds must be signed with the project release key " +
+                    "(the debug-keystore fallback was removed). Put keystore.properties next to settings.gradle.kts."
+            )
+        }
+    }
 }

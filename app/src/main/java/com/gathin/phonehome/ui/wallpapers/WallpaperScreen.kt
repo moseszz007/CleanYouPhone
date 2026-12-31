@@ -113,8 +113,8 @@ fun WallpaperScreen(
                 TextButton(onClick = { localPicker.launch("image/*") }) {
                     Text(stringResource(R.string.wallpapers_pick_local))
                 }
-                if (hasWallpaper) {
-                    TextButton(onClick = onClear) { Text(stringResource(R.string.wallpapers_remove)) }
+                TextButton(onClick = onClear, enabled = hasWallpaper) {
+                    Text(stringResource(R.string.wallpapers_use_system))
                 }
             }
             LazyRow(

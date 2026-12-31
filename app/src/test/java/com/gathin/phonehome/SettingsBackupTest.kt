@@ -123,16 +123,16 @@ class SettingsBackupTest {
             hideLabels = true,
             hiddenPackages = setOf("com.hidden"),
             lockedPackages = setOf("com.locked"),
-            appLockPinHash = "pin-hash",
+            appLockPinHash = null,
             folders = folders,
             wallpaperPath = "/data/f.jpg",
             wallpaperPathPresent = true,
             wallpaperCategory = "nature",
-            senior = senior
+            senior = senior.copy(settingsPinHash = "")
         )
         assertEquals(expected, payload)
         assertEquals(folders, payload.folders)
-        assertEquals(senior, payload.senior)
+        assertEquals(senior.copy(settingsPinHash = ""), payload.senior)
         assertTrue(payload.wallpaperPathPresent)
     }
 
@@ -149,6 +149,37 @@ class SettingsBackupTest {
         assertEquals(GestureActions.SEARCH, GestureActions.normalize("search", GestureActions.DRAWER))
         assertEquals(GestureActions.DRAWER, GestureActions.normalize("bad", GestureActions.DRAWER))
         assertEquals(GestureActions.NOTIFICATIONS, GestureActions.normalize(null, GestureActions.NOTIFICATIONS))
+    }
+
+    @Test
+    fun v2BackupDoesNotExportPinHashes() {
+        val settings = LauncherSettings(
+            appLockPinHash = "pbkdf2\$120000\$aa\$bb",
+            senior = SeniorModeConfig(settingsPinHash = "pbkdf2\$120000\$cc\$dd")
+        )
+        val json = SettingsBackup.toJson(settings)
+        assertFalse(json.contains("appLockPinHash"))
+        assertFalse(json.contains("settingsPinHash"))
+        assertTrue(json.contains("appLockPinSet"))
+        val payload = requireNotNull(SettingsBackup.fromJson(json))
+        assertNull(payload.appLockPinHash)
+        assertEquals("", payload.senior?.settingsPinHash)
+    }
+
+    @Test
+    fun legacyBackupPinHashIsNotRestored() {
+        val json = """{"version":1,"appLockPinHash":"legacy-hash","senior":{"enabled":true,"settingsPinHash":"legacy-senior"}}"""
+        val payload = requireNotNull(SettingsBackup.fromJson(json))
+        assertNull(payload.appLockPinHash)
+        assertEquals("", payload.senior?.settingsPinHash)
+    }
+
+    @Test
+    fun hugeListsAreCapped() {
+        val favorites = (1..5000).joinToString(",") { "\"p.$it\"" }
+        val json = """{"version":2,"favorites":[$favorites]}"""
+        val payload = requireNotNull(SettingsBackup.fromJson(json))
+        assertTrue((payload.favoritePackages?.size ?: 0) <= 400)
     }
 
     @Test

@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
                     addAction(Intent.ACTION_SCREEN_ON)
                     addAction(Intent.ACTION_USER_PRESENT)
                 },
-                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
             )
         }
         setContent {
@@ -206,6 +206,7 @@ class MainActivity : ComponentActivity() {
         // refresh rate and animator-scale are read once on window creation, not on every resume.
         LauncherNotificationListener.requestRebind(this)
         launcherViewModel.applyImportedLayoutIfAny()
+        launcherViewModel.onLauncherVisible()
         if (firstResume) {
             firstResume = false
             paused = false
@@ -220,6 +221,11 @@ class MainActivity : ComponentActivity() {
                 launcherViewModel.onLauncherResumed()
             }
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        launcherViewModel.onTrimMemory(level)
     }
 
     override fun onDestroy() {
@@ -241,6 +247,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             val wasPaused = paused
             if (!wasPaused) {
