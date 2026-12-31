@@ -46,6 +46,7 @@ import com.gathin.phonehome.data.model.WeatherCities
 import com.gathin.phonehome.data.wallpaper.Wallpaper
 import com.gathin.phonehome.data.wallpaper.WallpaperApi
 import com.gathin.phonehome.data.wallpaper.WallpaperCategory
+import com.gathin.phonehome.data.wallpaper.WallpaperCropSpec
 import com.gathin.phonehome.data.wallpaper.WallpaperSource
 import com.gathin.phonehome.data.wallpaper.WallpaperStore
 import com.gathin.phonehome.data.weather.WeatherCache
@@ -1909,11 +1910,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     suspend fun wallpaperThumb(wallpaper: Wallpaper): ImageBitmap? = wallpaperStore.loadThumb(wallpaper)
 
-    fun applyWallpaper(wallpaper: Wallpaper) {
+    suspend fun wallpaperPreview(wallpaper: Wallpaper): ImageBitmap? = wallpaperStore.loadPreview(wallpaper)
+
+    suspend fun localWallpaperPreview(uri: Uri): ImageBitmap? = wallpaperStore.loadLocalPreview(uri)
+
+    fun applyWallpaper(
+        wallpaper: Wallpaper,
+        crop: WallpaperCropSpec = WallpaperCropSpec(),
+        aspect: Float = 0f
+    ) {
         viewModelScope.launch {
             _applyingWallpaper.value = true
             try {
-                val file = wallpaperStore.apply(wallpaper)
+                val file = if (aspect > 0f) wallpaperStore.applyCropped(wallpaper, aspect, crop) else wallpaperStore.apply(wallpaper)
                 if (file != null) {
                     settingsRepository.setWallpaper(file.absolutePath, _wallpaperCategory.value.key)
                     // Mirror to the system wallpaper: Recents and the lock screen show the same picture.
@@ -1934,11 +1943,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun applyLocalWallpaper(uri: Uri) {
+    fun applyLocalWallpaper(
+        uri: Uri,
+        crop: WallpaperCropSpec = WallpaperCropSpec(),
+        aspect: Float = 0f
+    ) {
         viewModelScope.launch {
             _applyingWallpaper.value = true
             try {
-                val file = wallpaperStore.saveLocal(uri)
+                val file = if (aspect > 0f) wallpaperStore.saveLocalCropped(uri, aspect, crop) else wallpaperStore.saveLocal(uri)
                 if (file != null) {
                     settingsRepository.setWallpaper(file.absolutePath, _wallpaperCategory.value.key)
                     withContext(Dispatchers.IO) {

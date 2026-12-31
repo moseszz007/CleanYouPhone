@@ -114,6 +114,32 @@ class DesignRulesTest {
         assertTrue("Raw hex colours in new UI files (use ui/theme/Color.kt tokens): $offenders", offenders.isEmpty())
     }
 
+    /**
+     * res/values/colors.xml is the machine-readable mirror of the palette used by the design-token checks;
+     * every colour there (except the launcher icon background) must exist in the UI sources.
+     */
+    @Test
+    fun designTokensInColorsXmlMatchUiSources() {
+        val root = listOf(File("."), File("app"))
+            .firstOrNull { File(it, "src/main/res/values/colors.xml").isFile } ?: return
+        val colorsXml = File(root, "src/main/res/values/colors.xml").readText()
+        val uiDir = File(root, "src/main/java/com/gathin/phonehome")
+        val sourceHex = Regex("0x([0-9A-Fa-f]{8})").findAll(
+            uiDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.joinToString("\n") { it.readText() }
+        ).map { it.groupValues[1].uppercase() }.toSet()
+        val xmlColors = Regex("""<color name="(\w+)">#(?:FF)?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})</color>""")
+            .findAll(colorsXml)
+            .filter { it.groupValues[1] != "ic_launcher_background" }
+            .toList()
+        assertTrue(xmlColors.isNotEmpty())
+        val mismatched = xmlColors.filter { m ->
+            val hex = m.groupValues[2].uppercase()
+            val canonical = if (hex.length == 6) "FF$hex" else hex
+            canonical !in sourceHex
+        }.map { it.groupValues[1] }
+        assertTrue("colors.xml tokens not found in ui sources: $mismatched", mismatched.isEmpty())
+    }
+
     private companion object {
         val LEGACY_HEX_FILES = setOf(
             "AppActionsDialog.kt", "AppTile.kt", "Badges.kt", "BuiltInWidgets.kt", "ClockWidget.kt",

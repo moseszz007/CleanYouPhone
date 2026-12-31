@@ -8,6 +8,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// Sample city for the weather-cities scenario (RU UI).
+private const val SAMPLE_CITY = "Москва"
+
 /**
  * Generates the baseline profile for CleanYouPhone: cold start, home page swipe,
  * adding a second page (collapsed widget, full-height grid), dashboard swipe,
@@ -102,7 +105,7 @@ class BaselineProfileGenerator {
             runCatching { citiesRow?.click() }
             Thread.sleep(500)
             val cityInput = device.findObject(By.clazz("android.widget.EditText"))
-            runCatching { cityInput?.setText("Москва") }
+            runCatching { cityInput?.setText(SAMPLE_CITY) }
             Thread.sleep(300)
             val addCity = device.findObject(By.text("Добавить")) ?: device.findObject(By.text("Add"))
             runCatching { addCity?.click() }

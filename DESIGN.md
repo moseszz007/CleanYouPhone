@@ -22,6 +22,7 @@ colors:
   outline-light: "#4D000000"
   error-dark: "#FF8A80"
   error-light: "#B3261E"
+  launcher-background: "#101722"
 typography:
   display-time:
     fontFamily: "system (Roboto)"
@@ -115,6 +116,11 @@ components:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassDialog.kt"
   switch-row:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/LauncherSettingsScreen.kt (SwitchRow)"
+  wallpaper-crop-preview:
+    source: "app/src/main/java/com/gathin/phonehome/ui/wallpapers/WallpaperScreen.kt"
+    radius: "{rounded.l}"
+    geometry: "WallpaperCrop (data/wallpaper/WallpaperCrop.kt): cover при zoom 1, zoom 1..4, pan с клампом; превью и итоговый файл считают один cropRect"
+    actions: "«Применить» / «Отмена» / «Сброс»"
   settings-nav-rail:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsSectionSearch.kt (SettingsSectionNav)"
     width: "216dp при rememberWideWindow() (>= 600dp)"
@@ -168,6 +174,8 @@ CleanYouPhone — инструмент (режим Operate), не витрина
 ## Do's and Don'ts
 - Do: цвет подписей главного считать от `effectiveHomeLuminance` (обои + шторка), не от сырых обоев.
 - Don't: не клипать кликабельный бокс с текстом меньшим радиусом, чем карточка/фон.
+- Do: превью кропа обоев и итоговый файл считаются одной функцией `WallpaperCrop.cropRect` (WYSIWYG); кнопки —
+  «Применить» / «Отмена» / «Сброс», подсказка — одной строкой.
 - Don't: не добавлять сырые hex вне `ui/theme/Color.kt`; новые файлы с `Color(0x` валят `DesignRulesTest`.
 - Do: анимации — только transform/alpha в `graphicsLayer`-лямбдах (без рекомпозиции на кадр); при
   `lightMode`/`effectsEnabled=false`/`!systemAnimationsOn` — мгновенно.
@@ -177,3 +185,21 @@ CleanYouPhone — инструмент (режим Operate), не витрина
 - Do: 48 dp минимум для тач-целей и 8 dp зазора; `sp` для текста; контент не под системными панелями (insets).
 - Don't: не менять `DESIGN.md` из `learn-taste` и `impeccable` в одном шаге; токены — только через секции
   DESIGN.md, правила — в `## Do's and Don'ts`.
+
+## Motion
+Токены — `ui/theme/Motion.kt` (`PressMs 110`, `FastMs 180`, `BaseMs 200`, `OverlayMs 220`, `PressScale 0.94`,
+`EnterScale 0.96`). Только transform/alpha в `graphicsLayer`; при `effectsEnabled=false` / `lightMode` /
+`!systemAnimationsOn` — мгновенно. Правила и ревью — `docs/design/MOTION_ANDROID.md`.
+
+## Interaction
+Жесты — две фазы (палец = UI, отпустил = физика); long-press 320 мс, slop 18 dp, haptic `LongPress`;
+48 dp минимум; predictive back не перехватывается. Подробно — `docs/design/GESTURES_ANDROID.md`.
+
+## Copy
+RU/EN, глоссарий и тон — `docs/design/COPY.md`; кнопки 2–4 слова; «Что нового» — явные `\n`; проверка —
+`python tools/check_strings.py`.
+
+## Constraints
+Android 26+ (M3, Kotlin, Compose), targetSdk 37; 120 Гц (кадр 8.3 мс); холодный старт — приоритет
+(`docs/design/PERFORMANCE_ANDROID.md`); память: `AppIconCache` 12/4/2 МБ; без новых raw-hex вне `ui/theme`;
+веб-хуки и taste-gate в репо отключены (`.impeccable/config.json`); `colors.xml` — зеркало палитры для проверок.

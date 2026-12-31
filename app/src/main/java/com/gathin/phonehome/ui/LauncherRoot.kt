@@ -1016,9 +1016,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onLoadMore = { viewModel.loadWallpapers(reset = false) },
                 onRetry = { viewModel.loadWallpapers(reset = true) },
                 onApply = viewModel::applyWallpaper,
-                onPickLocal = viewModel::applyLocalWallpaper,
+                onApplyLocal = viewModel::applyLocalWallpaper,
                 onClear = viewModel::clearWallpaper,
-                loadThumb = { wallpaperItem -> viewModel.wallpaperThumb(wallpaperItem) }
+                loadThumb = { wallpaperItem -> viewModel.wallpaperThumb(wallpaperItem) },
+                loadPreview = { wallpaperItem -> viewModel.wallpaperPreview(wallpaperItem) },
+                loadLocalPreview = { uri -> viewModel.localWallpaperPreview(uri) }
             )
             !settings.onboardingDone -> OnboardingScreen(
                 settings = settings,

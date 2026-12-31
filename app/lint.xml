@@ -1,6 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <lint>
-    <!-- AAPT2/AAPT require adaptive-icon resources in a -v26 folder; the v26 qualifier is not obsolete here. -->
+    <!-- res/values/colors.xml mirrors ui/theme/Color.kt for the design-token checks (tokens-check.mjs).
+         The launcher reads colours from Kotlin, so these entries are intentionally unused as R.color. -->
+    <issue id="UnusedResources">
+        <ignore path="src/main/res/values/colors.xml" />
+    </issue>
+    <!-- Adaptive icons keep the conventional -v26 folder even though minSdk is 26. -->
     <issue id="ObsoleteSdkInt">
         <ignore path="src/main/res/mipmap-anydpi-v26" />
     </issue>

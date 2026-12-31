@@ -1,4 +1,26 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Mirror of the palette in ui/theme/Color.kt (and glass tints in Glass.kt) for design-token checks.
+         DesignRulesTest.designTokensInColorsXmlMatchUiSources keeps both in sync. -->
     <color name="ic_launcher_background">#FF101722</color>
+    <color name="ink">#FF0E0F12</color>
+    <color name="ink_surface">#FF1C1C1E</color>
+    <color name="ink_surface_high">#FF2C2C2E</color>
+    <color name="accent">#FF0A84FF</color>
+    <color name="on_ink">#FFF5F5F7</color>
+    <color name="on_ink_muted">#FFA1A1A6</color>
+    <color name="light_background">#FFF2F2F7</color>
+    <color name="light_surface">#FFFFFFFF</color>
+    <color name="on_light">#FF1C1C1E</color>
+    <color name="on_light_muted">#FF6C6C70</color>
+    <color name="outline_dark">#4DFFFFFF</color>
+    <color name="outline_light">#4D000000</color>
+    <color name="glass_tint_dark_top">#A8343742</color>
+    <color name="glass_tint_dark_bottom">#A2343640</color>
+    <color name="glass_tint_light_top">#CCFFFFFF</color>
+    <color name="glass_tint_light_bottom">#C8FFFFFF</color>
+    <color name="label_on_dark">#FFFFFFFF</color>
+    <color name="label_on_light">#FF15171C</color>
+    <color name="error_dark">#FFFF8A80</color>
+    <color name="error_light">#FFB3261E</color>
 </resources>

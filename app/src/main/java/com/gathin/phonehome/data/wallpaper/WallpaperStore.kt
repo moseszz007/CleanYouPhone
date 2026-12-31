@@ -370,6 +370,114 @@ class WallpaperStore(context: Context) {
         return output
     }
 
+    /** Full-size preview bitmap for the crop screen (gallery wallpaper). */
+    suspend fun loadPreview(wallpaper: Wallpaper): ImageBitmap? = withContext(Dispatchers.IO) {
+        try {
+            decode(download(wallpaper.fullUrl, MAX_WALLPAPER_BYTES), 1920)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("WallpaperStore", "loadPreview failed", e)
+            null
+        }
+    }
+
+    /** Preview bitmap of a picked local image (before cropping). */
+    suspend fun loadLocalPreview(uri: Uri): ImageBitmap? = withContext(Dispatchers.IO) {
+        try {
+            decodeUriBitmap(uri, 1920)?.asImageBitmap()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("WallpaperStore", "loadLocalPreview failed", e)
+            null
+        }
+    }
+
+    /**
+     * Downloads [wallpaper], crops it to the screen [aspect] using [spec] (same geometry as the preview)
+     * and stores it as "$id.jpg". Falls back to the uncropped image when [aspect] <= 0.
+     */
+    suspend fun applyCropped(wallpaper: Wallpaper, aspect: Float, spec: WallpaperCropSpec): File? =
+        withContext(Dispatchers.IO) {
+            if (aspect <= 0f) return@withContext apply(wallpaper)
+            try {
+                val id = wallpaper.id
+                if (id.isBlank() || !id.all { it.isLetterOrDigit() }) return@withContext null
+                val bytes = download(wallpaper.fullUrl, MAX_WALLPAPER_BYTES)
+                val bitmap = decodeBitmap(bytes, 2560) ?: return@withContext null
+                val result = cropToFile(bitmap, aspect, spec, File(dir, "$id.jpg"))
+                bitmap.recycle()
+                result
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WallpaperStore", "applyCropped failed", e)
+                null
+            }
+        }
+
+    /** Crops a picked local image to the screen [aspect] and stores it as "local-<ts>.jpg". */
+    suspend fun saveLocalCropped(uri: Uri, aspect: Float, spec: WallpaperCropSpec): File? =
+        withContext(Dispatchers.IO) {
+            if (aspect <= 0f) return@withContext saveLocal(uri)
+            try {
+                val bitmap = decodeUriBitmap(uri, 2560) ?: return@withContext null
+                val id = "local-${System.currentTimeMillis()}"
+                val result = cropToFile(bitmap, aspect, spec, File(dir, "$id.jpg"))
+                bitmap.recycle()
+                result
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WallpaperStore", "saveLocalCropped failed", e)
+                null
+            }
+        }
+
+    private fun cropToFile(bitmap: Bitmap, aspect: Float, spec: WallpaperCropSpec, file: File): File? {
+        val rect = WallpaperCrop.cropRect(bitmap.width, bitmap.height, aspect, spec)
+        val cropped = Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height)
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        return try {
+            tmp.outputStream().use { out ->
+                if (!cropped.compress(Bitmap.CompressFormat.JPEG, 92, out)) return null
+            }
+            if (tmp.renameTo(file)) file else {
+                tmp.delete()
+                null
+            }
+        } finally {
+            if (cropped !== bitmap) cropped.recycle()
+        }
+    }
+
+    private fun decodeBitmap(bytes: ByteArray, maxSize: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / sample > maxSize * 2 || bounds.outHeight / sample > maxSize * 2) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
+
+    private fun decodeUriBitmap(uri: Uri, maxSize: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        appContext.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / sample > maxSize * 2 || bounds.outHeight / sample > maxSize * 2) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return appContext.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }
+
     private fun download(url: String, maxBytes: Long): ByteArray {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
