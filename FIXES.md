@@ -1112,7 +1112,7 @@
   - мелочи: `smallestScreenSize` в `configChanges` (L-14), `screenReceiver` — `RECEIVER_NOT_EXPORTED` (L-18), `clearOld` на IO (L-19), `setIntent` в `onNewIntent` (L-20), очистка orphan `appWidgetId` после загрузки настроек (L-11), актуальные строки «Что нового».
 - **Тесты:** 142 юнит-теста (+2 AppLock: PBKDF2/legacy, +2 PinThrottle, +3 SettingsBackup: v2 без хешей, v1-хеши не восстанавливаются, лимиты списков), lint 0 errors / 0 warnings, `connectedDebugAndroidTest` — 26/26.
 - **Проверено на Realme (1.4.0, update 1.3.0 → 1.4.0):** `Что нового` с новыми строками; на главном экране системные обои (скриншот: RGB-разброс по сетке 63, синие тона — не однотонный фон `#0B0E13`); `FATAL` в logcat нет; после connected-тестов установлен release 1.4.0 (fresh, онбординг).
-- Версия `1.4.0` (versionCode 157); APK `CleanYouPhone-1.4.0.apk`, 2 279 500 байт, sha256 `5ac27957c24fb00e0b564a2f73d1fb0bd9f441d97c2e42b0c56a14723c395e43`.
+- Версия `1.4.0` (versionCode 157), коммит `cb571b2`, тег `v1.4.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v1.4.0 (id 505399384); APK `CleanYouPhone-1.4.0.apk`, 2 279 500 байт, sha256 `5ac27957c24fb00e0b564a2f73d1fb0bd9f441d97c2e42b0c56a14723c395e43`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
