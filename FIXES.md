@@ -1212,7 +1212,7 @@
 - **Микрокопирайт по `COPY.md`:** `widget_clock_tile` / `widget_weather_tile` — убрано «как в iOS / iOS-style tile» (RU: «Часы (плитка)», «Погода (плитка)»; EN: «Clock (tile)», «Weather (tile)»); `widget_weather_hi_lo` — двойной пробел заменён на « · » (RU «Д %1$d° · Н %2$d°», EN «H %1$d° · L %2$d°»). `tools/check_strings.py` — OK (420 ключей).
 - **Проверено на Realme (65b23150, Android 14):** release 2.2.1 установлен поверх 2.2.0 — главный экран и виджет отрисованы, `FATAL` нет; после `connected`-тестов — fresh-установка 2.2.1: онбординг → «Что нового» → HOME, `FATAL` нет, `stayon false`, `wm size/density` физические. TECNO `192.168.1.241:5555` в этот раз недоступен (connect: ошибка 10060) — смоук не проводился.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**157 юнит-тестов**, lint 0/0, `design-stop` 0 замечаний); `connectedDebugAndroidTest` — 26/26.
-- Версия `2.2.1` (versionCode 167); APK `CleanYouPhone-2.2.1.apk`, 2 326 956 байт, sha256 `ba653bbde6d71f9c7f55ffeb0d380c357314183e5aeb0204e9e23ba7f0d921ec`.
+- Версия `2.2.1` (versionCode 167), коммит `0c3e405`, тег `v2.2.1`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.2.1 (id 505765275); APK `CleanYouPhone-2.2.1.apk`, 2 326 956 байт, sha256 `ba653bbde6d71f9c7f55ffeb0d380c357314183e5aeb0204e9e23ba7f0d921ec`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
