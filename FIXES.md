@@ -1244,7 +1244,7 @@
 - **Замены:** `Season.kt` (`palette()` собирает `SeasonPalette` из `SeasonPalettes`), `SeniorHomeScreen.kt` (`seniorPalette()` + SOS-кнопка), `DashboardScreen.kt` (`weatherGradient` → `WeatherGradients.sky`), `BuiltInWidgets.kt` (`widgetWeatherGradient` → `WeatherGradients.widget`, цвета часов и glow → `WidgetColors`).
 - **`DesignRulesTest`:** `LEGACY_HEX_FILES = emptySet()` — теперь ни один UI-файл вне `ui/theme` не может содержать `Color(0x…)`; тест проходит (166 тестов, 0 падений).
 - **Проверено:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**166 тестов**, lint 0/0, `design-stop` чисто, `check_strings` 423 ключа); `connectedDebugAndroidTest` — 26/26. Realme (65b23150): 2.4.1 установлен поверх 2.4.0 — главный экран и виджет часов/погоды без визуальных изменений (скриншот), `FATAL` нет; fresh-установка 2.4.1 — онбординг → «Что нового» (кнопка «Готово» срабатывает по прежним координатам) → HOME, `FATAL` нет, `stayon false`, `wm` физические. TECNO (Android 16): 2.4.1 установлен, запуск, «Что нового», `FATAL`/AGSL нет, `stayon false`.
-- Версия `2.4.1` (versionCode 170); APK `CleanYouPhone-2.4.1.apk`, 2 359 520 байт, sha256 `0a3eaac3875bff492013c87104d1e02526eadc810f6e0f7db465e63ba55c3319`.
+- Версия `2.4.1` (versionCode 170), коммит `f4adf43`, тег `v2.4.1`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.4.1 (id 505881673); APK `CleanYouPhone-2.4.1.apk`, 2 359 520 байт, sha256 `0a3eaac3875bff492013c87104d1e02526eadc810f6e0f7db465e63ba55c3319`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
