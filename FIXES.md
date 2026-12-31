@@ -1186,7 +1186,7 @@
 - **Проверено на TECNO LJ7 (Android 16, SDK 36):** 2.1.1 установлен; подписи на главном («Часы», «Погода», «Nine», «Покупки», «Voice», «AIMP» и др.) стали белыми на тёмном фоне (скриншот), `FATAL` нет. Примечание: во время проверки устройство уходило в secure-локскрин (screencap = чёрный кадр) — разблокировано, настройки экрана возвращены (`screen_off_timeout 30000`, `screen_brightness_mode 1`, `screen_brightness 10`, `stayon false`).
 - **Проверено на Realme (65b23150, Android 14):** fresh-установка 2.1.1 — онбординг, «Что нового» (пункты построчно, скриншот), главный экран (подписи белые), `FATAL` нет, `stayon false`, `wm size/density` физические.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**143 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26. Замечание окружения: Gradle-демон один раз упал по OOM на `assembleDebug` — повтор успешен.
-- Версия `2.1.1` (versionCode 165); APK `CleanYouPhone-2.1.1.apk`, 2 326 716 байт, sha256 `56de8e1630483d4995691b661dc080d8c545c46a21f494c7e930cbbce9eee067`.
+- Версия `2.1.1` (versionCode 165), коммит `ec6bc77`, тег `v2.1.1`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.1.1 (id 505656248); APK `CleanYouPhone-2.1.1.apk`, 2 326 716 байт, sha256 `56de8e1630483d4995691b661dc080d8c545c46a21f494c7e930cbbce9eee067`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
