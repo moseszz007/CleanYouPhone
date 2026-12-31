@@ -154,6 +154,17 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun drawerHistoryTogglesRoundTrip() {
+        val off = LauncherSettings(showRecentInDrawer = false, showFrequentInDrawer = false)
+        val payload = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(off)))
+        assertEquals(false, payload.showRecentInDrawer)
+        assertEquals(false, payload.showFrequentInDrawer)
+        val defaults = requireNotNull(SettingsBackup.fromJson(SettingsBackup.toJson(LauncherSettings())))
+        assertNull(defaults.showRecentInDrawer)
+        assertNull(defaults.showFrequentInDrawer)
+    }
+
+    @Test
     fun gestureActionsNormalize() {
         assertEquals(GestureActions.SEARCH, GestureActions.normalize("search", GestureActions.DRAWER))
         assertEquals(GestureActions.DRAWER, GestureActions.normalize("bad", GestureActions.DRAWER))

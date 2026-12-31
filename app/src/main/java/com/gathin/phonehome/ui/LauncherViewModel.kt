@@ -745,6 +745,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setShowRecentInDrawer(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock { settingsRepository.setShowRecentInDrawer(enabled) }
+        }
+    }
+
+    fun setShowFrequentInDrawer(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsMutex.withLock { settingsRepository.setShowFrequentInDrawer(enabled) }
+        }
+    }
+
+    fun clearLaunchHistory() {
+        _recentPackages.value = emptyList()
+        viewModelScope.launch {
+            settingsMutex.withLock { settingsRepository.clearLaunchCounts() }
+        }
+    }
+
     fun setEffectsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsMutex.withLock {

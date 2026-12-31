@@ -45,6 +45,8 @@ data class BackupPayload(
     val glassEffect: Boolean? = null,
     val drawerBlur: Int? = null,
     val showPageIndicator: Boolean? = null,
+    val showRecentInDrawer: Boolean? = null,
+    val showFrequentInDrawer: Boolean? = null,
     val iconShape: String? = null,
     val weatherEnabled: Boolean? = null,
     val weatherCity: String? = null,
@@ -109,6 +111,8 @@ object SettingsBackup {
         root.put("glassEffect", settings.glassEffect)
         if (settings.drawerBlur != DrawerBlur.DEFAULT) root.put("drawerBlur", settings.drawerBlur)
         if (!settings.showPageIndicator) root.put("showPageIndicator", false)
+        if (!settings.showRecentInDrawer) root.put("showRecentInDrawer", false)
+        if (!settings.showFrequentInDrawer) root.put("showFrequentInDrawer", false)
         root.put("iconShape", settings.iconShape)
         root.put("weatherEnabled", settings.weatherEnabled)
         root.put("weatherCity", settings.weatherCity)
@@ -226,6 +230,12 @@ object SettingsBackup {
             } else null,
             showPageIndicator = if (root.has("showPageIndicator")) {
                 root.optBoolean("showPageIndicator", true)
+            } else null,
+            showRecentInDrawer = if (root.has("showRecentInDrawer")) {
+                root.optBoolean("showRecentInDrawer", true)
+            } else null,
+            showFrequentInDrawer = if (root.has("showFrequentInDrawer")) {
+                root.optBoolean("showFrequentInDrawer", true)
             } else null,
             iconShape = if (root.has("iconShape")) {
                 root.optString("iconShape").takeIf { value ->

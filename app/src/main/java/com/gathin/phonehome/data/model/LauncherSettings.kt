@@ -9,6 +9,9 @@ data class LauncherSettings(
     val homeMode: HomeMode = HomeMode.DRAWER,
     val homePages: Int = 1,
     val showPageIndicator: Boolean = true,
+    /** Privacy: show the Recent / Frequently used rows above the alphabet in the app drawer. */
+    val showRecentInDrawer: Boolean = true,
+    val showFrequentInDrawer: Boolean = true,
     val screenOrder: List<String> = emptyList(),
     val effectsEnabled: Boolean = true,
     val lightMode: Boolean = false,

@@ -972,16 +972,20 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         AppDrawer(
                             query = query,
                             apps = filteredApps,
-                            recentApps = remember(recentPackages, allApps) {
-                                recentPackages.mapNotNull { pkg ->
+                            recentApps = remember(recentPackages, allApps, settings.showRecentInDrawer) {
+                                if (!settings.showRecentInDrawer) emptyList()
+                                else recentPackages.mapNotNull { pkg ->
                                     allApps.firstOrNull { it.packageName == pkg && it.packageName !in settings.hiddenPackages }
                                 }
                             },
-                            frequentApps = remember(frequentPackages, allApps, recentPackages) {
-                                val exclude = recentPackages.toSet()
-                                frequentPackages.mapNotNull { pkg ->
-                                    if (pkg in exclude) null
-                                    else allApps.firstOrNull { it.packageName == pkg && it.packageName !in settings.hiddenPackages }
+                            frequentApps = remember(frequentPackages, allApps, recentPackages, settings.showFrequentInDrawer) {
+                                if (!settings.showFrequentInDrawer) emptyList()
+                                else {
+                                    val exclude = recentPackages.toSet()
+                                    frequentPackages.mapNotNull { pkg ->
+                                        if (pkg in exclude) null
+                                        else allApps.firstOrNull { it.packageName == pkg && it.packageName !in settings.hiddenPackages }
+                                    }
                                 }
                             },
                             columns = layoutSpec.drawerColumns,
@@ -1333,6 +1337,9 @@ private fun LauncherSettingsLayer(
         onHomeMode = viewModel::setHomeMode,
         onHomePages = viewModel::setHomePages,
         onPageIndicator = viewModel::setShowPageIndicator,
+        onShowRecentInDrawer = viewModel::setShowRecentInDrawer,
+        onShowFrequentInDrawer = viewModel::setShowFrequentInDrawer,
+        onClearLaunchHistory = viewModel::clearLaunchHistory,
         onEffects = viewModel::setEffectsEnabled,
         onLightMode = viewModel::setLightMode,
         onIconSize = viewModel::setIconSize,

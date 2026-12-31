@@ -106,6 +106,9 @@ fun LauncherSettingsScreen(
     onHomeMode: (HomeMode) -> Unit,
     onHomePages: (Int) -> Unit,
     onPageIndicator: (Boolean) -> Unit = {},
+    onShowRecentInDrawer: (Boolean) -> Unit = {},
+    onShowFrequentInDrawer: (Boolean) -> Unit = {},
+    onClearLaunchHistory: () -> Unit = {},
     onEffects: (Boolean) -> Unit,
     onLightMode: (Boolean) -> Unit,
     onIconSize: (Int) -> Unit,
@@ -353,6 +356,27 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_show_page_indicator),
                         checked = settings.showPageIndicator,
                         onCheckedChange = onPageIndicator
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_drawer_recent),
+                        checked = settings.showRecentInDrawer,
+                        onCheckedChange = onShowRecentInDrawer
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_drawer_frequent),
+                        checked = settings.showFrequentInDrawer,
+                        onCheckedChange = onShowFrequentInDrawer
+                    )
+                }
+                item {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_clear_launch_history),
+                        selected = false,
+                        onClick = onClearLaunchHistory
                     )
                 }
                 item {

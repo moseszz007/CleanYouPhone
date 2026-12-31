@@ -101,6 +101,7 @@ components:
   folder-tile:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/FolderTile.kt"
     labelColor: "LocalLabelColor (эффективная яркость обоев + скрайма) или onBackground"
+    large: "папка 2x2: квадратная плитка aspectRatio(1f) (radius {rounded.l}), подпись вынесена ПОД плитку тем же стилем labelMedium 12 sp + shadow, что у одиночных иконок и малых папок"
   dock:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/DockBar.kt"
     corner: "{rounded.xl}"

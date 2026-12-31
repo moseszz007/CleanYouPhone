@@ -42,6 +42,8 @@ class SettingsRepository(context: Context) {
         val homeMode = stringPreferencesKey("home_mode")
         val homePages = intPreferencesKey("home_pages")
         val pageIndicator = booleanPreferencesKey("page_indicator")
+        val showRecentInDrawer = booleanPreferencesKey("drawer_recent_enabled")
+        val showFrequentInDrawer = booleanPreferencesKey("drawer_frequent_enabled")
         val screenOrder = stringPreferencesKey("screen_order")
         val effectsEnabled = booleanPreferencesKey("effects_enabled")
         val lightMode = booleanPreferencesKey("light_mode")
@@ -103,6 +105,8 @@ class SettingsRepository(context: Context) {
                 homeMode = HomeMode.fromKey(prefs[Keys.homeMode]),
                 homePages = (prefs[Keys.homePages] ?: 1).coerceIn(1, 6),
                 showPageIndicator = prefs[Keys.pageIndicator] ?: true,
+                showRecentInDrawer = prefs[Keys.showRecentInDrawer] ?: true,
+                showFrequentInDrawer = prefs[Keys.showFrequentInDrawer] ?: true,
                 screenOrder = prefs[Keys.screenOrder]
                     ?.split(",")
                     ?.map { it.trim() }
@@ -192,6 +196,19 @@ class SettingsRepository(context: Context) {
 
     suspend fun setShowPageIndicator(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.pageIndicator] = enabled }
+    }
+
+    suspend fun setShowRecentInDrawer(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.showRecentInDrawer] = enabled }
+    }
+
+    suspend fun setShowFrequentInDrawer(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.showFrequentInDrawer] = enabled }
+    }
+
+    /** Forgets launch counts and the session's Recent list (privacy). */
+    suspend fun clearLaunchCounts() {
+        appContext.launcherDataStore.edit { it.remove(Keys.launchCounts) }
     }
 
     suspend fun setScreenOrder(packages: List<String>) {
@@ -469,6 +486,8 @@ class SettingsRepository(context: Context) {
             payload.glassEffect?.let { prefs[Keys.glass] = it }
             payload.drawerBlur?.let { prefs[Keys.drawerBlur] = DrawerBlur.normalize(it) }
             payload.showPageIndicator?.let { prefs[Keys.pageIndicator] = it }
+            payload.showRecentInDrawer?.let { prefs[Keys.showRecentInDrawer] = it }
+            payload.showFrequentInDrawer?.let { prefs[Keys.showFrequentInDrawer] = it }
             payload.iconShape?.let { prefs[Keys.iconShape] = IconShapeOption.fromKey(it).key }
             payload.weatherEnabled?.let { prefs[Keys.weatherEnabled] = it }
             payload.weatherCity?.let { prefs[Keys.weatherCity] = it }

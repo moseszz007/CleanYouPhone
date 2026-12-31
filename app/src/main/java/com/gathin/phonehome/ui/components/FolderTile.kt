@@ -90,104 +90,115 @@ fun FolderTile(
         folder.packages.size
     )
     if (wide) {
-        // Large folders fill the whole 2x2 grid zone (166x204dp on phones, not a square), so the
-        // preview gets the full height: 2-column icons can grow to the column width and the gap
-        // between them stays small instead of a large hole.
+        // Large folder: the glass tile is square (2 columns wide = 2 rows tall) and the label sits
+        // OUTSIDE the frame, exactly like single icons and small folders.
         Column(
             modifier = modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(26.dp))
-                .then(
-                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.L)
-                    else Modifier.iosGlassSurface(cornerRadius = AppShapes.L)
-                )
+                .clip(RoundedCornerShape(20.dp))
                 .then(clickModifier)
-                .padding(10.dp)
+                .padding(vertical = if (showLabel) 7.dp else 6.dp, horizontal = 4.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.Center
         ) {
-            BoxWithConstraints(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                if (preview.isEmpty()) {
-                    Icon(
-                        imageVector = Icons.Outlined.Folder,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(40.dp)
+                    .aspectRatio(1f)
+                    .then(
+                        if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.L)
+                        else Modifier.iosGlassSurface(cornerRadius = AppShapes.L)
                     )
-                } else {
-                    val layout = FolderPreview.spec(preview.size)
-                    val cols = layout.columns
-                    val rows = layout.rows.coerceAtLeast(1)
-                    val gap = if (cols == 2) 8.dp else 6.dp
-                    val cellW = (maxWidth - gap * (cols - 1)) / cols
-                    val cellH = (maxHeight - gap * (rows - 1)) / rows
-                    // Icons fill the folder tile edges (grid-aligned): for 2-column folders the
-                    // icons grow up to the column width so two icons never leave a huge hole in
-                    // the middle, and rows keep the same small gap as the columns.
-                    val mini = minOf(cellW, cellH, 72.dp).coerceAtLeast(14.dp)
-                    // 3-column folders with two rows spread the rows evenly over the taller tile;
-                    // 2-column folders keep the normal small row gap (icons already fill the width).
-                    val spacedEvenly = cols == 3 && rows == 2
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = if (spacedEvenly) Arrangement.SpaceEvenly else Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        preview.chunked(cols).forEachIndexed { index, row ->
-                            if (index > 0 && !spacedEvenly) Spacer(Modifier.height(gap))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                row.forEach { app ->
-                                    AppIcon(
-                                        app = app,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier
-                                            .size(mini)
-                                            .clip(iconShapeFor(LocalIconShape.current, mini))
-                                    )
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    if (preview.isEmpty()) {
+                        Icon(
+                            imageVector = Icons.Outlined.Folder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(40.dp)
+                        )
+                    } else {
+                        val layout = FolderPreview.spec(preview.size)
+                        val cols = layout.columns
+                        val rows = layout.rows.coerceAtLeast(1)
+                        val gap = if (cols == 2) 8.dp else 6.dp
+                        val cellW = (maxWidth - gap * (cols - 1)) / cols
+                        val cellH = (maxHeight - gap * (rows - 1)) / rows
+                        val mini = minOf(cellW, cellH, 72.dp).coerceAtLeast(14.dp)
+                        val spacedEvenly = cols == 3 && rows == 2
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = if (spacedEvenly) Arrangement.SpaceEvenly else Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            preview.chunked(cols).forEachIndexed { index, row ->
+                                if (index > 0 && !spacedEvenly) Spacer(Modifier.height(gap))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    row.forEach { app ->
+                                        AppIcon(
+                                            app = app,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier
+                                                .size(mini)
+                                                .clip(iconShapeFor(LocalIconShape.current, mini))
+                                        )
+                                    }
+                                    repeat(cols - row.size) { Spacer(Modifier.size(mini)) }
                                 }
-                                repeat(cols - row.size) { Spacer(Modifier.size(mini)) }
                             }
                         }
                     }
-                }
-                NotificationBadge(
-                    count = badgeCount,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 2.dp, y = (-2).dp)
-                )
-                if (previewSpec.overflow > 0) {
-                    Text(
-                        text = "+" + previewSpec.overflow,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.BottomEnd)
+                    NotificationBadge(
+                        count = badgeCount,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 2.dp, y = (-2).dp)
                     )
+                    if (previewSpec.overflow > 0) {
+                        Text(
+                            text = "+" + previewSpec.overflow,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.align(Alignment.BottomEnd)
+                        )
+                    }
                 }
             }
-            Text(
-                text = folder.name,
-                maxLines = if (LocalTwoLineLabels.current) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleSmall,
-                color = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(top = 6.dp)
-            )
+            if (showLabel) {
+                val labelColor = LocalLabelColor.current ?: MaterialTheme.colorScheme.onBackground
+                val labelShadow = if (labelColor.luminance() < 0.5f) {
+                    Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 1.5f), 6f)
+                } else {
+                    Shadow(Color.White.copy(alpha = 0.85f), Offset(0f, 1f), 5f)
+                }
+                Text(
+                    text = folder.name,
+                    maxLines = if (LocalTwoLineLabels.current) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = (12 * labelScale).sp,
+                        shadow = labelShadow
+                    ),
+                    color = labelColor,
+                    modifier = Modifier.padding(top = 5.dp)
+                )
+            }
         }
         return
     }

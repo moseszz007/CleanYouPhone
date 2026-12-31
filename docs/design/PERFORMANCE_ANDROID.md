@@ -29,6 +29,8 @@
   при `effects==false` не создаётся.
 - Не читать `State` в композиции там, где достаточно лямбды слоя (`HomePageParallax`, `LaunchRevealState`).
 - Тяжёлые размытия — только предразмытый кроп (S-вариант), без per-frame blur.
+- HWUI-кэш `Scratch/RenderTarget` держит ~23–24 МБ промежуточных слоёв (18–40 записей) и помечен purgeable
+  (Realme 22.8 МБ / 15.8 МБ purgeable, TECNO 24.3 МБ / 34.5 МБ purgeable) — это ограниченный кэш, а не утечка.
 
 ## Чек-лист перф-ревью (improve-animations/performance → отчёт)
 - [ ] Есть замер `am start -W` до/после и хотя бы один проход по экрану (systrace/jank — по возможности).
