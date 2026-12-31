@@ -109,8 +109,10 @@ fun ClockWidget(
                     .weight(1f)
                     .then(
                         if (onClockClick != null) {
+                            // No own rounded clip here: the clickable box is exactly the text box, so the
+                            // 16 dp corner arc sliced the first/last glyph sitting in the corner. The card
+                            // itself already clips its content to the big rounded shape.
                             Modifier
-                                .clip(RoundedCornerShape(16.dp))
                                 .clickable(
                                     onClickLabel = stringResource(R.string.widget_clock_open),
                                     onClick = onClockClick
@@ -155,8 +157,9 @@ fun ClockWidget(
                         .widthIn(max = if (compact) 112.dp else 136.dp)
                         .then(
                             if (onWeatherClick != null) {
+                                // Same fix as the clock column: clipping the exact text box with a 16 dp
+                                // radius cut the last letter of the city ("Пенза" -> "Пенз|").
                                 Modifier
-                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable(
                                         onClickLabel = stringResource(R.string.widget_weather_next_city),
                                         onClick = onWeatherClick

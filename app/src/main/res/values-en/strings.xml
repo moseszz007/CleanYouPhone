@@ -458,4 +458,5 @@
     <string name="settings_dynamic_color">System colour (Material You)</string>
     <string name="drawer_results_count">Found: %1$d</string>
     <string name="drawer_nothing_found">Nothing found</string>
+    <string name="drawer_recent_title">Recent</string>
 </resources>

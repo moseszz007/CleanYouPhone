@@ -226,6 +226,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _launchError = MutableStateFlow<String?>(null)
     val launchError: StateFlow<String?> = _launchError.asStateFlow()
     private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
+    private val _recentPackages = MutableStateFlow<List<String>>(emptyList())
+    val recentPackages: StateFlow<List<String>> = _recentPackages.asStateFlow()
     val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
     fun openFolderPicker(app: AppInfo) { _folderPickerApp.value = app }
     fun closeFolderPicker() { _folderPickerApp.value = null }
@@ -603,6 +605,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launchShortcut(app: AppInfo, shortcut: AppShortcut) {
+        rememberRecent(app.packageName)
         if (!shortcutRepository.launch(app.packageName, shortcut.id)) {
             _launchError.value = getApplication<Application>().getString(R.string.vm_shortcut_unavailable)
         }
@@ -1051,10 +1054,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** Most-recently-launched apps first (in-memory, max 8): powers the "Recent" row in the drawer. */
+    private fun rememberRecent(packageName: String) {
+        _recentPackages.value = (listOf(packageName) + _recentPackages.value.filterNot { it == packageName }).take(8)
+    }
+
     fun launch(app: AppInfo) {
         // Settle the drawer before leaving, so coming back home shows a ready screen.
         if (_drawerOpen.value) _drawerOpen.value = false
         if (_query.value.isNotEmpty()) _query.value = ""
+        rememberRecent(app.packageName)
         val context = getApplication<Application>()
         val ok = runCatching {
             context.startActivity(PackageUtils.launchIntent(app.packageName, app.activityName))

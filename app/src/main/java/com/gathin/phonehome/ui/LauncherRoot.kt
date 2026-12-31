@@ -126,6 +126,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val searchFocus by viewModel.searchFocus.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
+    val recentPackages by viewModel.recentPackages.collectAsStateWithLifecycle()
     val selected by viewModel.selectedApp.collectAsStateWithLifecycle()
     val selectedAnchor by viewModel.selectedAnchor.collectAsStateWithLifecycle()
     val settingsOpen by viewModel.settingsOpen.collectAsStateWithLifecycle()
@@ -930,6 +931,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         AppDrawer(
                             query = query,
                             apps = filteredApps,
+                            recentApps = remember(recentPackages, allApps) {
+                                recentPackages.mapNotNull { pkg ->
+                                    allApps.firstOrNull { it.packageName == pkg && it.packageName !in settings.hiddenPackages }
+                                }
+                            },
                             columns = layoutSpec.drawerColumns,
                             background = if (effectsOn) drawerBackground else null,
                             showLabels = !settings.hideLabels,

@@ -460,4 +460,5 @@
     <string name="settings_dynamic_color">Цвет системы (Material You)</string>
     <string name="drawer_results_count">Найдено: %1$d</string>
     <string name="drawer_nothing_found">Ничего не найдено</string>
+    <string name="drawer_recent_title">Недавние</string>
 </resources>

@@ -107,6 +107,7 @@ import kotlin.math.abs
 fun AppDrawer(
     query: String,
     apps: List<AppInfo>,
+    recentApps: List<AppInfo> = emptyList(),
     columns: Int,
     background: ImageBitmap?,
     showLabels: Boolean = true,
@@ -122,6 +123,11 @@ fun AppDrawer(
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     LaunchedEffect(query) {
+        gridState.scrollToItem(0)
+    }
+    // A new Recent row is inserted ABOVE the alphabet sections. LazyGrid keeps the previous first
+    // visible item ("Д") anchored, which hid the new row above the viewport - scroll back to the top.
+    LaunchedEffect(recentApps) {
         gridState.scrollToItem(0)
     }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -195,6 +201,8 @@ fun AppDrawer(
         }
         positions
     }
+    // The "Recent" block is rendered before the alphabet sections, so the letter index bar must skip it.
+    val recentIndexOffset = if (query.isBlank() && recentApps.isNotEmpty()) 1 + recentApps.size else 0
     var drag by remember { mutableFloatStateOf(0f) }
     val tileBounds = remember { mutableMapOf<String, Rect>() }
 
@@ -577,6 +585,31 @@ fun AppDrawer(
                             )
                         }
                     }
+                    if (query.isBlank() && recentApps.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "recent_header") {
+                            Text(
+                                text = stringResource(R.string.drawer_recent_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                            )
+                        }
+                        itemsIndexed(
+                            items = recentApps,
+                            span = { _, _ -> GridItemSpan(1) },
+                            key = { _, app -> "recent_" + app.key }
+                        ) { _, app ->
+                            AppTile(
+                                app = app,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned { tileBounds[app.key] = it.boundsInRoot() },
+                                showLabel = showLabels,
+                                onClick = { onLaunch(app) },
+                                onLongClick = { onLongPress(app, tileBounds[app.key]) }
+                            )
+                        }
+                    }
                     itemsIndexed(
                         items = items,
                         span = { _, item ->
@@ -632,7 +665,7 @@ fun AppDrawer(
                                     letterAt(down.position.y)?.let { letter ->
                                         activeLetter = letter
                                         indexJob?.cancel()
-                                        indexJob = scope.launch { gridState.scrollToItem(headerPositions[letter] ?: 0) }
+                                        indexJob = scope.launch { gridState.scrollToItem((headerPositions[letter] ?: 0) + recentIndexOffset) }
                                     }
                                     while (true) {
                                         val event = awaitPointerEvent()
@@ -644,7 +677,7 @@ fun AppDrawer(
                                                 if (letter != activeLetter) {
                                                     activeLetter = letter
                                                     indexJob?.cancel()
-                                                    indexJob = scope.launch { gridState.scrollToItem(headerPositions[letter] ?: 0) }
+                                                    indexJob = scope.launch { gridState.scrollToItem((headerPositions[letter] ?: 0) + recentIndexOffset) }
                                                 }
                                             }
                                         }
