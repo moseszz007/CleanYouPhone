@@ -1141,7 +1141,7 @@
 - Отложено (нужен рефактор `AppDrawer`/списка настроек): «Недавние» в шторке, поиск по настройкам, 2 колонки настроек на планшете — перенесено в следующий этап.
 - `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**142 юнит-теста**, lint 0/0); `connectedDebugAndroidTest` — 26/26.
 - **Проверено на Realme (1.7.0, fresh):** онбординг → «Что нового» → главный экран (карточка часов без капсулы, система обоев/стекло на месте); `FATAL` нет (скриншот `cyp_170_home.png`).
-- Версия `1.7.0` (versionCode 160); APK `CleanYouPhone-1.7.0.apk`, 2 307 908 байт, sha256 `19157824d98ae3c0722c2808bfee22be028f0f38a3d1b3064e5cb519093d060e`.
+- Версия `1.7.0` (versionCode 160), коммит `912ddb3`, тег `v1.7.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v1.7.0 (id 505429816); APK `CleanYouPhone-1.7.0.apk`, 2 307 908 байт, sha256 `19157824d98ae3c0722c2808bfee22be028f0f38a3d1b3064e5cb519093d060e`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
