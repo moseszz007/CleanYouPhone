@@ -1340,6 +1340,12 @@
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**175 юнит-тестов**, lint 0/0, `design-stop` чисто, `check_strings` 452); `connectedDebugAndroidTest` — 28/28.
 - Версия `2.13.0` (versionCode 180), коммит `83b11d7`, тег `v2.13.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.13.0 (id 506081119); APK `CleanYouPhone-2.13.0.apk`, 2 429 897 байт, sha256 `d8a6151b03854da9df3a40b4c60e52c80434786c7e2d4c6e6d197aa54852862d`.
 
+## Доработка 152 (01.01.2027) — v2.13.1: летящая иконка при перетаскивании рисуется поверх кнопок «О приложении»/«Удалить»
+- **Фикс наложения при драге (`HomeGrid`):** летящая иконка была `zIndex(2f)` при целях драга `zIndex(3f)` — иконка уходила ПОД кнопки «О приложении»/«Удалить». Иконке задан `zIndex(4f)` — теперь она перекрывает кнопки при наведении (цели остаются видимыми вокруг неё).
+- **Проверено на Realme (65b23150):** mid-drag скриншот — иконка «Заметки» поверх красной кнопки «Удалить» (виден красный ободок цели вокруг иконки), зелёная «О приложении» рядом; после отмены драга в пустое место иконка остаётся на главном, `FATAL` нет.
+- **Проверки:** `testDebugUnitTest lintDebug` — **175 юнит-тестов**, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28; `assembleRelease` OK.
+- Версия `2.13.1` (versionCode 181); APK `CleanYouPhone-2.13.1.apk`, 2 429 897 байт, sha256 `753fe323aedda56d5cabcbea34e3e6ce3dc5b848b70c43d22136be7f79299d2d`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

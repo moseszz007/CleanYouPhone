@@ -1433,7 +1433,7 @@ fun HomeGrid(
                         )
                     }
                     .size(80.dp)
-                    .zIndex(2f)
+                    .zIndex(4f)
                     .graphicsLayer {
                         val lift = if (effects) 1.15f else 1.05f
                         scaleX = lift
