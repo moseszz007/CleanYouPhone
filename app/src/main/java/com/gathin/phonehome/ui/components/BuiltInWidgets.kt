@@ -102,7 +102,6 @@ fun BuiltInWidgetsColumn(
     val clockWeather = if (weatherTileShown) null else weather
     val clockLabel = stringResource(R.string.widget_label_clock)
     val weatherLabel = stringResource(R.string.widget_label_weather)
-    val forecastLabel = stringResource(R.string.widget_label_forecast)
     // Respect the order chosen on page 0: the big card takes a full row, small tiles pair up in rows of two.
     val rows = remember(ordered) {
         val result = ArrayList<List<String>>()
@@ -157,7 +156,7 @@ fun BuiltInWidgetsColumn(
                             Text(
                                 text = when (token) {
                                     HomeWidgets.WEATHER_TILE -> weatherLabel
-                                    HomeWidgets.WEATHER_FORECAST -> forecastLabel
+                                    HomeWidgets.WEATHER_FORECAST -> weatherLabel
                                     else -> clockLabel
                                 },
                                 style = MaterialTheme.typography.labelMedium.copy(
@@ -295,7 +294,7 @@ fun ClockWidget(
     ) {
         val density = LocalDensity.current
         val sidePx = with(density) { maxWidth.toPx() }
-        val timeSize = with(density) { (sidePx * 0.36f).toSp() }
+        val timeSize = with(density) { (sidePx * 0.32f).toSp() }
         val dateSize = with(density) { (sidePx * 0.07f).toSp() }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(

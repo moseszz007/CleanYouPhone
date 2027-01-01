@@ -68,7 +68,6 @@
 <string name="widget_weather_forecast">Погода (прогноз на 4 дня)</string>
     <string name="widget_label_clock">Часы</string>
     <string name="widget_label_weather">Погода</string>
-<string name="widget_label_forecast">Прогноз</string>
     <string name="widget_weather_hi_lo">Д %1$d° · Н %2$d°</string>
 <string name="widget_weather_low_high">Н:%1$d° Д:%2$d°</string>
 <string name="widget_weather_high_short">Д:%1$d°</string>

@@ -1294,6 +1294,13 @@
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**172 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 435); `connectedDebugAndroidTest` — 26/26. Замечания: Gradle-демон падал (OOM) — повторы успешны; `DesignRulesTest.noNewUiFileUsesRawHexColors` поймал raw hex в `BuiltInWidgets.kt` — цвета вынесены в `WidgetColors`; после первого прогона исправлены явные `lineHeight` (дефолтный 24 sp обрезал нижнюю строку плиток) и размер времени 0.38→0.36 стороны, чтобы не задевать кольцо штрихов.
 - Версия `2.9.0` (versionCode 175), коммит `d36b0f7`, тег `v2.9.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.9.0 (id 506022274); APK `CleanYouPhone-2.9.0.apk`, 2 420 057 байт, sha256 `5c4e33d96a97e2d760c9fdb628886ce8207ee7d5e8213457fbd50f433e1308f6`.
 
+## Доработка 147 (01.01.2027) — v2.9.1: время в плитке часов чуть меньше, плитка прогноза подписана «Погода»
+- **Плитка часов (`ClockWidget`):** размер времени 0.32 стороны вместо 0.36 (запас до кольца штрихов больше, цифры по-прежнему ~30% стороны, Barlow Condensed SemiBold tnum, дата 7% стороны).
+- **Подпись плитки прогноза:** под плиткой «Погода (прогноз на 4 дня)» теперь «Погода», как и у «Погода (сейчас)» (`BuiltInWidgetsColumn`: обе погодные плитки используют `widget_label_weather`; строка `widget_label_forecast` удалена, 434 ключа RU/EN). В настройках и «Порядке виджетов» названия остались различимыми: «Погода (сейчас)» / «Погода (прогноз на 4 дня)».
+- **Проверено на Realme (65b23150):** включены «Цифровая плитка часов» и «Погода (прогноз на 4 дня)» — время 04:50 с запасом внутри кольца, под прогнозной плиткой подпись «Погода» (скриншот), `FATAL` нет; fresh 2.9.1 после connected-тестов (онбординг → «Что нового» → HOME), `stayon false`, `wm` физические. TECNO (Android 16): 2.9.1 установлен (`2.9.1-compose`).
+- **Проверки:** `testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**172 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 434); `connectedDebugAndroidTest` — 26/26; `assembleRelease` OK.
+- Версия `2.9.1` (versionCode 176); APK `CleanYouPhone-2.9.1.apk`, 2 419 609 байт, sha256 `7868bbc43530259d2c475c9f7fb4706958d6e1d87cb75963d10b0fcbc98113bf`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

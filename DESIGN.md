@@ -116,11 +116,12 @@ components:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/BuiltInWidgets.kt (IosWeatherTile, IosWeatherForecastTile)"
     corner: "{rounded.xl}"
     single-day: "iOS-стиль: вертикальный градиент по коду погоды (темнее сверху), город 14 sp SemiBold, температура 46 sp Light, иконка 20 dp, условие 13 sp, строка мин/макс 11 sp"
-    forecast: "iOS-стиль: город + иконка, температура 36 sp, день/ночь 12 sp справа, 4 дня (день 32 dp, иконка 15 dp, мин 12 sp 62%, макс 12 sp SemiBold)"
+    forecast: "iOS-стиль: город + иконка, температура 34 sp, день/ночь 12 sp справа, 4 дня (день 32 dp, иконка 15 dp, мин 12 sp 62%, макс 12 sp SemiBold)"
+    labels: "под плитками обе подписаны «Погода» (weatherLabel); в настройках и «Порядке виджетов» — «Погода (сейчас)» и «Погода (прогноз на 4 дня)»"
   clock-digital-tile:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/BuiltInWidgets.kt (ClockWidget)"
     corner: "18% стороны"
-    face: "заливка #0F2033 alpha 0.9; 60 штрихов по периметру скруглённого прямоугольника (PathMeasure, inset 5%, длина 6%, толщина 1.2%, round) к центру; секунды по часовой стрелке от верха: прошедшие alpha 1.0, остальные 0.25, читается только в фазе рисования; время Barlow Condensed SemiBold (res/font/barlow_condensed_semi_bold.ttf, OFL) tnum 38% стороны; дата EEEE, d MMMM 7% стороны, 70% белого"
+    face: "заливка #0F2033 alpha 0.9; 60 штрихов по периметру скруглённого прямоугольника (PathMeasure, inset 5%, длина 6%, толщина 1.2%, round) к центру; секунды по часовой стрелке от верха: прошедшие alpha 1.0, остальные 0.25, читается только в фазе рисования; время Barlow Condensed SemiBold (res/font/barlow_condensed_semi_bold.ttf, OFL) tnum 32% стороны; дата EEEE, d MMMM 7% стороны, 70% белого"
   glass-dialog:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassDialog.kt"
   switch-row:
