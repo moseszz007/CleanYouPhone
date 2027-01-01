@@ -1,5 +1,8 @@
 package com.gathin.phonehome.ui
 
+import com.gathin.phonehome.data.model.DeviceTier
+import android.os.Build
+import android.app.ActivityManager
 import com.gathin.phonehome.data.model.LaunchFrequency
 import android.app.Application
 import android.content.BroadcastReceiver
@@ -381,6 +384,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        // Weak device (low-RAM, <= 2 GB or Android 8-9): switch the lite mode on once per device.
+        applyAutoLightModeIfNeeded()
+        // Icon cache budget follows lite mode (weak devices, senior mode and manual light mode: 4 MB).
+        viewModelScope.launch {
+            settingsRepository.settings.collect { s -> AppIconCache.setLiteMode(s.lightMode || s.senior.enabled) }
+        }
         // "Frequently used" row: persisted launch counts minus what is already shown in "Recent".
         viewModelScope.launch {
             combine(settingsRepository.launchCounts, _recentPackages) { counts, recent ->
@@ -562,11 +571,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * First launch on a device (or after a device change): enable the lite mode on weak hardware.
+     * The decision is recorded per device, so the user's later choice in Settings is never overridden.
+     */
+    private fun applyAutoLightModeIfNeeded() {
+        val app = getApplication<Application>()
+        val prefs = app.getSharedPreferences("ui_hints", Context.MODE_PRIVATE)
+        val fingerprint = DeviceTier.fingerprint(Build.MANUFACTURER, Build.MODEL, Build.DEVICE)
+        if (prefs.getString("auto_light_device", null) == fingerprint) return
+        val am = app.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(info)
+        val weak = DeviceTier.isWeakDevice(
+            isLowRamDevice = am?.isLowRamDevice == true,
+            totalMemBytes = info.totalMem,
+            sdkInt = Build.VERSION.SDK_INT
+        )
+        prefs.edit().putString("auto_light_device", fingerprint).apply()
+        if (weak) {
+            viewModelScope.launch {
+                settingsMutex.withLock { settingsRepository.setLightMode(true) }
+            }
+        }
+    }
+
+    private fun isLiteMode(): Boolean {
+        val s = settings.value
+        return s.lightMode || s.senior.enabled
+    }
+
     /** Activity.onTrimMemory: drop rebuildable caches so the process survives in background (no cold start on return). */
     fun onTrimMemory(level: Int) {
         when (level) {
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
-                AppIconCache.trimTo(3 * 1024 * 1024)
+                AppIconCache.trimTo(if (isLiteMode()) 2 * 1024 * 1024 else 3 * 1024 * 1024)
                 wallpaperStore.trimForBackground(dropBackground = false)
                 _drawerBackground.value = null
                 drawerBgLoadedFor = null
@@ -577,7 +616,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
             ComponentCallbacks2.TRIM_MEMORY_MODERATE,
             ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
-                AppIconCache.trimTo(1536 * 1024)
+                AppIconCache.trimTo(if (isLiteMode()) 1024 * 1024 else 1536 * 1024)
                 wallpaperStore.trimForBackground(dropBackground = true)
                 _drawerBackground.value = null
                 drawerBgLoadedFor = null

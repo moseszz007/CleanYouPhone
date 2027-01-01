@@ -39,8 +39,21 @@ import kotlinx.coroutines.withContext
  */
 object AppIconCache {
     private const val MAX_BYTES = 8 * 1024 * 1024
-    private val cache = object : LruCache<String, ImageBitmap>(MAX_BYTES) {
+    private const val LITE_MAX_BYTES = 4 * 1024 * 1024
+    @Volatile
+    private var cache: LruCache<String, ImageBitmap> = newCache(MAX_BYTES)
+
+    private fun newCache(limit: Int) = object : LruCache<String, ImageBitmap>(limit) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+    }
+
+    /** Lite mode (weak devices, senior mode, manual light mode) keeps the icon cache at 4 MB instead of 8 MB. */
+    fun setLiteMode(lite: Boolean) {
+        val limit = if (lite) LITE_MAX_BYTES else MAX_BYTES
+        val current = cache
+        if (current.maxSize() == limit) return
+        current.evictAll()
+        cache = newCache(limit)
     }
 
     fun get(key: String): ImageBitmap? = cache.get(key)

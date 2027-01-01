@@ -211,7 +211,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             1f
         ) > 0f
     }.getOrDefault(true)
-    val effectsOn = settings.effectsEnabled && !settings.lightMode && systemAnimationsOn
+    val effectsOn = settings.effectsEnabled && !settings.lightMode && !settings.senior.enabled && systemAnimationsOn
     val currentWallpaper = wallpaper
     val pageParallax = remember { HomePageParallaxState() }
     var rootWidthPx by remember { mutableFloatStateOf(0f) }
