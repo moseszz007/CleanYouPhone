@@ -1,37 +1,39 @@
 package com.gathin.phonehome.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Compress
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Wallpaper
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.gathin.phonehome.R
 import com.gathin.phonehome.ui.theme.AppShapes
 
+/** Home-screen context menu: a compact 4-column grid of icon actions instead of a long text list. */
 @Composable
 fun HomeMenuPopup(
     anchor: Rect?,
@@ -76,6 +78,40 @@ fun HomeMenuPopup(
             }
         }
     }
+    val actions = buildList {
+        add(MenuAction(Icons.Outlined.Settings, stringResource(R.string.settings_title), onSettings))
+        if (onSearch != null) {
+            add(MenuAction(Icons.Outlined.Search, stringResource(R.string.menu_short_search), onSearch))
+        }
+        add(MenuAction(Icons.Outlined.Wallpaper, stringResource(R.string.wallpapers_title), onWallpapers))
+        add(MenuAction(Icons.Outlined.Edit, stringResource(R.string.menu_short_edit), onEdit))
+        if (onAutoFolders != null) {
+            add(MenuAction(Icons.Outlined.FolderOpen, stringResource(R.string.menu_short_folders), onAutoFolders))
+        }
+        if (onAutoArrange != null) {
+            add(MenuAction(Icons.Outlined.GridView, stringResource(R.string.menu_short_arrange), onAutoArrange))
+        }
+        if (onAddWidget != null) {
+            add(MenuAction(Icons.Outlined.Widgets, stringResource(R.string.menu_short_widget), onAddWidget))
+        }
+        if (onWidgetOrder != null) {
+            add(MenuAction(Icons.Outlined.SwapVert, stringResource(R.string.menu_short_order), onWidgetOrder))
+        }
+        if (onAddPage != null) {
+            add(MenuAction(Icons.Outlined.Add, stringResource(R.string.menu_short_add_page), onAddPage))
+        }
+        if (onRemoveEmptyPage != null) {
+            add(
+                MenuAction(
+                    Icons.Outlined.RemoveCircleOutline,
+                    stringResource(R.string.menu_short_remove_page),
+                    onRemoveEmptyPage
+                )
+            )
+        }
+        add(MenuAction(Icons.Outlined.Refresh, stringResource(R.string.menu_short_refresh), onRefresh))
+        add(MenuAction(Icons.Outlined.Compress, stringResource(R.string.menu_short_compact), onCompact))
+    }
     Popup(
         popupPositionProvider = positionProvider,
         onDismissRequest = onDismiss,
@@ -83,55 +119,13 @@ fun HomeMenuPopup(
     ) {
         Box(
             modifier = Modifier
-                .width(240.dp)
+                .width(312.dp)
                 .iosGlassSurface(cornerRadius = AppShapes.M, strong = true)
         ) {
-            Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                MenuRow(text = stringResource(R.string.dialog_menu_settings), onClick = onSettings)
-                if (onSearch != null) {
-                    MenuRow(text = stringResource(R.string.drawer_search_placeholder), onClick = onSearch)
-                }
-                MenuRow(text = stringResource(R.string.wallpapers_title), onClick = onWallpapers)
-                MenuRow(text = stringResource(R.string.dialog_menu_edit), onClick = onEdit)
-                if (onAutoFolders != null) {
-                    MenuRow(text = stringResource(R.string.dialog_menu_auto_folders), onClick = onAutoFolders)
-                }
-                if (onAutoArrange != null) {
-                    MenuRow(text = stringResource(R.string.dialog_menu_auto_arrange), onClick = onAutoArrange)
-                }
-                if (onAddWidget != null) {
-                    MenuRow(text = stringResource(R.string.dialog_menu_add_widget), onClick = onAddWidget)
-                }
-                if (onWidgetOrder != null) {
-                    MenuRow(text = stringResource(R.string.widget_order_title), onClick = onWidgetOrder)
-                }
-                if (onAddPage != null) {
-                    MenuRow(text = stringResource(R.string.dialog_menu_add_page), onClick = onAddPage)
-                }
-                if (onRemoveEmptyPage != null) {
-                    MenuRow(text = stringResource(R.string.dialog_menu_remove_empty_page), onClick = onRemoveEmptyPage)
-                }
-                MenuRow(text = stringResource(R.string.dialog_menu_refresh), onClick = onRefresh)
-                MenuRow(text = stringResource(R.string.dialog_menu_compact), onClick = onCompact)
-                MenuRow(text = stringResource(R.string.dialog_close), onClick = onDismiss)
-            }
+            ActionMenuGrid(
+                actions = actions,
+                modifier = Modifier.padding(horizontal = 3.dp, vertical = 8.dp)
+            )
         }
-    }
-}
-
-@Composable
-private fun MenuRow(text: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClickLabel = text) { onClick() }
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-            color = Color.White.copy(alpha = 0.94f)
-        )
     }
 }

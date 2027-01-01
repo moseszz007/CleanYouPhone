@@ -138,6 +138,9 @@ components:
   settings-nav-rail:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsSectionSearch.kt (SettingsSectionNav)"
     width: "216dp при rememberWideWindow() (>= 600dp)"
+  action-menu:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/ActionMenu.kt (ActionMenuGrid, MenuAction)"
+    layout: "поповеры HomeMenuPopup и AppActionsDialog — сетка 4 колонки: ячейка = иконка 20 dp в тонированном квадрате 42 dp ({rounded} 13 dp, white 12% / danger: DangerRed 24%), подпись labelSmall 11 sp до 2 строк; danger-текст ErrorSoft; ширина поповера 296–308 dp"
   settings-hub:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsCategories.kt (SettingsHub, SettingsCategoryCard)"
     layout: "хаб настроек вместо длинного списка: сетка карточек категорий 2 колонки (3 на широком окне), карточка surface {rounded.l} min 148 dp, иконка 44 dp в тонированном квадрате {rounded.m} (primary 16%), titleMedium + labelMedium до 2 строк; тап открывает экран категории с её разделами (sticky-заголовки), поиск ведёт в категорию и раздел"

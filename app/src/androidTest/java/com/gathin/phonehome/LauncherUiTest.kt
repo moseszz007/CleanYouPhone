@@ -27,6 +27,12 @@ import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.data.weather.WeatherData
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import com.gathin.phonehome.ui.components.ActionMenuGrid
+import com.gathin.phonehome.ui.components.MenuAction
 import com.gathin.phonehome.ui.components.ClockWeatherCard
 import com.gathin.phonehome.ui.components.IosClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
@@ -327,4 +333,24 @@ class LauncherUiTest {
         rule.onNodeWithText("Погода (сейчас)").assertExists()
         rule.onNodeWithText("Тёмная").assertDoesNotExist()
     }
+
+    @Test
+    fun actionMenuGridRendersCompactTilesAndClicks() {
+        var clicks = 0
+        rule.setContent {
+            MaterialTheme {
+                ActionMenuGrid(
+                    actions = listOf(
+                        MenuAction(Icons.Outlined.Info, "Инфо", { clicks++ }),
+                        MenuAction(Icons.Outlined.Delete, "Удалить", { clicks += 10 }, danger = true)
+                    )
+                )
+            }
+        }
+        rule.onNodeWithText("Инфо").assertIsDisplayed().performClick()
+        assertEquals(1, clicks)
+        rule.onNodeWithText("Удалить").assertIsDisplayed().performClick()
+        assertEquals(11, clicks)
+    }
+
 }

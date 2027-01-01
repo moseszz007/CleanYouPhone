@@ -90,14 +90,28 @@
     <string name="widget_weather_feels_like">Ощущается как %1$d°</string>
     <string name="settings_two_line_labels">Двухстрочные подписи</string>
     <string name="settings_auto_label_color">Авто-цвет подписей</string>
+    <string name="menu_short_search">Поиск</string>
+    <string name="menu_short_edit">Изменить</string>
+    <string name="menu_short_folders">По папкам</string>
+    <string name="menu_short_arrange">Выровнять</string>
+    <string name="menu_short_widget">Виджет</string>
+    <string name="menu_short_order">Порядок</string>
+    <string name="menu_short_add_page">Новая стр.</string>
+    <string name="menu_short_remove_page">Пустая стр.</string>
+    <string name="menu_short_refresh">Обновить</string>
+    <string name="menu_short_compact">Сжать</string>
+    <string name="menu_short_add_home">На главный</string>
+    <string name="menu_short_remove_home">С главного</string>
+    <string name="menu_short_to_dock">В док</string>
+    <string name="menu_short_from_dock">Из дока</string>
+    <string name="menu_short_lock">Блокировка</string>
+    <string name="menu_short_unlock">Снять замок</string>
+    <string name="menu_short_hide">Скрыть</string>
     <string name="dialog_rename">Переименовать</string>
     <string name="rename_dialog_title">Название приложения</string>
     <string name="rename_dialog_hint">Пустое имя вернёт исходное название</string>
     <string name="rename_dialog_save">Сохранить</string>
     <string name="rename_dialog_reset">Сбросить</string>
-    <string name="dialog_menu_add_widget">Добавить виджет</string>
-    <string name="dialog_menu_add_page">Добавить страницу</string>
-    <string name="dialog_menu_remove_empty_page">Удалить пустую страницу</string>
     <string name="widget_picker_title">Выберите виджет</string>
     <string name="widget_picker_empty">Нет доступных виджетов</string>
     <string name="home_widget_description">Виджет</string>
@@ -203,8 +217,6 @@
     <string name="settings_section_app_lock">БЛОКИРОВКА ПРИЛОЖЕНИЙ</string>
     <string name="settings_lock_pin_on">PIN-код: задан</string>
     <string name="settings_lock_pin_off">PIN-код: не задан</string>
-    <string name="dialog_lock_app">Заблокировать приложение</string>
-    <string name="dialog_unlock_app">Разблокировать приложение</string>
     <string name="pin_title_enter">Введите PIN</string>
     <string name="pin_title_set">Задайте PIN (4 цифры)</string>
     <string name="pin_message_lock">PIN понадобится при запуске приложения.</string>
@@ -291,19 +303,11 @@
     <!-- Dialogs and menus -->
     <string name="dialog_close">Закрыть</string>
     <string name="dialog_remove_from_home">Убрать с главного экрана</string>
-    <string name="dialog_add_to_home">Добавить на главный</string>
     <string name="dialog_move">Переместить</string>
     <string name="dialog_create_folder">Создать папку</string>
     <string name="dialog_add_to_folder">Добавить в папку</string>
-    <string name="dialog_move_to_dock">Переместить в док</string>
-    <string name="dialog_remove_from_dock">Убрать из дока</string>
-    <string name="dialog_hide_app">Скрыть приложение</string>
     <string name="dialog_about_app">О приложении</string>
     <string name="dialog_uninstall">Удалить</string>
-    <string name="dialog_menu_settings">Настройки лаунчера</string>
-    <string name="dialog_menu_edit">Редактировать экран</string>
-    <string name="dialog_menu_refresh">Обновить приложения</string>
-    <string name="dialog_menu_compact">Убрать пустые ячейки</string>
 
     <!-- Folders -->
     <string name="folder_picker_empty">Нет папок</string>
@@ -329,7 +333,7 @@
     <string name="settings_whats_new_title">Что нового</string>
     <string name="settings_export_diagnostics">Отправить диагностику</string>
     <string name="diagnostics_share_title">Диагностика CleanYouPhone</string>
-    <string name="whats_new_body">• Настройки теперь по категориям: «Оформление», «Главный экран», «Жесты и уведомления», «Виджеты и погода», «Приложения и док», «Защита», «Система»; поиск открывает нужную категорию и раздел\n• Режим пожилых: кнопка SOS 112 по умолчанию скрыта, включается в настройках режима пожилых\n• Один тумблер «Эффект стекла» для всего лаунчера (док, папки, виджеты, меню и диалоги); выключен — нейтральные матовые подложки без бликов и размытия\n• Плитка «Погода (сейчас)» в стиле iOS и новая плитка «Погода (прогноз на 4 дня)»; плитка часов — тёмный циферблат: 60 штрихов по периметру, секунды загораются по часовой стрелке, время шрифтом Barlow Condensed и дата под ним\n• Слабые устройства (≤2 ГБ ОЗУ, Android 8–9): лёгкий режим включается автоматически; режим пожилых — без эффектов и анимаций; кэш иконок 4 МБ\n• Виджеты появляются, выезжая сверху; порядок виджетов меняется в меню на главном; «Отменить» — в стеклянной плашке лаунчера\n• Большие папки: квадратная плитка, подпись под ней как у остальных иконок\n• Шторка: можно скрыть «Недавние» и «Часто используемые» и очистить историю запусков\n• Плавное появление главного экрана после разблокировки и мягкие края списка в шторке\n• Тематические иконки (Android 13+): монохромные иконки приложений в цвет темы\n• Жидкое стекло: AGSL-линза на доке и часах; обои — предпросмотр и обрезка перед применением\n• Шторка: блоки «Недавние» и «Часто используемые» над алфавитом\n• Настройки: поиск по разделам; на планшете — боковая навигация по разделам\n• Погода и календарь на языке системы, чипы городов 48 dp, подписи действий для TalkBack\n• Подписи на светлых обоях больше не чёрные (контраст по фону со шторкой)\n• Кэш иконок 8 МБ, posture складных экранов, палитра на токенах</string>
+    <string name="whats_new_body">• Меню по долгому нажатию — компактная сетка иконок вместо длинного списка; при перетаскивании кнопки «О приложении» и «Удалить» теперь видны поверх виджетов; «Ощущается как» вернулось в обе плитки погоды\n• Настройки теперь по категориям: «Оформление», «Главный экран», «Жесты и уведомления», «Виджеты и погода», «Приложения и док», «Защита», «Система»; поиск открывает нужную категорию и раздел\n• Режим пожилых: кнопка SOS 112 по умолчанию скрыта, включается в настройках режима пожилых\n• Один тумблер «Эффект стекла» для всего лаунчера (док, папки, виджеты, меню и диалоги); выключен — нейтральные матовые подложки без бликов и размытия\n• Плитка «Погода (сейчас)» в стиле iOS и новая плитка «Погода (прогноз на 4 дня)»; плитка часов — тёмный циферблат: 60 штрихов по периметру, секунды загораются по часовой стрелке, время шрифтом Barlow Condensed и дата под ним\n• Слабые устройства (≤2 ГБ ОЗУ, Android 8–9): лёгкий режим включается автоматически; режим пожилых — без эффектов и анимаций; кэш иконок 4 МБ\n• Виджеты появляются, выезжая сверху; порядок виджетов меняется в меню на главном; «Отменить» — в стеклянной плашке лаунчера\n• Большие папки: квадратная плитка, подпись под ней как у остальных иконок\n• Шторка: можно скрыть «Недавние» и «Часто используемые» и очистить историю запусков\n• Плавное появление главного экрана после разблокировки и мягкие края списка в шторке\n• Тематические иконки (Android 13+): монохромные иконки приложений в цвет темы\n• Жидкое стекло: AGSL-линза на доке и часах; обои — предпросмотр и обрезка перед применением\n• Шторка: блоки «Недавние» и «Часто используемые» над алфавитом\n• Настройки: поиск по разделам; на планшете — боковая навигация по разделам\n• Погода и календарь на языке системы, чипы городов 48 dp, подписи действий для TalkBack\n• Подписи на светлых обоях больше не чёрные (контраст по фону со шторкой)\n• Кэш иконок 8 МБ, posture складных экранов, палитра на токенах</string>
     <string name="folder_rename">Переименовать</string>
     <string name="folder_view_tile">Плитка</string>
     <string name="folder_view_icon">Иконка</string>
@@ -419,7 +423,6 @@
     <string name="undo_removed_from_folder">Приложение убрано из папки</string>
     <string name="undo_folder_deleted">Папка удалена</string>
     <string name="undo_auto_folder">Приложения разложены по папкам</string>
-    <string name="dialog_menu_auto_folders">Разложить по папкам</string>
     <string name="dialog_menu_auto_arrange">Разложить иконки</string>
     <string name="auto_folder_finance">Финансы</string>
     <string name="auto_folder_shopping">Магазины</string>

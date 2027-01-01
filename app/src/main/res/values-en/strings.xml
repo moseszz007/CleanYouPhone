@@ -90,14 +90,28 @@
     <string name="widget_weather_feels_like">Feels like %1$d°</string>
     <string name="settings_two_line_labels">Two-line labels</string>
     <string name="settings_auto_label_color">Automatic label colour</string>
+    <string name="menu_short_search">Search</string>
+    <string name="menu_short_edit">Edit</string>
+    <string name="menu_short_folders">Folders</string>
+    <string name="menu_short_arrange">Align</string>
+    <string name="menu_short_widget">Widget</string>
+    <string name="menu_short_order">Order</string>
+    <string name="menu_short_add_page">New page</string>
+    <string name="menu_short_remove_page">Empty page</string>
+    <string name="menu_short_refresh">Refresh</string>
+    <string name="menu_short_compact">Compact</string>
+    <string name="menu_short_add_home">To home</string>
+    <string name="menu_short_remove_home">From home</string>
+    <string name="menu_short_to_dock">To dock</string>
+    <string name="menu_short_from_dock">From dock</string>
+    <string name="menu_short_lock">Lock app</string>
+    <string name="menu_short_unlock">Unlock app</string>
+    <string name="menu_short_hide">Hide app</string>
     <string name="dialog_rename">Rename</string>
     <string name="rename_dialog_title">App name</string>
     <string name="rename_dialog_hint">Empty name restores the original</string>
     <string name="rename_dialog_save">Save</string>
     <string name="rename_dialog_reset">Reset</string>
-    <string name="dialog_menu_add_widget">Add widget</string>
-    <string name="dialog_menu_add_page">Add page</string>
-    <string name="dialog_menu_remove_empty_page">Remove empty page</string>
     <string name="widget_picker_title">Choose a widget</string>
     <string name="widget_picker_empty">No widgets available</string>
     <string name="home_widget_description">Widget</string>
@@ -203,8 +217,6 @@
     <string name="settings_section_app_lock">APP LOCK</string>
     <string name="settings_lock_pin_on">PIN: set</string>
     <string name="settings_lock_pin_off">PIN: not set</string>
-    <string name="dialog_lock_app">Lock app</string>
-    <string name="dialog_unlock_app">Unlock app</string>
     <string name="pin_title_enter">Enter PIN</string>
     <string name="pin_title_set">Set PIN (4 digits)</string>
     <string name="pin_message_lock">The PIN will be required when opening the app.</string>
@@ -291,19 +303,11 @@
     <!-- Dialogs and menus -->
     <string name="dialog_close">Close</string>
     <string name="dialog_remove_from_home">Remove from home screen</string>
-    <string name="dialog_add_to_home">Add to home screen</string>
     <string name="dialog_move">Move</string>
     <string name="dialog_create_folder">Create folder</string>
     <string name="dialog_add_to_folder">Add to folder</string>
-    <string name="dialog_move_to_dock">Move to dock</string>
-    <string name="dialog_remove_from_dock">Remove from dock</string>
-    <string name="dialog_hide_app">Hide app</string>
     <string name="dialog_about_app">App info</string>
     <string name="dialog_uninstall">Uninstall</string>
-    <string name="dialog_menu_settings">Launcher settings</string>
-    <string name="dialog_menu_edit">Edit screen</string>
-    <string name="dialog_menu_refresh">Refresh apps</string>
-    <string name="dialog_menu_compact">Remove empty cells</string>
 
     <!-- Folders -->
     <string name="folder_picker_empty">No folders</string>
@@ -329,7 +333,7 @@
     <string name="settings_whats_new_title">What\'s new</string>
     <string name="settings_export_diagnostics">Share diagnostics</string>
     <string name="diagnostics_share_title">CleanYouPhone diagnostics</string>
-    <string name="whats_new_body">• Settings are grouped into categories now: Appearance, Home screen, Gestures &amp; notifications, Widgets &amp; weather, Apps &amp; dock, Security, System; search opens the right category and section\n• Senior mode: the SOS 112 button is off by default and can be enabled in senior settings\n• One Glass effect toggle for the whole launcher (dock, folders, widgets, menus and dialogs); when off - neutral matte plates without highlights or blur\n• iOS-style Weather (now) tile and a new Weather (4-day forecast) tile; clock tile is now a dark dial: 60 perimeter ticks light up by seconds clockwise, condensed Barlow time and the date below\n• Weak devices (≤ 2 GB RAM, Android 8–9): lite mode turns on automatically; senior mode runs without effects; icon cache 4 MB\n• Widgets slide down from above; widget order can be changed from the home menu; Undo is shown in a glass bar\n• Large folders: square tile with the label below, like other icons\n• Drawer: hide Recent and Frequent rows and clear the launch history\n• Soft home reveal after unlocking and faded top/bottom edges of the app drawer list\n• Themed icons (Android 13+): monochrome app icons tinted with the theme colour\n• Liquid glass: AGSL lens on the dock and clock; wallpaper preview and crop before applying\n• Drawer: Recent and Frequent rows above the alphabet\n• Settings: section search; on tablets - a section rail\n• Weather and calendar follow the system language, 48 dp city chips, TalkBack action labels\n• App labels on bright wallpapers are no longer black (contrast with the theme scrim)\n• Icon cache 8 MB, foldable posture, palette on tokens</string>
+    <string name="whats_new_body">• Long-press menus are a compact icon grid instead of a long list; while dragging, the App info and Uninstall targets now show above the widgets; feels-like is back in both weather tiles\n• Settings are grouped into categories now: Appearance, Home screen, Gestures &amp; notifications, Widgets &amp; weather, Apps &amp; dock, Security, System; search opens the right category and section\n• Senior mode: the SOS 112 button is off by default and can be enabled in senior settings\n• One Glass effect toggle for the whole launcher (dock, folders, widgets, menus and dialogs); when off - neutral matte plates without highlights or blur\n• iOS-style Weather (now) tile and a new Weather (4-day forecast) tile; clock tile is now a dark dial: 60 perimeter ticks light up by seconds clockwise, condensed Barlow time and the date below\n• Weak devices (≤ 2 GB RAM, Android 8–9): lite mode turns on automatically; senior mode runs without effects; icon cache 4 MB\n• Widgets slide down from above; widget order can be changed from the home menu; Undo is shown in a glass bar\n• Large folders: square tile with the label below, like other icons\n• Drawer: hide Recent and Frequent rows and clear the launch history\n• Soft home reveal after unlocking and faded top/bottom edges of the app drawer list\n• Themed icons (Android 13+): monochrome app icons tinted with the theme colour\n• Liquid glass: AGSL lens on the dock and clock; wallpaper preview and crop before applying\n• Drawer: Recent and Frequent rows above the alphabet\n• Settings: section search; on tablets - a section rail\n• Weather and calendar follow the system language, 48 dp city chips, TalkBack action labels\n• App labels on bright wallpapers are no longer black (contrast with the theme scrim)\n• Icon cache 8 MB, foldable posture, palette on tokens</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
     <string name="folder_view_icon">Icon</string>
@@ -419,7 +423,6 @@
     <string name="undo_removed_from_folder">App removed from folder</string>
     <string name="undo_folder_deleted">Folder deleted</string>
     <string name="undo_auto_folder">Apps sorted into folders</string>
-    <string name="dialog_menu_auto_folders">Sort apps into folders</string>
     <string name="dialog_menu_auto_arrange">Arrange icons</string>
     <string name="auto_folder_finance">Finance</string>
     <string name="auto_folder_shopping">Shopping</string>

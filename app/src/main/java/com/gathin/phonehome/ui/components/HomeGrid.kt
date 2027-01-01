@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -149,7 +150,8 @@ fun HomeGrid(
     onDropToFolder: (FolderData, AppInfo) -> Unit = { _, _ -> },
     onCombineToFolder: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     appWidgetHost: AppWidgetHost? = null,
-    widgetActions: HomeWidgetActions = HomeWidgetActions()
+    widgetActions: HomeWidgetActions = HomeWidgetActions(),
+    onDragOverlayChanged: ((Boolean) -> Unit)? = null
 ) {
     if (items.isEmpty() && !reorderMode && !allAppsMode && page == 0) {
         Text(
@@ -204,6 +206,12 @@ fun HomeGrid(
         animationSpec = tween(durationMillis = 140),
         label = "quickTargetInset"
     )
+    // While dragging, the grid layer (quick targets + dragged icon) must be drawn above the widget overlay.
+    val dragOverlayActive = dragActive && draggingKey != null && !reorderMode
+    LaunchedEffect(dragOverlayActive) { onDragOverlayChanged?.invoke(dragOverlayActive) }
+    DisposableEffect(Unit) {
+        onDispose { onDragOverlayChanged?.invoke(false) }
+    }
     // Smooth stock-like entry into edit mode (grid gently zooms in from 0.94).
     val editScale = remember { Animatable(1f) }
     LaunchedEffect(reorderMode) {

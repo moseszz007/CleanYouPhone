@@ -482,7 +482,7 @@ fun IosWeatherTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 11.dp)
+                .padding(horizontal = 14.dp, vertical = 9.dp)
         ) {
             Text(
                 text = weather.city,
@@ -496,8 +496,8 @@ fun IosWeatherTile(
             Text(
                 text = weather.temperature.toString() + "°",
                 color = Color.White,
-                fontSize = 46.sp,
-                lineHeight = 46.sp,
+                fontSize = 42.sp,
+                lineHeight = 42.sp,
                 fontWeight = FontWeight.Light,
                 letterSpacing = (-1.5).sp,
                 style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
@@ -507,24 +507,36 @@ fun IosWeatherTile(
             Image(
                 painter = painterResource(weatherIconRes(weather.code, weather.day)),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = weatherCondition(weather.code),
                 color = Color.White.copy(alpha = 0.95f),
                 fontSize = 13.sp,
-                lineHeight = 16.sp,
+                lineHeight = 15.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(2.dp))
+            weather.feelsLike?.let { feels ->
+                Text(
+                    text = stringResource(R.string.widget_weather_feels_short, formatWeatherTemperature(feels)),
+                    color = Color.White.copy(alpha = 0.86f),
+                    fontSize = 11.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.height(1.dp))
             Text(
                 text = stringResource(R.string.widget_weather_low_high, weather.min, weather.max),
                 color = Color.White.copy(alpha = 0.82f),
                 fontSize = 11.sp,
-                lineHeight = 14.sp,
+                lineHeight = 13.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
@@ -592,16 +604,29 @@ fun IosWeatherForecastTile(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = weather.city,
-                    color = Color.White.copy(alpha = 0.96f),
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = weather.city,
+                        color = Color.White.copy(alpha = 0.96f),
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    weather.feelsLike?.let { feels ->
+                        Text(
+                            text = stringResource(R.string.widget_weather_feels_short, formatWeatherTemperature(feels)),
+                            color = Color.White.copy(alpha = 0.84f),
+                            fontSize = 10.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 Spacer(Modifier.width(4.dp))
                 Image(
                     painter = painterResource(weatherIconRes(weather.code, weather.day)),

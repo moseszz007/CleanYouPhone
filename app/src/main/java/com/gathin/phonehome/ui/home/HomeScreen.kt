@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.gathin.phonehome.R
 import com.gathin.phonehome.data.AppInfo
 import com.gathin.phonehome.data.model.FolderData
@@ -184,6 +185,7 @@ fun HomeScreen(
         { rects -> if (rects != dockSlotRects) dockSlotRects = rects }
     }
     var dockHighlight by remember { mutableStateOf(false) }
+    var gridDragOverlay by remember { mutableStateOf(false) }
     var widgetMenu by remember { mutableStateOf<HomeAppWidget?>(null) }
     var widgetOrderOpen by remember { mutableStateOf(false) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
@@ -545,7 +547,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize().zIndex(if (gridDragOverlay) 2f else 0f)) {
                         val rowStep = when {
                             !showLabels -> 78.dp
                             LocalTwoLineLabels.current -> 110.dp
@@ -625,6 +627,7 @@ fun HomeScreen(
                                     onDropToDock = onMoveToDock,
                                     onDropToFolder = onDropToFolder,
                                     onCombineToFolder = onCombineToFolder,
+                                    onDragOverlayChanged = { gridDragOverlay = it },
                                     modifier = Modifier.fillMaxSize()
                                 )
                                 }
