@@ -1379,6 +1379,15 @@
 - **Проверки:** `assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
 - Версия `2.16.1` (versionCode 185), коммит `d498501`, тег `v2.16.1`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.16.1 (id 506850763); APK `CleanYouPhone-2.16.1.apk`, 2 447 869 байт, sha256 `92ce38e9f1b4c20605271aad6718b2b344335f555d113e6b2413568aa7f6cf5e`.
 
+## Доработка 157 (01.01.2027) — v2.17.0: левая страница «Виджеты» (Dashboard) приведена в порядок и на живое стекло
+- **Порядок и сетка (`DashboardScreen.kt`):** вместо длинной колонки полноширинных карточек — погода-«hero» сверху (28 dp, температура 46 sp SemiBold, иконка 76 dp), ниже bento-ряд `IntrinsicSize.Min` из **компактного календаря** и **заметок** в две колонки, затем калькулятор и системные виджеты; подсказка свайпа — стеклянная пилюля (`iosGlassSurface` 16 dp).
+- **Компактный календарь (`CalendarCard(compact)`):** месяц «янв. 2027» (`LLL yyyy`, titleSmall), кнопки-стрелки 26 dp, дни недели 9 sp, ячейка 22 dp, дата 11 sp, «сегодня» — круг 20 dp; занимает половину экрана вместо ~полуэкрана на всю ширину.
+- **Заметки (`NotesCard(modifier)`):** колонка на всю высоту bento-ячейки, поле ввода `weight(1f)`, minLines 2.
+- **Живое стекло карточек (`GlassCard`):** убран `backdropEnabled = false` — карточки календаря, заметок, калькулятора и виджетов теперь используют общий стеклянный фон (размытые обои/сезонный фон + насыщенность 1.40, мягкий блик и зерно Glass 2.0) вместо плоской серой плашки.
+- **Проверено на Realme (65b23150):** скриншот `screens/dashboard_v217.png` — погода сверху, «Янв. 2027» + «Заметки» в ряд равной высоты, калькулятор ниже, карточки стеклянные; `FATAL` нет. TECNO (Android 16): 2.17.0 установлен (`2.17.0-compose`).
+- **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
+- Версия `2.17.0` (versionCode 186); APK `CleanYouPhone-2.17.0.apk`, 2 448 405 байт, sha256 `5f4304b9b6d31cfb128b9f3611e27274c763051dcfe1941d3cbba9aab9f000fd`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

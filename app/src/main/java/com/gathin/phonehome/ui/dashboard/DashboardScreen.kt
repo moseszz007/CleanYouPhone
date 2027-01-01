@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -158,32 +160,62 @@ fun DashboardScreen(
                     )
                 }
             }
-            item(key = "calendar") { CalendarCard() }
             item(key = "weather") { WeatherCard(weather) }
-            item(key = "calculator") { CalculatorCard() }
-            item(key = "notes") { NotesCard(note, onNoteChange) }
-            item(key = "widgets") { AppWidgetsCard() }
-            item(key = "hint") {
-                Text(
-                    text = stringResource(R.string.dashboard_close_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
-                    textAlign = TextAlign.Center,
+            item(key = "bento") {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp)
-                )
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CalendarCard(
+                        compact = true,
+                        modifier = Modifier
+                            .weight(1.06f)
+                            .fillMaxHeight()
+                    )
+                    NotesCard(
+                        note = note,
+                        onNoteChange = onNoteChange,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                }
+            }
+            item(key = "calculator") { CalculatorCard() }
+            item(key = "widgets") { AppWidgetsCard() }
+            item(key = "hint") {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_close_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .iosGlassSurface(cornerRadius = 16.dp)
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun NotesCard(note: String, onNoteChange: (String) -> Unit) {
-    GlassCard {
-        Column {
+private fun NotesCard(
+    note: String,
+    onNoteChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    GlassCard(modifier) {
+        Column(modifier = Modifier.fillMaxHeight()) {
             CardTitle(Icons.Outlined.Edit, stringResource(R.string.dashboard_notes_title))
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             var text by remember(note) { mutableStateOf(note) }
             OutlinedTextField(
                 value = text,
@@ -195,9 +227,9 @@ private fun NotesCard(note: String, onNoteChange: (String) -> Unit) {
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 104.dp),
+                    .weight(1f),
                 placeholder = { Text(stringResource(R.string.dashboard_notes_hint)) },
-                minLines = 3,
+                minLines = 2,
                 maxLines = 8,
                 textStyle = MaterialTheme.typography.bodyMedium
             )
@@ -213,7 +245,7 @@ private fun GlassCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .iosGlassSurface(cornerRadius = AppShapes.L, backdropEnabled = false)
+            .iosGlassSurface(cornerRadius = AppShapes.L)
             .padding(16.dp)
     ) {
         content()
@@ -239,12 +271,16 @@ private fun CardTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
 }
 
 @Composable
-private fun CalendarCard() {
+private fun CalendarCard(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
     val today = remember { LocalDate.now() }
     var month by remember { mutableStateOf(YearMonth.from(today)) }
     val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
-    val monthTitle = remember(month) {
-        val formatted = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+    val monthTitle = remember(month, locale, compact) {
+        val pattern = if (compact) "LLL yyyy" else "LLLL yyyy"
+        val formatted = month.format(DateTimeFormatter.ofPattern(pattern, locale))
         formatted.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
     }
     val weekdays = remember(locale) {
@@ -263,49 +299,69 @@ private fun CalendarCard() {
             if (day in 1..daysCount) day else null
         }
     }
-    GlassCard {
-        Column {
+    val cellHeight = if (compact) 22.dp else 34.dp
+    val dayFont = if (compact) 11.sp else 13.sp
+    val todaySize = if (compact) 20.dp else 30.dp
+    val navSize = if (compact) 26.dp else 36.dp
+    val chevronSize = if (compact) 18.dp else 24.dp
+    GlassCard(modifier) {
+        Column(modifier = if (compact) Modifier.fillMaxHeight() else Modifier) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CardTitle(Icons.Outlined.CalendarMonth, monthTitle)
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { month = month.minusMonths(1) }, modifier = Modifier.size(36.dp)) {
+                if (compact) {
+                    Text(
+                        text = monthTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    CardTitle(Icons.Outlined.CalendarMonth, monthTitle)
+                    Spacer(Modifier.weight(1f))
+                }
+                IconButton(onClick = { month = month.minusMonths(1) }, modifier = Modifier.size(navSize)) {
                     Icon(
                         Icons.Filled.ChevronLeft,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(chevronSize)
                     )
                 }
-                IconButton(onClick = { month = month.plusMonths(1) }, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = { month = month.plusMonths(1) }, modifier = Modifier.size(navSize)) {
                     Icon(
                         Icons.Filled.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(chevronSize)
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
             Row(Modifier.fillMaxWidth()) {
                 weekdays.forEach { label ->
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = if (compact) 9.sp else 11.sp),
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
             cells.chunked(7).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
                     row.forEach { day ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(34.dp),
+                                .height(cellHeight),
                             contentAlignment = Alignment.Center
                         ) {
                             if (day != null) {
@@ -313,7 +369,7 @@ private fun CalendarCard() {
                                 if (isToday) {
                                     Box(
                                         modifier = Modifier
-                                            .size(30.dp)
+                                            .size(todaySize)
                                             .clip(CircleShape)
                                             .background(MaterialTheme.colorScheme.primary),
                                         contentAlignment = Alignment.Center
@@ -322,14 +378,14 @@ private fun CalendarCard() {
                                             text = day.toString(),
                                             color = MaterialTheme.colorScheme.onPrimary,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp
+                                            fontSize = dayFont
                                         )
                                     }
                                 } else {
                                     Text(
                                         text = day.toString(),
                                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
-                                        fontSize = 13.sp
+                                        fontSize = dayFont
                                     )
                                 }
                             }
@@ -360,7 +416,7 @@ private fun WeatherCard(weather: WeatherData?) {
         }
         return
     }
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(28.dp)
     val gradient = remember(weather.code, weather.day) { weatherGradient(weather.code, weather.day) }
     val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     Column(
@@ -368,8 +424,8 @@ private fun WeatherCard(weather: WeatherData?) {
             .fillMaxWidth()
             .clip(shape)
             .background(Brush.linearGradient(gradient))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
-            .padding(18.dp)
+            .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
+            .padding(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -381,8 +437,8 @@ private fun WeatherCard(weather: WeatherData?) {
                 Text(
                     text = "${weather.temperature}°",
                     color = Color.White,
-                    fontSize = 44.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 46.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = weatherCondition(weather.code),
@@ -400,7 +456,7 @@ private fun WeatherCard(weather: WeatherData?) {
             Image(
                 painter = painterResource(weather.iconRes()),
                 contentDescription = null,
-                modifier = Modifier.size(68.dp)
+                modifier = Modifier.size(76.dp)
             )
         }
         if (weather.forecast.isNotEmpty()) {

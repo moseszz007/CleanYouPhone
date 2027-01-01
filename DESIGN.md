@@ -153,6 +153,9 @@ components:
   snowfall:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/Snowfall.kt (SnowfallLayer)"
     use: "зимний эффект главного: 44 снежинки (детерминированный Random(17)) над фоном под иконками; время читается в Canvas (withFrameNanos); только при seasonalBackdrop + winter/new year + effects"
+  dashboard-bento:
+    source: "app/src/main/java/com/gathin/phonehome/ui/dashboard/DashboardScreen.kt"
+    layout: "левая страница «Виджеты»: погода-hero (28 dp, 46 sp SemiBold, иконка 76 dp), ниже bento-ряд IntrinsicSize.Min из компактного календаря (ячейка 22 dp, 11 sp, сегодня 20 dp, месяц LLL yyyy) и заметок (поле weight 1f); карточки — iosGlassSurface с живым фоном, подсказка — стеклянная пилюля"
   settings-hub:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsCategories.kt (SettingsHub, SettingsCategoryCard)"
     layout: "хаб настроек вместо длинного списка: сетка карточек категорий 2 колонки (3 на широком окне), карточка surface {rounded.l} min 148 dp, иконка 44 dp в тонированном квадрате {rounded.m} (primary 16%), titleMedium + labelMedium до 2 строк; тап открывает экран категории с её разделами (sticky-заголовки), поиск ведёт в категорию и раздел"
