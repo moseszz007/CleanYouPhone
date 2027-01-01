@@ -1377,7 +1377,7 @@
 - **Линза, насыщенность, зерно:** bevel 1.15→0.95 и band 0.28→0.24 (плавнее преломление), сатурация 1.55→1.40, зерно 0.042/0.03 → 0.03/0.022.
 - **Проверено на Realme (65b23150):** скриншоты — `screens/glass_soft_card.png` (карточка на тёмном фоне), `screens/glass_soft_home.png` (зимний фон + снег, карточка и док мягкие); `FATAL` нет. TECNO (Android 16): 2.16.1 установлен (`2.16.1-compose`).
 - **Проверки:** `assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.16.1` (versionCode 185); APK `CleanYouPhone-2.16.1.apk`, 2 447 869 байт, sha256 `92ce38e9f1b4c20605271aad6718b2b344335f555d113e6b2413568aa7f6cf5e`.
+- Версия `2.16.1` (versionCode 185), коммит `d498501`, тег `v2.16.1`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.16.1 (id 506850763); APK `CleanYouPhone-2.16.1.apk`, 2 447 869 байт, sha256 `92ce38e9f1b4c20605271aad6718b2b344335f555d113e6b2413568aa7f6cf5e`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
