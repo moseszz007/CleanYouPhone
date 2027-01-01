@@ -1329,7 +1329,7 @@
 - **Тесты:** `SettingsCategoriesTest` (каждая из 18 секций ровно в одной категории, ключи/заголовки уникальны) — 175 юнит-тестов; android-тесты обновлены (`openCategory(title)` перед скроллом к пункту) + новый `settingsHubOpensCategoryWithItsOwnSections` — 27 инструментальных.
 - **Проверено на Realme (65b23150):** скриншоты хаба (карточки 2 колонки, 2-строчные заголовки, равные высоты), экран «Оформление» (ТЕМА → 4 темы, ОБОИ → галерея; только свои разделы), поиск «senior» → категория «Защита» с прокруткой к «РЕЖИМ ДЛЯ ПОЖИЛЫХ», «назад» → хаб → главный экран; `FATAL` нет; fresh 2.12.0 после connected-тестов (онбординг → «Что нового» → HOME), `stayon false`, `wm` физические. TECNO (Android 16): 2.12.0 установлен (`2.12.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**175 юнит-тестов**, lint 0/0, `design-stop` чисто, `check_strings` 449); `connectedDebugAndroidTest` — 27/27.
-- Версия `2.12.0` (versionCode 179); APK `CleanYouPhone-2.12.0.apk`, 2 428 249 байт, sha256 `ce6e082ba7dda79dd59fd3e713c172b582ac00620d72bacce2047ffa89868e54`.
+- Версия `2.12.0` (versionCode 179), коммит `471ec10`, тег `v2.12.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.12.0 (id 506066497); APK `CleanYouPhone-2.12.0.apk`, 2 428 249 байт, sha256 `ce6e082ba7dda79dd59fd3e713c172b582ac00620d72bacce2047ffa89868e54`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
