@@ -1318,7 +1318,7 @@
 - **Тесты:** `SeniorContactsTest.sosButtonIsOffByDefault`, бэкап-тест расширен (`sosEnabled = true` в фикстуре roundtrip).
 - **Проверено на Realme (65b23150):** при включённом режиме пожилых и выключенном по умолчанию SOS на главном отсутствует; после включения переключателя кнопка «SOS 112» появляется на главном (bounds `[398,1546][682,1632]`); после повторного открытия настроек переключатель остаётся включённым (сохранение подтверждено); после выключения SOS и режима пожилых — обычный лаунчер, `FATAL` нет, `stayon false`, `wm` физические. `connectedDebugAndroidTest` — 26/26. TECNO (Android 16): 2.11.0 установлен (`2.11.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**173 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 435).
-- Версия `2.11.0` (versionCode 178); APK `CleanYouPhone-2.11.0.apk`, 2 421 025 байт, sha256 `6e141d4ffc68f3d92f617aa7bda1788ecdd22460d62189436b33223948a9ea0b`.
+- Версия `2.11.0` (versionCode 178), коммит `537c630`, тег `v2.11.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.11.0 (id 506056311); APK `CleanYouPhone-2.11.0.apk`, 2 421 025 байт, sha256 `6e141d4ffc68f3d92f617aa7bda1788ecdd22460d62189436b33223948a9ea0b`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
