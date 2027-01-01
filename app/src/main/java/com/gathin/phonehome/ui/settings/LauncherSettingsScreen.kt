@@ -92,6 +92,7 @@ import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.data.model.WeatherCities
 import com.gathin.phonehome.ui.components.AppIcon
 import com.gathin.phonehome.ui.components.GlassDialog
+import com.gathin.phonehome.ui.components.GlassSegmented
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.components.rememberContentPadding
@@ -306,11 +307,13 @@ fun LauncherSettingsScreen(
                 with(SettingsListScope(this, sectionPositions)) {
                 if ("sec_theme" in visibleSections) {
                 section("sec_theme") { SectionTitle(stringResource(R.string.settings_section_theme)) }
-                items(ThemeMode.entries.toList()) { mode ->
-                    SettingsRow(
-                        title = themeLabel(mode),
-                        selected = settings.themeMode == mode,
-                        onClick = { onTheme(mode) }
+                item {
+                    val modes = ThemeMode.entries
+                    GlassSegmented(
+                        options = modes.map { if (it == ThemeMode.AMOLED) "AMOLED" else themeLabel(it) },
+                        selected = modes.indexOf(settings.themeMode).coerceAtLeast(0),
+                        onSelect = { index -> onTheme(modes[index]) },
+                        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
                     )
                 }
                 }

@@ -1361,6 +1361,15 @@
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
 - Версия `2.15.0` (versionCode 183), коммит `ac51c16`, тег `v2.15.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.15.0 (id 506828198); APK `CleanYouPhone-2.15.0.apk`, 2 447 181 байт, sha256 `0161cc38de679703382e6f80777d85e0d9e018f6156fb30adc987959fa0d9ade`.
 
+## Доработка 155 (01.01.2027) — v2.16.0: стекло переработано (блик только по кромке, тоньше тонировка, сильнее преломление), «жидкий» переключатель темы, зимний снег на главном
+- **Исправлен баг блика (причина «стремного» вида):** AGSL-блик (`SPECULAR_AGSL`) светил по всей площади квадрантами — SDF-градиент внутри фигуры постоянный, и половина квадрантов заливалась белым (в карточке были видны светлые прямоугольники). Теперь блик ограничен кромкой: `rim = clamp(1 + sd/band, 0, 1)^2` (band = 20 % меньшей стороны), внутри стекла 0; `strength` 0.62/0.48, `falloff` 2.6, добавлен слабый нижний echo (30 %).
+- **Тюнинг liquid glass:** тонировка тоньше (GlassDarkTop 0xA8→0x8C, Bottom 0xA2→0x7C; StrongTop 0xE0→0xBC, Bottom 0xDC→0xB0; LightTop 0xCC→0xB8, Bottom 0xC8→0xB0 — обновлены `Color.kt`, `colors.xml`, `DESIGN.md`), насыщенность фона 1.32→1.55 (ColorFilter и внутри AGSL), линза: band 0.22→0.28, bevel ×0.85→×1.15, sheen 0.16/0.32→0.24/0.42 до 44 % высоты, rim top 0.55→0.80, mid 0.10→0.16, echo 0.16→0.24, зернистость 0.042/0.03.
+- **«Жидкий» переключатель темы (`GlassSegmented.kt`):** в настройках (Оформление → ТЕМА) вместо 4 строк-радио — стеклянная дорожка с линзой-пилюлей (`spring(0.72, 520)`), линза читается в draw-фазе; подписи Системная / Тёмная / Светлая / AMOLED.
+- **Зимний снег на главном (`Snowfall.kt`, идея HomeEffect):** 44 снежинки (детерминированный `Random(17)`) дрейфуют над фоном под иконками; время читается в Canvas (`withFrameNanos`), слой включается только при «Сезонный фон» + Зима/Новый год + effects.
+- **Проверено на Realme (65b23150):** скриншоты — `screens/glass3_home.png` (чистая карточка с бликом по кромке), `screens/glass3_menu.png` (попап-меню), `screens/glass_segmented_theme.png` (переключатель), `screens/winter_snow_home.png` (зимний фон + снег); `FATAL` нет. TECNO (Android 16): 2.16.0 установлен (`2.16.0-compose`).
+- **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
+- Версия `2.16.0` (versionCode 184); APK `CleanYouPhone-2.16.0.apk`, 2 447 869 байт, sha256 `2dd99c090b4b7c464ed22d198a4553c17b7d1db7abe336e9c202f74e03bbc5e0`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

@@ -15,10 +15,10 @@
     <color name="on_light_muted">#FF6C6C70</color>
     <color name="outline_dark">#4DFFFFFF</color>
     <color name="outline_light">#4D000000</color>
-    <color name="glass_tint_dark_top">#A8343742</color>
-    <color name="glass_tint_dark_bottom">#A2343640</color>
-    <color name="glass_tint_light_top">#CCFFFFFF</color>
-    <color name="glass_tint_light_bottom">#C8FFFFFF</color>
+    <color name="glass_tint_dark_top">#8C363A48</color>
+    <color name="glass_tint_dark_bottom">#7C333540</color>
+    <color name="glass_tint_light_top">#B8FFFFFF</color>
+    <color name="glass_tint_light_bottom">#B0FFFFFF</color>
     <color name="matte_glass_dark_top">#E6262626</color>
     <color name="matte_glass_dark_bottom">#D91A1A1A</color>
     <color name="matte_glass_light_top">#EBFFFFFF</color>

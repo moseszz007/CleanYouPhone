@@ -173,9 +173,9 @@ private fun lifted(color: Color): Color = Color(
 internal fun DrawScope.drawLiquidRim(radiusPx: Float, darkGlass: Boolean, strokeWidthPx: Float) {
     if (size.width <= strokeWidthPx || size.height <= strokeWidthPx) return
     val inset = strokeWidthPx / 2f
-    val top = if (darkGlass) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.90f)
-    val mid = if (darkGlass) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.35f)
-    val echo = if (darkGlass) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
+    val top = if (darkGlass) Color.White.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.95f)
+    val mid = if (darkGlass) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.40f)
+    val echo = if (darkGlass) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.10f)
     val brush = Brush.linearGradient(
         colorStops = arrayOf(
             0.00f to top,
@@ -301,8 +301,8 @@ fun Modifier.iosGlassSurface(
                         size.height.roundToInt().coerceAtLeast(1),
                         radius,
                         Math.toRadians(45.0).toFloat(),
-                        3.2f,
-                        if (darkGlass) 0.36f else 0.28f
+                        2.6f,
+                        if (darkGlass) 0.62f else 0.48f
                     )
                 } else {
                     null
@@ -406,13 +406,13 @@ fun Modifier.iosGlassSurface(
                     // Liquid top sheen: soft light across the upper part, then the lit rim.
                     val sheenBrush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (darkGlass) 0.16f else 0.32f),
+                            Color.White.copy(alpha = if (darkGlass) 0.24f else 0.42f),
                             Color.Transparent
                         ),
                         startY = 0f,
-                        endY = size.height * 0.38f
+                        endY = size.height * 0.44f
                     )
-                    clipRect(0f, 0f, size.width, size.height * 0.38f) {
+                    clipRect(0f, 0f, size.width, size.height * 0.44f) {
                         drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
                     }
                     // Film grain over the tint (like frosted glass grain), cached 96x96 noise tile.
@@ -420,7 +420,7 @@ fun Modifier.iosGlassSurface(
                         drawRoundRect(
                             brush = grain,
                             cornerRadius = CornerRadius(radius),
-                            alpha = if (darkGlass) 0.035f else 0.025f
+                            alpha = if (darkGlass) 0.042f else 0.03f
                         )
                     }
                     drawLiquidRim(radiusPx = radius, darkGlass = darkGlass, strokeWidthPx = 1.2.dp.toPx())
@@ -479,7 +479,7 @@ private fun createLensShader(
         shader.setInputShader("image", bitmapShader)
         shader.setFloatUniform("cardSize", widthPx.toFloat(), heightPx.toFloat())
         shader.setFloatUniform("radius", radiusPx)
-        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.22f).coerceAtLeast(1f))
+        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.28f).coerceAtLeast(1f))
         shader.setFloatUniform("parallaxX", 0f)
         LensHandle(shader)
     } catch (e: Throwable) {
@@ -495,7 +495,7 @@ uniform float band;
 uniform float parallaxX;
 half3 saturateBoost(half3 c) {
     half l = dot(c, half3(0.2126, 0.7152, 0.0722));
-    return clamp(mix(half3(l), c, 1.32), half3(0.0), half3(1.0));
+    return clamp(mix(half3(l), c, 1.55), half3(0.0), half3(1.0));
 }
 float2 edgeNormal(float2 p, float2 halfSize, float r) {
     float2 corner = abs(p) - (halfSize - float2(r));
@@ -519,7 +519,7 @@ half4 main(float2 coord) {
     if (sd > -band) {
         // Liquid bevel: bend the sample inward near the rim with a touch of colour dispersion.
         float d = clamp(1.0 + sd / band, 0.0, 1.0);
-        float bevel = (1.0 - sqrt(max(1.0 - d * d, 0.0))) * band * 0.85;
+        float bevel = (1.0 - sqrt(max(1.0 - d * d, 0.0))) * band * 1.15;
         float gr = min(radius * 1.5, min(halfSize.x, halfSize.y));
         float2 radial = normalize(p + float2(0.0001, 0.0001));
         float2 g = normalize(edgeNormal(p, halfSize, gr) + radial * 0.30);
@@ -536,7 +536,7 @@ half4 main(float2 coord) {
 """
 
 private val glassBackdropSaturation: ColorFilter by lazy {
-    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.32f) })
+    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.55f) })
 }
 
 /** 96x96 film grain tile, tiled over glass tints (cached once). */
@@ -575,6 +575,7 @@ private fun createSpecularShader(
         shader.setFloatUniform("angle", angleRad)
         shader.setFloatUniform("falloff", falloff)
         shader.setFloatUniform("strength", strength)
+        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.20f).coerceAtLeast(1f))
         shader
     } catch (e: Throwable) {
         null
@@ -587,11 +588,20 @@ uniform float radius;
 uniform float angle;
 uniform float falloff;
 uniform float strength;
+uniform float band;
 half4 main(float2 coord) {
     float2 hs = size * 0.5;
     float2 p = coord - hs;
     float r = min(radius * 1.5, min(hs.x, hs.y));
     float2 corner = abs(p) - (hs - float2(r));
+    float2 q = abs(p) - (hs - float2(radius));
+    float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    // Rim mask: 1 at the very edge, fades to 0 inside the glass so only the border catches light.
+    float rim = clamp(1.0 + sd / band, 0.0, 1.0);
+    rim = rim * rim;
+    if (rim <= 0.001) {
+        return half4(0.0);
+    }
     float2 dir;
     if (corner.x >= 0.0 || corner.y >= 0.0) {
         dir = normalize(max(corner, float2(0.0001)));
@@ -603,7 +613,9 @@ half4 main(float2 coord) {
     float2 g = normalize(sgn * dir);
     float2 light = float2(cos(angle), sin(angle));
     float d = dot(g, light);
-    float i = d > 0.0 ? pow(d, falloff) * strength : 0.0;
+    float pos = max(d, 0.0);
+    float neg = max(-d, 0.0);
+    float i = (pow(pos, falloff) + pow(neg, falloff) * 0.30) * rim * strength;
     return half4(i, i, i, i);
 }
 """

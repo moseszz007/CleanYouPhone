@@ -841,6 +841,11 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
             }
         }
 
+        // Winter home effect (MeeTube HomeEffect idea): light snowfall over the wallpaper, under the icons.
+        if (settings.seasonalBackdrop && (season == Season.WINTER || season == Season.NEW_YEAR) && effectsOn) {
+            com.gathin.phonehome.ui.components.SnowfallLayer(modifier = Modifier.fillMaxSize())
+        }
+
         if (!wallpapersOpen && !seniorSettingsOpen && settings.onboardingDone) {
             if (settings.senior.enabled) {
                 SeniorHomeScreen(

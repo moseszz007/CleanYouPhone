@@ -12,10 +12,10 @@ colors:
   on-dark-muted: "#A1A1A6"
   on-light: "#1C1C1E"
   on-light-muted: "#6C6C70"
-  glass-tint-dark-top: "#A8343742"
-  glass-tint-dark-bottom: "#A2343640"
-  glass-tint-light-top: "#CCFFFFFF"
-  glass-tint-light-bottom: "#C8FFFFFF"
+  glass-tint-dark-top: "#8C363A48"
+  glass-tint-dark-bottom: "#7C333540"
+  glass-tint-light-top: "#B8FFFFFF"
+  glass-tint-light-bottom: "#B0FFFFFF"
   matte-glass-dark-top: "#E6262626"
   matte-glass-dark-bottom: "#D91A1A1A"
   matte-glass-light-top: "#EBFFFFFF"
@@ -147,6 +147,12 @@ components:
   siri-glow:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/Glow.kt (Modifier.siriGlow)"
     use: "вращающийся sweep-градиент SiriBlue/SiriViolet/SiriPink/SiriAmber вокруг поиска в шторке (Stroke 2 dp + мягкое кольцо 7 dp alpha 0.30), период 2800 ms, только в фазе рисования; выключен при effects=false или стекле off"
+  glass-segmented:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassSegmented.kt"
+    use: "жидкий стеклянный переключатель темы: дорожка iosGlassSurface(16 dp), линза-пилюля скользит spring(0.72/520) и читается в draw-фазе; подписи labelLarge, активная SemiBold"
+  snowfall:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/Snowfall.kt (SnowfallLayer)"
+    use: "зимний эффект главного: 44 снежинки (детерминированный Random(17)) над фоном под иконками; время читается в Canvas (withFrameNanos); только при seasonalBackdrop + winter/new year + effects"
   settings-hub:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsCategories.kt (SettingsHub, SettingsCategoryCard)"
     layout: "хаб настроек вместо длинного списка: сетка карточек категорий 2 колонки (3 на широком окне), карточка surface {rounded.l} min 148 dp, иконка 44 dp в тонированном квадрате {rounded.m} (primary 16%), titleMedium + labelMedium до 2 строк; тап открывает экран категории с её разделами (sticky-заголовки), поиск ведёт в категорию и раздел"
