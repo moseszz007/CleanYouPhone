@@ -1309,7 +1309,7 @@
 - **Токены/док:** `MatteGlass*` в `Color.kt` и зеркально в `res/values/colors.xml` (`design-stop` сверяет DESIGN.md ↔ colors.xml); DESIGN.md — Elevation & Depth, dock/clock-card, палитра.
 - **Проверено на Realme (65b23150):** настройки — один тумблер «Эффект стекла» с подсказкой (скриншот); при выключенном — матовые док и карточка часов в тёмной теме и белая матовая карточка в светлой (скриншоты); прокрутка настроек — заголовок раздела «СЕТКА» перекрывает уходящие пункты без наложений; `FATAL` нет; fresh 2.10.0 после connected-тестов (онбординг → «Что нового» → HOME), `stayon false`, `wm` физические. TECNO (Android 16): 2.10.0 установлен (`2.10.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**172 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 434); `connectedDebugAndroidTest` — 26/26. Замечания: Gradle-демон падал (OOM) — повтор успешен; `design-stop` потребовал зеркальные токены матового стекла в colors.xml.
-- Версия `2.10.0` (versionCode 177); APK `CleanYouPhone-2.10.0.apk`, 2 420 273 байт, sha256 `b2020303d52034789a224501b7ec049b1cf2eea6b42c1c7691e38fd6ed44e79f`.
+- Версия `2.10.0` (versionCode 177), коммит `1f271e6`, тег `v2.10.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.10.0 (id 506040830); APK `CleanYouPhone-2.10.0.apk`, 2 420 273 байт, sha256 `b2020303d52034789a224501b7ec049b1cf2eea6b42c1c7691e38fd6ed44e79f`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
