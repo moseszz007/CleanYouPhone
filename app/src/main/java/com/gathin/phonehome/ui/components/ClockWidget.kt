@@ -50,7 +50,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun ClockWidget(
+fun ClockWeatherCard(
     modifier: Modifier = Modifier,
     glass: Boolean = false,
     accent: Color? = null,

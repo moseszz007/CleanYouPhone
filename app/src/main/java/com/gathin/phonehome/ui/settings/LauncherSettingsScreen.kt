@@ -400,6 +400,7 @@ fun LauncherSettingsScreen(
                                 HomeWidgets.CLOCK_TILE -> R.string.widget_clock_tile
                                 HomeWidgets.CLOCK_DIGITAL -> R.string.widget_clock_digital
                                 HomeWidgets.WEATHER_TILE -> R.string.widget_weather_tile
+                                HomeWidgets.WEATHER_FORECAST -> R.string.widget_weather_forecast
                                 else -> R.string.widget_clock_weather
                             }
                         ),

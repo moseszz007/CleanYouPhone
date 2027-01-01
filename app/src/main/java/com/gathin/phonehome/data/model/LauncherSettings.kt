@@ -66,5 +66,6 @@ object HomeWidgets {
     const val CLOCK_TILE = "clock_tile"
     const val CLOCK_DIGITAL = "clock_digital"
     const val WEATHER_TILE = "weather_tile"
-    val ALL = listOf(CLOCK_WEATHER, CLOCK_TILE, CLOCK_DIGITAL, WEATHER_TILE)
+    const val WEATHER_FORECAST = "weather_forecast"
+    val ALL = listOf(CLOCK_WEATHER, CLOCK_TILE, CLOCK_DIGITAL, WEATHER_TILE, WEATHER_FORECAST)
 }

@@ -27,7 +27,7 @@ import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
 import com.gathin.phonehome.data.weather.WeatherData
-import com.gathin.phonehome.ui.components.ClockWidget
+import com.gathin.phonehome.ui.components.ClockWeatherCard
 import com.gathin.phonehome.ui.components.IosClockTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.PinDialog
@@ -249,7 +249,7 @@ class LauncherUiTest {
     @Test
     fun clockWidgetCardShowsWeatherAndFeelsLike() {
         rule.setContent {
-            ClockWidget(
+            ClockWeatherCard(
                 glass = true,
                 weather = WeatherData(
                     city = "Пенза",

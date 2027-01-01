@@ -64,10 +64,16 @@
     <string name="widget_order_title">Widget order</string>
     <string name="widget_order_up">Move up</string>
     <string name="widget_order_down">Move down</string>
-    <string name="widget_weather_tile">Weather (tile)</string>
+    <string name="widget_weather_tile">Weather (now)</string>
+<string name="widget_weather_forecast">Weather (4-day forecast)</string>
     <string name="widget_label_clock">Clock</string>
     <string name="widget_label_weather">Weather</string>
+<string name="widget_label_forecast">Forecast</string>
     <string name="widget_weather_hi_lo">H %1$d° · L %2$d°</string>
+<string name="widget_weather_low_high">L:%1$d° H:%2$d°</string>
+<string name="widget_weather_high_short">H:%1$d°</string>
+<string name="widget_weather_low_short">L:%1$d°</string>
+<string name="widget_weather_day_a11y">%1$s, %2$s, high %3$d°, low %4$d°</string>
     <string name="widget_weather_feels_like">Feels like %1$d°</string>
     <string name="settings_two_line_labels">Two-line labels</string>
     <string name="settings_auto_label_color">Automatic label colour</string>
@@ -309,7 +315,7 @@
     <string name="settings_whats_new_title">What\'s new</string>
     <string name="settings_export_diagnostics">Share diagnostics</string>
     <string name="diagnostics_share_title">CleanYouPhone diagnostics</string>
-    <string name="whats_new_body">• Clock tile without the duplicate caption, livelier weather tile with sky gradient and floating icon, regular folders show a 2x2 preview\n• Weak devices (≤ 2 GB RAM, Android 8–9): lite mode turns on automatically; senior mode runs without effects; icon cache 4 MB\n• Widgets slide down from above; widget order can be changed from the home menu; Undo is shown in a glass bar\n• Large folders: square tile with the label below, like other icons\n• Drawer: hide Recent and Frequent rows and clear the launch history\n• Soft home reveal after unlocking and faded top/bottom edges of the app drawer list\n• Themed icons (Android 13+): monochrome app icons tinted with the theme colour\n• Liquid glass: AGSL lens on the dock and clock; wallpaper preview and crop before applying\n• Drawer: Recent and Frequent rows above the alphabet\n• Settings: section search; on tablets - a section rail\n• Weather and calendar follow the system language, 48 dp city chips, TalkBack action labels\n• App labels on bright wallpapers are no longer black (contrast with the theme scrim)\n• Icon cache 8 MB, foldable posture, palette on tokens</string>
+    <string name="whats_new_body">• iOS-style Weather (now) tile and a new Weather (4-day forecast) tile; clock tile is now a dark dial: 60 perimeter ticks light up by seconds clockwise, condensed Barlow time and the date below\n• Weak devices (≤ 2 GB RAM, Android 8–9): lite mode turns on automatically; senior mode runs without effects; icon cache 4 MB\n• Widgets slide down from above; widget order can be changed from the home menu; Undo is shown in a glass bar\n• Large folders: square tile with the label below, like other icons\n• Drawer: hide Recent and Frequent rows and clear the launch history\n• Soft home reveal after unlocking and faded top/bottom edges of the app drawer list\n• Themed icons (Android 13+): monochrome app icons tinted with the theme colour\n• Liquid glass: AGSL lens on the dock and clock; wallpaper preview and crop before applying\n• Drawer: Recent and Frequent rows above the alphabet\n• Settings: section search; on tablets - a section rail\n• Weather and calendar follow the system language, 48 dp city chips, TalkBack action labels\n• App labels on bright wallpapers are no longer black (contrast with the theme scrim)\n• Icon cache 8 MB, foldable posture, palette on tokens</string>
     <string name="folder_rename">Rename</string>
     <string name="folder_view_tile">Tile</string>
     <string name="folder_view_icon">Icon</string>

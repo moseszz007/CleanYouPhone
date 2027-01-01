@@ -40,6 +40,7 @@ object WidgetColors {
     val ClockInk = Color(0xFF1C1C1E)
     val ClockAccent = Color(0xFFFF9F0A)
     val ClockPivot = Color(0xFFFFFFFF)
+    val DialFill = Color(0xFF0F2033)
 }
 
 /** Weather gradients by WMO code: 2-stop for the dashboard card, 3-stop for the built-in weather tile. */
@@ -83,14 +84,5 @@ object WeatherGradients {
             code >= 95 -> listOf(Color(0xFF7A68C0), Color(0xFF49388C), Color(0xFF241B58))
             else -> listOf(Color(0xFFA9B8C6), Color(0xFF71849A), Color(0xFF465A70))
         }
-    }
-
-    /** Warm/cool highlight for the weather tile corner glow (sun, moon, storm violet). */
-    fun widgetGlow(code: Int, day: Boolean): Color = when {
-        !day -> if (code >= 95) Color(0xFFB7A6FF) else Color(0xFF9FB8FF)
-        code == 0 || code == 1 || code == 2 -> Color(0xFFFFE08A)
-        code in 68..79 || code in 85..90 -> Color(0xFFEAF4FF)
-        code >= 95 -> Color(0xFFD3C4FF)
-        else -> Color(0xFFDFEBF7)
     }
 }

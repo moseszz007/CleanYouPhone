@@ -99,6 +99,7 @@ import com.gathin.phonehome.data.model.HomeItem
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.ui.components.BuiltInWidgetsColumn
+import com.gathin.phonehome.ui.components.ClockWeatherCard
 import com.gathin.phonehome.ui.components.ClockWidget
 import com.gathin.phonehome.ui.components.DockBar
 import com.gathin.phonehome.ui.components.FolderPopup
@@ -107,7 +108,7 @@ import com.gathin.phonehome.ui.components.HomeMenuPopup
 import com.gathin.phonehome.ui.components.HomeWidgetActions
 import com.gathin.phonehome.ui.components.HomeWidgetActionsDialog
 import com.gathin.phonehome.ui.components.IosClockTile
-import com.gathin.phonehome.ui.components.IosDigitalClockTile
+import com.gathin.phonehome.ui.components.IosWeatherForecastTile
 import com.gathin.phonehome.ui.components.IosWeatherTile
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
 import com.gathin.phonehome.ui.components.LocalHomePageParallax
@@ -389,9 +390,9 @@ fun HomeScreen(
                             .then(if (widgetVisible) clockMenuModifier else Modifier)
                             .then(widgetGestureModifier)
                     ) {
-                        val landscapeClockWeather = if (HomeWidgets.WEATHER_TILE in homeWidgets) null else weather
+                        val landscapeClockWeather = if (HomeWidgets.WEATHER_TILE in homeWidgets || HomeWidgets.WEATHER_FORECAST in homeWidgets) null else weather
                         if (HomeWidgets.CLOCK_WEATHER in homeWidgets) {
-                            ClockWidget(
+                            ClockWeatherCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 glass = glass,
                                 accent = accent,
@@ -408,14 +409,19 @@ fun HomeScreen(
                                 onClick = { onClockClick() }
                             )
                         } else if (HomeWidgets.CLOCK_DIGITAL in homeWidgets) {
-                            IosDigitalClockTile(
-                                weather = landscapeClockWeather,
+                            ClockWidget(
                                 modifier = Modifier.size(panelTileSize),
                                 active = widgetVisible,
                                 onClick = { onClockClick() }
                             )
                         } else if (HomeWidgets.WEATHER_TILE in homeWidgets) {
                             IosWeatherTile(
+                                weather = weather,
+                                modifier = Modifier.size(panelTileSize),
+                                onWeatherClick = onWeatherClick
+                            )
+                        } else if (HomeWidgets.WEATHER_FORECAST in homeWidgets) {
+                            IosWeatherForecastTile(
                                 weather = weather,
                                 modifier = Modifier.size(panelTileSize),
                                 onWeatherClick = onWeatherClick
