@@ -73,9 +73,9 @@ internal class SettingsListScope(
     }
 }
 
-private data class SettingsSection(val key: String, val titleRes: Int, val keywords: String)
+internal data class SettingsSection(val key: String, val titleRes: Int, val keywords: String)
 
-private val SETTINGS_SECTIONS = listOf(
+internal val SETTINGS_SECTIONS = listOf(
     SettingsSection("sec_theme", R.string.settings_section_theme, "тема оформление theme dark light amoled"),
     SettingsSection("sec_grid", R.string.settings_section_grid, "сетка колонки иконки подписи grid columns"),
     SettingsSection("sec_home", R.string.settings_section_home, "главный экран страницы шторка home pages"),
@@ -147,13 +147,14 @@ fun SettingsSectionSearchDialog(
 
 /** Tablet / expanded-window layout: a rail listing every settings section; tapping one scrolls the list to it. */
 @Composable
-fun SettingsSectionNav(
+internal fun SettingsSectionNav(
     modifier: Modifier = Modifier,
+    sections: List<SettingsSection> = SETTINGS_SECTIONS,
     onSelect: (String) -> Unit
 ) {
-    val titles = SETTINGS_SECTIONS.map { stringResource(it.titleRes) }
+    val titles = sections.map { stringResource(it.titleRes) }
     LazyColumn(modifier = modifier) {
-        itemsIndexed(SETTINGS_SECTIONS, key = { _, section -> section.key }) { index, section ->
+        itemsIndexed(sections, key = { _, section -> section.key }) { index, section ->
             TextButton(
                 onClick = { onSelect(section.key) },
                 modifier = Modifier.fillMaxWidth()

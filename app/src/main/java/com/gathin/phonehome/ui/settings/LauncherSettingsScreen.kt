@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -151,7 +152,13 @@ fun LauncherSettingsScreen(
     onAutoCheckUpdates: () -> Unit = {},
     active: Boolean = true
 ) {
-    BackHandler(enabled = active, onBack = onBack)
+    var openCategory by remember { mutableStateOf<String?>(null) }
+    var pendingSection by remember { mutableStateOf<String?>(null) }
+    val activeCategory = SETTINGS_CATEGORIES.firstOrNull { it.key == openCategory }
+    val visibleSections = activeCategory?.sectionKeys ?: emptyList()
+    BackHandler(enabled = active) {
+        if (openCategory != null) openCategory = null else onBack()
+    }
     val listState = rememberLazyListState()
     val sectionPositions = remember { mutableStateMapOf<String, Int>() }
     val settingsScope = rememberCoroutineScope()
@@ -160,8 +167,27 @@ fun LauncherSettingsScreen(
         // The screen stays composed offscreen between openings; start at the top every time
         // and quietly refresh the update status when the screen becomes visible.
         if (active) {
-            listState.scrollToItem(0)
+            openCategory = null
+            pendingSection = null
             onAutoCheckUpdates()
+            // Non-suspending: the list is not attached while the hub is shown; scrollToItem would hang here.
+            listState.requestScrollToItem(0)
+        }
+    }
+    LaunchedEffect(openCategory) {
+        if (openCategory != null) listState.requestScrollToItem(0)
+    }
+    LaunchedEffect(openCategory, pendingSection) {
+        val target = pendingSection ?: return@LaunchedEffect
+        if (openCategory == null) return@LaunchedEffect
+        repeat(10) {
+            withFrameNanos { }
+            val pos = sectionPositions[target]
+            if (pos != null) {
+                listState.scrollToItem(pos)
+                pendingSection = null
+                return@LaunchedEffect
+            }
         }
     }
     var showCityDialog by remember { mutableStateOf(false) }
@@ -231,21 +257,23 @@ fun LauncherSettingsScreen(
                     .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = { if (openCategory != null) openCategory = null else onBack() }) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                 }
                 Text(
-                    text = stringResource(R.string.settings_title),
+                    text = if (activeCategory != null) stringResource(activeCategory.titleRes) else stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.weight(1f))
                 IconButton(onClick = { showSectionSearch = true }) {
                     Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.settings_search_hint))
                 }
             }
             Row(modifier = Modifier.weight(1f)) {
-                if (wideWindow) {
+                if (wideWindow && activeCategory != null) {
                     // Tablet / unfolded foldable: section rail on the left (Material adaptive pattern),
                     // the settings list keeps the rest of the width.
                     SettingsSectionNav(
@@ -253,6 +281,7 @@ fun LauncherSettingsScreen(
                             .width(216.dp)
                             .fillMaxHeight()
                             .padding(end = 12.dp),
+                        sections = SETTINGS_SECTIONS.filter { it.key in visibleSections },
                         onSelect = { key ->
                             // animateScrollToItem can stop as soon as the target becomes visible (wide windows),
                             // so make sure the section header actually ends up at the top of the list.
@@ -266,8 +295,16 @@ fun LauncherSettingsScreen(
                         }
                     )
                 }
+            if (activeCategory == null) {
+                SettingsHub(
+                    columns = if (wideWindow) 3 else 2,
+                    onOpen = { key -> openCategory = key },
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
             LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
                 with(SettingsListScope(this, sectionPositions)) {
+                if ("sec_theme" in visibleSections) {
                 section("sec_theme") { SectionTitle(stringResource(R.string.settings_section_theme)) }
                 items(ThemeMode.entries.toList()) { mode ->
                     SettingsRow(
@@ -276,6 +313,8 @@ fun LauncherSettingsScreen(
                         onClick = { onTheme(mode) }
                     )
                 }
+                }
+                if ("sec_grid" in visibleSections) {
                 section("sec_grid") { SectionTitle(stringResource(R.string.settings_section_grid)) }
                 items(listOf(4, 5)) { columns ->
                     SettingsRow(
@@ -317,6 +356,8 @@ fun LauncherSettingsScreen(
                         onClick = { onIconShape(option.key) }
                     )
                 }
+                }
+                if ("sec_home" in visibleSections) {
                 section("sec_home") { SectionTitle(stringResource(R.string.settings_section_home)) }
                 items(listOf(HomeMode.ALL_APPS, HomeMode.DRAWER)) { mode ->
                     SettingsRow(
@@ -391,6 +432,8 @@ fun LauncherSettingsScreen(
                         onEnsureDefaultHome = onEnsureDefaultHome
                     )
                 }
+                }
+                if ("sec_widgets" in visibleSections) {
                 section("sec_widgets") { SectionTitle(stringResource(R.string.settings_section_widgets)) }
                 items(HomeWidgets.ALL) { token ->
                     SettingsRow(
@@ -414,6 +457,8 @@ fun LauncherSettingsScreen(
                         }
                     )
                 }
+                }
+                if ("sec_gestures" in visibleSections) {
                 section("sec_gestures") { SectionTitle(stringResource(R.string.settings_section_gestures)) }
                 item {
                     Text(
@@ -481,6 +526,8 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
+                }
+                if ("sec_notifications" in visibleSections) {
                 section("sec_notifications") { SectionTitle(stringResource(R.string.settings_section_notifications)) }
                 item {
                     SwitchRow(
@@ -518,6 +565,8 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
+                }
+                if ("sec_senior" in visibleSections) {
                 section("sec_senior") { SectionTitle(stringResource(R.string.settings_section_senior)) }
                 item {
                     Row(
@@ -540,6 +589,8 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
+                }
+                if ("sec_wallpapers" in visibleSections) {
                 section("sec_wallpapers") { SectionTitle(stringResource(R.string.settings_section_wallpapers)) }
                 item {
                     Row(
@@ -567,6 +618,8 @@ fun LauncherSettingsScreen(
                         TextButton(onClick = { confirmClearWallpaper = true }) { Text(stringResource(R.string.settings_remove_wallpaper)) }
                     }
                 }
+                }
+                if ("sec_appearance" in visibleSections) {
                 section("sec_appearance") { SectionTitle(stringResource(R.string.settings_section_appearance)) }
                 item {
                     SwitchRow(
@@ -651,6 +704,8 @@ fun LauncherSettingsScreen(
                         modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)
                     )
                 }
+                }
+                if ("sec_season" in visibleSections) {
                 section("sec_season") { SectionTitle(stringResource(R.string.settings_section_season)) }
                 items(Season.entries.toList()) { season ->
                     SettingsRow(
@@ -659,6 +714,8 @@ fun LauncherSettingsScreen(
                         onClick = { onSeason(season.key) }
                     )
                 }
+                }
+                if ("sec_weather" in visibleSections) {
                 section("sec_weather") { SectionTitle(stringResource(R.string.settings_section_weather)) }
                 item {
                     SwitchRow(
@@ -681,6 +738,8 @@ fun LauncherSettingsScreen(
                         onClick = { showCitiesDialog = true }
                     )
                 }
+                }
+                if ("sec_apps" in visibleSections) {
                 section("sec_apps") { SectionTitle(stringResource(R.string.settings_section_apps)) }
                 item {
                     SwitchRow(
@@ -710,6 +769,8 @@ fun LauncherSettingsScreen(
                         onClick = { showHiddenDialog = true }
                     )
                 }
+                }
+                if ("sec_dock" in visibleSections) {
                 section("sec_dock") { SectionTitle(stringResource(R.string.settings_section_dock)) }
                 item {
                     DockEditor(
@@ -718,6 +779,8 @@ fun LauncherSettingsScreen(
                         onDock = onDock
                     )
                 }
+                }
+                if ("sec_app_lock" in visibleSections) {
                 section("sec_app_lock") { SectionTitle(stringResource(R.string.settings_section_app_lock)) }
                 item {
                     SettingsRow(
@@ -742,6 +805,8 @@ fun LauncherSettingsScreen(
                         onClick = onOpenOnboarding
                     )
                 }
+                }
+                if ("sec_backup" in visibleSections) {
                 section("sec_backup") { SectionTitle(stringResource(R.string.settings_section_backup)) }
                 item {
                     Row(
@@ -787,6 +852,8 @@ fun LauncherSettingsScreen(
                         )
                     }
                 }
+                }
+                if ("sec_favorites" in visibleSections) {
                 section("sec_favorites") { SectionTitle(stringResource(R.string.settings_section_favorites)) }
                 item {
                     Text(
@@ -801,6 +868,8 @@ fun LauncherSettingsScreen(
                         Text(stringResource(R.string.settings_clear_favorites))
                     }
                 }
+                }
+                if ("sec_updates" in visibleSections) {
                 section("sec_updates") { SectionTitle(stringResource(R.string.settings_section_updates)) }
                 if (appVersion.isNotEmpty()) {
                     item {
@@ -866,6 +935,8 @@ fun LauncherSettingsScreen(
                         }
                     }
                 }
+                }
+                if ("sec_about" in visibleSections) {
                 section("sec_about") { SectionTitle(stringResource(R.string.settings_section_about)) }
                 item {
                     SettingsRow(
@@ -904,6 +975,8 @@ fun LauncherSettingsScreen(
                 }
                 item { Spacer(Modifier.height(24.dp)) }
                 }
+                }
+            }
             }
             }
         }
@@ -913,12 +986,10 @@ fun LauncherSettingsScreen(
             onDismiss = { showSectionSearch = false },
             onSelect = { key ->
                 showSectionSearch = false
-                val target = sectionPositions[key] ?: 0
-                settingsScope.launch {
-                    listState.animateScrollToItem(target)
-                    if (listState.firstVisibleItemIndex != target) {
-                        listState.scrollToItem(target)
-                    }
+                val cat = categoryForSection(key)
+                if (cat != null) {
+                    pendingSection = key
+                    openCategory = cat.key
                 }
             }
         )

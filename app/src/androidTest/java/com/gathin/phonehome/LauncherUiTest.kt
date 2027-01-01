@@ -174,10 +174,17 @@ class LauncherUiTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
     }
 
+    private fun openCategory(title: String) {
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(title))
+        rule.onNodeWithText(title).performClick()
+        rule.waitForIdle()
+    }
+
     @Test
     fun settingsPageIndicatorToggleInvokesCallback() {
         var value: Boolean? = null
         rule.setContent { SettingsContent(onPageIndicator = { value = it }) }
+        openCategory("Главный экран")
         scrollToText("Индикатор страниц")
         rule.onNodeWithText("Индикатор страниц").performClick()
         assertEquals(false, value)
@@ -187,6 +194,7 @@ class LauncherUiTest {
     fun settingsAutoBackupButtonRestores() {
         var calls = 0
         rule.setContent { SettingsContent(onRestoreAutoBackup = { calls++; true }) }
+        openCategory("Система")
         scrollToText("Авто-копия")
         rule.onNodeWithText("Авто-копия").performClick()
         assertEquals(1, calls)
@@ -198,6 +206,7 @@ class LauncherUiTest {
     fun settingsIconShapeSelectionInvokesCallback() {
         var chosen: String? = null
         rule.setContent { SettingsContent(onIconShape = { chosen = it }) }
+        openCategory("Главный экран")
         scrollToText("Круглые")
         rule.onNodeWithText("Круглые").performClick()
         assertEquals("circle", chosen)
@@ -210,6 +219,7 @@ class LauncherUiTest {
     fun settingsThemeSelectionInvokesCallback() {
         var chosen: ThemeMode? = null
         rule.setContent { SettingsContent(onTheme = { chosen = it }) }
+        openCategory("Оформление")
         scrollToText("Светлая")
         rule.onNodeWithText("Светлая").performClick()
         assertEquals(ThemeMode.LIGHT, chosen)
@@ -222,6 +232,7 @@ class LauncherUiTest {
         rule.setContent {
             SettingsContent(updateState = state, onCheckUpdates = { checks++ })
         }
+        openCategory("Система")
         scrollToText("Проверить обновления")
         rule.onNodeWithText("Проверить обновления").assertIsDisplayed().performClick()
         assertEquals(1, checks)
@@ -300,11 +311,20 @@ class LauncherUiTest {
         rule.setContent {
             SettingsContent(onWeatherCities = { active, cities -> saved = active to cities })
         }
+        openCategory("Виджеты и погода")
         scrollToText("Города для погоды: 1")
         rule.onNodeWithText("Города для погоды: 1").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Москва")
         rule.onNodeWithText("Добавить").performClick()
         assertEquals("Москва", saved?.first)
         assertEquals(listOf("Пенза", "Москва"), saved?.second)
+    }
+
+    @Test
+    fun settingsHubOpensCategoryWithItsOwnSections() {
+        rule.setContent { SettingsContent() }
+        openCategory("Виджеты и погода")
+        rule.onNodeWithText("Погода (сейчас)").assertExists()
+        rule.onNodeWithText("Тёмная").assertDoesNotExist()
     }
 }
