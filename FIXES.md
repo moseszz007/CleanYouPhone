@@ -1368,7 +1368,7 @@
 - **Зимний снег на главном (`Snowfall.kt`, идея HomeEffect):** 44 снежинки (детерминированный `Random(17)`) дрейфуют над фоном под иконками; время читается в Canvas (`withFrameNanos`), слой включается только при «Сезонный фон» + Зима/Новый год + effects.
 - **Проверено на Realme (65b23150):** скриншоты — `screens/glass3_home.png` (чистая карточка с бликом по кромке), `screens/glass3_menu.png` (попап-меню), `screens/glass_segmented_theme.png` (переключатель), `screens/winter_snow_home.png` (зимний фон + снег); `FATAL` нет. TECNO (Android 16): 2.16.0 установлен (`2.16.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.16.0` (versionCode 184); APK `CleanYouPhone-2.16.0.apk`, 2 447 869 байт, sha256 `2dd99c090b4b7c464ed22d198a4553c17b7d1db7abe336e9c202f74e03bbc5e0`.
+- Версия `2.16.0` (versionCode 184), коммит `b44c80c`, тег `v2.16.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.16.0 (id 506845557); APK `CleanYouPhone-2.16.0.apk`, 2 447 869 байт, sha256 `2dd99c090b4b7c464ed22d198a4553c17b7d1db7abe336e9c202f74e03bbc5e0`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
