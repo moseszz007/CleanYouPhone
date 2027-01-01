@@ -177,8 +177,10 @@ CleanYouPhone — инструмент (режим Operate), не витрина
 
 ## Elevation & Depth
 Стекло включается одним тумблером `glassEffect` («Эффект стекла», `LocalGlassEffect`) для всего лаунчера:
-`iosGlassSurface` = тинт + размытый кроп обоев (`GlassBackdropState`), верхний sheen и «жидкий» rim (`drawLiquidRim`),
-без shader-шейпов. Линза (AGSL) — только `iosGlassSurface(lens = true)` для `DockBar` и `ClockWeatherCard` при
+`iosGlassSurface` = тинт + размытый кроп обоев (`GlassBackdropState`), верхний sheen и «жидкий» rim (`drawLiquidRim`).
+Glass 2.0: фон под стеклом поднимается по насыщенности (ColorFilter ×1.32); у кромки — AGSL-преломление (bevel по SDF
+скруглённого прямоугольника + слабая дисперсия R/B, внутри шейдера), поверх — AGSL-блик по SDF-градиенту (угол 45°,
+falloff 3.2, только API 33+; иначе прежний градиентный rim) и плёночная зернистость 96×96 (alpha 2.5–3.5 %). Линза (AGSL) — только `iosGlassSurface(lens = true)` для `DockBar` и `ClockWeatherCard` при
 `effects && glassEffect && SDK ≥ 33 && crop != null`, иначе прежний `drawImage`. Тумблер выключен или `effects = false`
 (лёгкий/пожилой режим) → нейтральное матовое стекло: полупрозрачный тинт `MatteGlass*` (тёмный #262626/#1A1A1A,
 светлый #FFFFFF/#FAFAFA) + тонкая рамка, без размытия, бликов, sheen, rim и линзы. Тени — только для

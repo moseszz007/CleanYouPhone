@@ -47,6 +47,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -282,6 +288,19 @@ fun Modifier.iosGlassSurface(
                 } else {
                     null
                 }
+                // Glass 2.0: specular light rim from the rounded-rect gradient (API 33+), like liquid glass.
+                val specShader = if (Build.VERSION.SDK_INT >= 33) {
+                    createSpecularShader(
+                        size.width.roundToInt().coerceAtLeast(1),
+                        size.height.roundToInt().coerceAtLeast(1),
+                        radius,
+                        Math.toRadians(45.0).toFloat(),
+                        3.2f,
+                        if (darkGlass) 0.36f else 0.28f
+                    )
+                } else {
+                    null
+                }
                 val baseTop: Color
                 val baseBottom: Color
                 if (useBackdrop) {
@@ -341,6 +360,7 @@ fun Modifier.iosGlassSurface(
                             srcSize = IntSize(crop.width, crop.height),
                             dstOffset = IntOffset.Zero,
                             dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                            colorFilter = glassBackdropSaturation,
                             filterQuality = FilterQuality.Low
                         )
                     }
@@ -369,7 +389,24 @@ fun Modifier.iosGlassSurface(
                     clipRect(0f, 0f, size.width, size.height * 0.38f) {
                         drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
                     }
+                    // Film grain over the tint (like frosted glass grain), cached 96x96 noise tile.
+                    glassGrainBrush?.let { grain ->
+                        drawRoundRect(
+                            brush = grain,
+                            cornerRadius = CornerRadius(radius),
+                            alpha = if (darkGlass) 0.035f else 0.025f
+                        )
+                    }
                     drawLiquidRim(radiusPx = radius, darkGlass = darkGlass, strokeWidthPx = 1.2.dp.toPx())
+                    if (specShader != null) {
+                        drawIntoCanvas { canvas ->
+                            val paint = android.graphics.Paint().apply {
+                                shader = specShader
+                                isAntiAlias = true
+                            }
+                            canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
+                        }
+                    }
                 }
             }
         }
@@ -417,17 +454,117 @@ uniform shader image;
 uniform float2 cardSize;
 uniform float radius;
 uniform float band;
+half3 saturateBoost(half3 c) {
+    half l = dot(c, half3(0.2126, 0.7152, 0.0722));
+    return clamp(mix(half3(l), c, 1.32), half3(0.0), half3(1.0));
+}
+float2 edgeNormal(float2 p, float2 halfSize, float r) {
+    float2 corner = abs(p) - (halfSize - float2(r));
+    float2 dir;
+    if (corner.x >= 0.0 || corner.y >= 0.0) {
+        dir = normalize(max(corner, float2(0.0001)));
+    } else {
+        float gx = step(corner.y, corner.x);
+        dir = float2(gx, 1.0 - gx);
+    }
+    float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+    return sgn * dir;
+}
 half4 main(float2 coord) {
-    float2 center = cardSize * 0.5;
-    float2 q = abs(coord - center) - (center - float2(radius, radius));
-    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-    float t = clamp(1.0 + d / max(band, 1.0), 0.0, 1.0);
-    float k = t * t * 0.16;
-    float2 p = center + (coord - center) * (1.0 - k);
-    float2 p2 = center + (coord - center) * (1.0 - k * 0.90);
-    half4 c = image.eval(p);
-    half4 c2 = image.eval(p2);
-    return half4(c.r, c2.g, c.b, c.a);
+    float2 halfSize = cardSize * 0.5;
+    float2 p = coord - halfSize;
+    float2 q = abs(p) - (halfSize - float2(radius));
+    float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    half4 base = image.eval(coord);
+    if (sd > -band) {
+        // Liquid bevel: bend the sample inward near the rim with a touch of colour dispersion.
+        float d = clamp(1.0 + sd / band, 0.0, 1.0);
+        float bevel = (1.0 - sqrt(max(1.0 - d * d, 0.0))) * band * 0.85;
+        float gr = min(radius * 1.5, min(halfSize.x, halfSize.y));
+        float2 radial = normalize(p + float2(0.0001, 0.0001));
+        float2 g = normalize(edgeNormal(p, halfSize, gr) + radial * 0.30);
+        float2 pR = coord - g * (bevel * 1.05);
+        float2 pG = coord - g * bevel;
+        float2 pB = coord - g * (bevel * 0.95);
+        half4 c = half4(image.eval(pR).r, image.eval(pG).g, image.eval(pB).b, base.a);
+        c.rgb = saturateBoost(c.rgb);
+        return c;
+    }
+    base.rgb = saturateBoost(base.rgb);
+    return base;
+}
+"""
+
+private val glassBackdropSaturation: ColorFilter by lazy {
+    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.32f) })
+}
+
+/** 96x96 film grain tile, tiled over glass tints (cached once). */
+private val glassGrainBrush: ShaderBrush? by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+    runCatching {
+        val size = 96
+        val px = IntArray(size * size)
+        val rnd = java.util.Random(7L)
+        for (i in px.indices) {
+            val v = rnd.nextInt(256)
+            px[i] = (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+        }
+        val bmp = android.graphics.Bitmap.createBitmap(px, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        ShaderBrush(ImageShader(bmp.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+    }.getOrNull()
+}
+
+/**
+ * AGSL specular rim for liquid glass: brightness comes from the rounded-rect SDF gradient dotted with a
+ * light direction (45 degrees from the top-left), raised to a falloff power. Returns null if the shader
+ * cannot be built, so callers keep the plain gradient rim.
+ */
+@RequiresApi(33)
+private fun createSpecularShader(
+    widthPx: Int,
+    heightPx: Int,
+    radiusPx: Float,
+    angleRad: Float,
+    falloff: Float,
+    strength: Float
+): android.graphics.Shader? {
+    return try {
+        val shader = RuntimeShader(SPECULAR_AGSL)
+        shader.setFloatUniform("size", widthPx.toFloat(), heightPx.toFloat())
+        shader.setFloatUniform("radius", radiusPx)
+        shader.setFloatUniform("angle", angleRad)
+        shader.setFloatUniform("falloff", falloff)
+        shader.setFloatUniform("strength", strength)
+        shader
+    } catch (e: Throwable) {
+        null
+    }
+}
+
+private const val SPECULAR_AGSL = """
+uniform float2 size;
+uniform float radius;
+uniform float angle;
+uniform float falloff;
+uniform float strength;
+half4 main(float2 coord) {
+    float2 hs = size * 0.5;
+    float2 p = coord - hs;
+    float r = min(radius * 1.5, min(hs.x, hs.y));
+    float2 corner = abs(p) - (hs - float2(r));
+    float2 dir;
+    if (corner.x >= 0.0 || corner.y >= 0.0) {
+        dir = normalize(max(corner, float2(0.0001)));
+    } else {
+        float gx = step(corner.y, corner.x);
+        dir = float2(gx, 1.0 - gx);
+    }
+    float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+    float2 g = normalize(sgn * dir);
+    float2 light = float2(cos(angle), sin(angle));
+    float d = dot(g, light);
+    float i = d > 0.0 ? pow(d, falloff) * strength : 0.0;
+    return half4(i, i, i, i);
 }
 """
 
