@@ -1,5 +1,14 @@
 package com.gathin.phonehome.ui.components
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import com.gathin.phonehome.ui.theme.WeatherGradients
 import com.gathin.phonehome.ui.theme.WidgetColors
 import androidx.compose.foundation.Canvas
@@ -256,13 +265,6 @@ fun IosDigitalClockTile(
                         maxLines = 1
                     )
                 }
-            } else {
-                Text(
-                    text = stringResource(R.string.widget_label_clock),
-                    color = Color.White.copy(alpha = 0.6f),
-                    fontSize = 12.sp,
-                    maxLines = 1
-                )
             }
         }
     }
@@ -398,12 +400,6 @@ fun IosWeatherTile(
                 .widgetSheen(cornerRadius = AppShapes.Xl, glow = Color.White, glowAlpha = 0.26f)
                 .padding(15.dp)
         ) {
-            Text(
-                text = stringResource(R.string.widget_label_weather),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
-            )
             Spacer(Modifier.weight(1f))
             Text(
                 text = "—°",
@@ -415,17 +411,33 @@ fun IosWeatherTile(
         return
     }
     val gradient = widgetWeatherGradient(weather.code, weather.day)
+    val glow = WeatherGradients.widgetGlow(weather.code, weather.day)
     val shadeGlass = LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f
     val nextCityLabel = stringResource(R.string.widget_weather_details)
-    Column(
+    val effects = LocalEffectsEnabled.current
+    val bob = if (effects) {
+        val transition = rememberInfiniteTransition(label = "weatherTile")
+        transition.animateFloat(
+            initialValue = -3f,
+            targetValue = 3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "weatherTileBob"
+        ).value
+    } else {
+        0f
+    }
+    Box(
         modifier = modifier
             .aspectRatio(1f)
+            .clip(shape)
             .then(
                 if (shadeGlass) {
                     Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl)
                 } else {
                     Modifier
-                        .clip(shape)
                         .background(Brush.linearGradient(gradient))
                         .widgetSheen(cornerRadius = AppShapes.Xl, glow = Color.White, glowAlpha = 0.30f, sheenAlpha = 0.22f)
                         .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
@@ -438,86 +450,94 @@ fun IosWeatherTile(
                     Modifier
                 }
             )
-            .padding(13.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = weather.city,
-                color = Color.White.copy(alpha = 0.92f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Image(
-                painter = painterResource(weatherIconRes(weather.code, weather.day)),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
+        if (!shadeGlass) {
+            // Soft sky glow in the corner: warm for the sun, cool for the moon and storms.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(glow.copy(alpha = 0.60f), Color.Transparent),
+                                center = Offset(size.width * 0.84f, size.height * 0.12f),
+                                radius = size.maxDimension * 0.78f
+                            )
+                        )
+                    }
             )
         }
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = (if (weather.temperature > 0) "+" else "") + weather.temperature + "°",
-            color = Color.White,
-            fontSize = 40.sp,
-            lineHeight = 40.sp,
-            fontWeight = FontWeight.Normal,
-            letterSpacing = (-0.5).sp,
-            style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
-            maxLines = 1
-        )
-        Text(
-            text = weatherCondition(weather.code),
-            color = Color.White.copy(alpha = 0.92f),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            weather.feelsLike?.let { feels ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.20f))
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.widget_weather_feels_short,
-                            formatWeatherTemperature(feels)
-                        ),
-                        color = Color.White.copy(alpha = 0.92f),
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1
-                    )
+        // Large translucent weather icon, gently floating when effects are on.
+        Image(
+            painter = painterResource(weatherIconRes(weather.code, weather.day)),
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 14.dp, y = 14.dp)
+                .size(98.dp)
+                .graphicsLayer {
+                    alpha = 0.24f
+                    translationY = bob.dp.toPx()
                 }
-                Spacer(Modifier.width(4.dp))
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(13.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = weather.city,
+                    color = Color.White.copy(alpha = 0.94f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Image(
+                    painter = painterResource(weatherIconRes(weather.code, weather.day)),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
             }
+            Spacer(Modifier.weight(1f))
             Text(
-                text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),
-                color = Color.White.copy(alpha = 0.82f),
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
+                text = (if (weather.temperature > 0) "+" else "") + weather.temperature + "°",
+                color = Color.White,
+                fontSize = 42.sp,
+                lineHeight = 42.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-1).sp,
+                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1
+            )
+            Text(
+                text = weatherCondition(weather.code),
+                color = Color.White.copy(alpha = 0.92f),
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f)
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
+
 
 private fun widgetWeatherGradient(code: Int, day: Boolean): List<Color> =
     WeatherGradients.widget(code, day)

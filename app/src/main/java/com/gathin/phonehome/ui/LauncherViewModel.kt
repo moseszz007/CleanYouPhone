@@ -1,5 +1,6 @@
 package com.gathin.phonehome.ui
 
+import androidx.core.content.edit
 import com.gathin.phonehome.data.model.DeviceTier
 import android.os.Build
 import android.app.ActivityManager
@@ -588,7 +589,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             totalMemBytes = info.totalMem,
             sdkInt = Build.VERSION.SDK_INT
         )
-        prefs.edit().putString("auto_light_device", fingerprint).apply()
+        prefs.edit { putString("auto_light_device", fingerprint) }
         if (weak) {
             viewModelScope.launch {
                 settingsMutex.withLock { settingsRepository.setLightMode(true) }

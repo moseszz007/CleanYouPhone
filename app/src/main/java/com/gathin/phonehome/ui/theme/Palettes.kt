@@ -67,20 +67,30 @@ object WeatherGradients {
     fun widget(code: Int, day: Boolean): List<Color> {
         if (!day) {
             return when {
-                code >= 95 -> listOf(Color(0xFF4A3A86), Color(0xFF2B2054), Color(0xFF130F24))
-                code in 50..67 || code in 80..84 -> listOf(Color(0xFF3B5E85), Color(0xFF1F3654), Color(0xFF0D1828))
-                else -> listOf(Color(0xFF2F426E), Color(0xFF1A2748), Color(0xFF0B1022))
+                code >= 95 -> listOf(Color(0xFF4B3F8C), Color(0xFF2A2260), Color(0xFF141136))
+                code in 50..67 || code in 80..84 -> listOf(Color(0xFF39557A), Color(0xFF223B5C), Color(0xFF11213A))
+                code == 0 -> listOf(Color(0xFF263A6E), Color(0xFF16244C), Color(0xFF0B132E))
+                else -> listOf(Color(0xFF33456A), Color(0xFF1F2D4E), Color(0xFF0F1830))
             }
         }
         return when {
-            code == 0 -> listOf(Color(0xFF57B8FF), Color(0xFF2E7FD6), Color(0xFF17509B))
-            code == 1 || code == 2 -> listOf(Color(0xFF6FA9DD), Color(0xFF3D76AE), Color(0xFF224E7E))
-            code == 3 -> listOf(Color(0xFF8593A3), Color(0xFF566475), Color(0xFF35404D))
-            code == 45 || code == 48 -> listOf(Color(0xFF98A2AC), Color(0xFF6A747E), Color(0xFF454E58))
-            code in 50..67 || code in 80..84 -> listOf(Color(0xFF4C86B8), Color(0xFF28567F), Color(0xFF122E4B))
-            code in 68..79 || code in 85..90 -> listOf(Color(0xFFA9CBE8), Color(0xFF6E96BC), Color(0xFF476C90))
-            code >= 95 -> listOf(Color(0xFF6A58B0), Color(0xFF3B2D76), Color(0xFF1A1438))
-            else -> listOf(Color(0xFF8593A3), Color(0xFF566475), Color(0xFF35404D))
+            code == 0 -> listOf(Color(0xFF57B0F7), Color(0xFF2E7AD8), Color(0xFF1A4BA8))
+            code == 1 || code == 2 -> listOf(Color(0xFF74BCF0), Color(0xFF4188D2), Color(0xFF225CA6))
+            code == 3 -> listOf(Color(0xFFA9B8C6), Color(0xFF71849A), Color(0xFF465A70))
+            code == 45 || code == 48 -> listOf(Color(0xFFBFC8D0), Color(0xFF8A98A6), Color(0xFF5D6A77))
+            code in 50..67 || code in 80..84 -> listOf(Color(0xFF6B9DD0), Color(0xFF3A6FA8), Color(0xFF1F4478))
+            code in 68..79 || code in 85..90 -> listOf(Color(0xFFC2DDF2), Color(0xFF8FB6DA), Color(0xFF5B84AC))
+            code >= 95 -> listOf(Color(0xFF7A68C0), Color(0xFF49388C), Color(0xFF241B58))
+            else -> listOf(Color(0xFFA9B8C6), Color(0xFF71849A), Color(0xFF465A70))
         }
+    }
+
+    /** Warm/cool highlight for the weather tile corner glow (sun, moon, storm violet). */
+    fun widgetGlow(code: Int, day: Boolean): Color = when {
+        !day -> if (code >= 95) Color(0xFFB7A6FF) else Color(0xFF9FB8FF)
+        code == 0 || code == 1 || code == 2 -> Color(0xFFFFE08A)
+        code in 68..79 || code in 85..90 -> Color(0xFFEAF4FF)
+        code >= 95 -> Color(0xFFD3C4FF)
+        else -> Color(0xFFDFEBF7)
     }
 }

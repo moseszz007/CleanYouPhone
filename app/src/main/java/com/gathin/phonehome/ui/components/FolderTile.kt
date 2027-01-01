@@ -66,7 +66,6 @@ fun FolderTile(
     }
     val previewSpec = FolderPreview.spec(folder.packages.size)
     val wide = folder.large
-    val large = previewSpec.columns > 2
     val iconScale = LocalIconScale.current
     val labelScale = LocalLabelScale.current
     val shadeGlass = LocalShadeGlass.current
@@ -229,30 +228,10 @@ fun FolderTile(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(28.dp)
                 )
-            } else if (large) {
-                val mini = (13 * iconScale).dp
-                val gap = (1.5 * iconScale).dp
-                val columns = FolderPreview.spec(preview.size).columns
-                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                    preview.chunked(columns).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                            row.forEach { app ->
-                                AppIcon(
-                                    app = app,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .size(mini)
-                                        .clip(RoundedCornerShape(4.dp))
-                                )
-                            }
-                            repeat(columns - row.size) { Spacer(Modifier.size(mini)) }
-                        }
-                    }
-                }
             } else {
+                // Regular folders always show a compact 2x2 preview (like stock launchers); the rest goes to "+N".
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    preview.chunked(2).forEach { row ->
+                    preview.take(4).chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             row.forEach { app ->
                                 AppIcon(
@@ -269,10 +248,11 @@ fun FolderTile(
                     }
                 }
             }
-            if (previewSpec.overflow > 0) {
+            val smallOverflow = (folder.packages.size - 4).coerceAtLeast(0)
+            if (smallOverflow > 0) {
                 Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                     Text(
-                        text = "+" + previewSpec.overflow,
+                        text = "+" + smallOverflow,
                         fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
