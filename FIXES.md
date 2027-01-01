@@ -1338,7 +1338,7 @@
 - **Тесты:** новый android-тест `actionMenuGridRendersCompactTilesAndClicks` — 28 инструментальных; юнит-тестов 175.
 - **Проверено на Realme (65b23150):** скриншоты — обе плитки с «Ощущ. -12°» (все строки целиком), mid-drag кадр (зелёная «О приложении» и красная «Удалить» + летящая иконка поверх карточки часов), меню пустого места (сетка 4×3) и меню «Заметки» (шапка + ярлык «Новая заметка» + сетка действий, «Удалить» красным), подписи не рвутся; `FATAL` нет; fresh 2.13.0 после connected-тестов, `stayon false`, `wm` физические. TECNO (Android 16): 2.13.0 установлен (`2.13.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**175 юнит-тестов**, lint 0/0, `design-stop` чисто, `check_strings` 452); `connectedDebugAndroidTest` — 28/28.
-- Версия `2.13.0` (versionCode 180); APK `CleanYouPhone-2.13.0.apk`, 2 429 897 байт, sha256 `d8a6151b03854da9df3a40b4c60e52c80434786c7e2d4c6e6d197aa54852862d`.
+- Версия `2.13.0` (versionCode 180), коммит `83b11d7`, тег `v2.13.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.13.0 (id 506081119); APK `CleanYouPhone-2.13.0.apk`, 2 429 897 байт, sha256 `d8a6151b03854da9df3a40b4c60e52c80434786c7e2d4c6e6d197aa54852862d`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
