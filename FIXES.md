@@ -1386,7 +1386,7 @@
 - **Живое стекло карточек (`GlassCard`):** убран `backdropEnabled = false` — карточки календаря, заметок, калькулятора и виджетов теперь используют общий стеклянный фон (размытые обои/сезонный фон + насыщенность 1.40, мягкий блик и зерно Glass 2.0) вместо плоской серой плашки.
 - **Проверено на Realme (65b23150):** скриншот `screens/dashboard_v217.png` — погода сверху, «Янв. 2027» + «Заметки» в ряд равной высоты, калькулятор ниже, карточки стеклянные; `FATAL` нет. TECNO (Android 16): 2.17.0 установлен (`2.17.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.17.0` (versionCode 186); APK `CleanYouPhone-2.17.0.apk`, 2 448 405 байт, sha256 `5f4304b9b6d31cfb128b9f3611e27274c763051dcfe1941d3cbba9aab9f000fd`.
+- Версия `2.17.0` (versionCode 186), коммит `a483687`, тег `v2.17.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.17.0 (id 506863797); APK `CleanYouPhone-2.17.0.apk`, 2 448 405 байт, sha256 `5f4304b9b6d31cfb128b9f3611e27274c763051dcfe1941d3cbba9aab9f000fd`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
