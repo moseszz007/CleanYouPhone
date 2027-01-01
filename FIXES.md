@@ -1359,7 +1359,7 @@
 - **Siri-подсветка поиска в шторке (`Glow.kt` + AppDrawer):** `Modifier.siriGlow(cornerRadius)` — вращающийся sweep-градиент (SiriBlue → SiriViolet → SiriPink → SiriAmber) по контуру поля поиска: мягкое кольцо 7 dp alpha 0.30 + чёткое 2 dp; вращается только градиент (`android.graphics.SweepGradient` + Matrix, не геометрия), угол читается в фазе рисования (infiniteTransition 2800 ms); выключено при `effects=false` или стекле off. Токены `Siri*` в `Color.kt`.
 - **Проверено на Realme (65b23150):** 2.15.0 — запуск, главный экран, шторка без FATAL и ошибок шейдеров; скриншоты: Siri-кольцо вокруг поиска, растянутая капсула индикатора в движении, индикатор в покое; «Новая стр.» → 2 страницы. TECNO (Android 16): 2.15.0 установлен (`2.15.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.15.0` (versionCode 183); APK `CleanYouPhone-2.15.0.apk`, 2 447 181 байт, sha256 `0161cc38de679703382e6f80777d85e0d9e018f6156fb30adc987959fa0d9ade`.
+- Версия `2.15.0` (versionCode 183), коммит `ac51c16`, тег `v2.15.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.15.0 (id 506828198); APK `CleanYouPhone-2.15.0.apk`, 2 447 181 байт, sha256 `0161cc38de679703382e6f80777d85e0d9e018f6156fb30adc987959fa0d9ade`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
