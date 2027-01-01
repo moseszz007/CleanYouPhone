@@ -53,3 +53,9 @@ val MatteGlassLightTop = Color(0xEBFFFFFF)
 val MatteGlassLightBottom = Color(0xDCFAFAFA)
 val MatteGlassBorderDark = Color(0x1AFFFFFF)
 val MatteGlassBorderLight = Color(0x12000000)
+
+// Siri-style glow ring around the drawer search field.
+val SiriBlue = Color(0xFF5E8BFF)
+val SiriViolet = Color(0xFFB15CFF)
+val SiriPink = Color(0xFFFF5CA8)
+val SiriAmber = Color(0xFFFFB85C)

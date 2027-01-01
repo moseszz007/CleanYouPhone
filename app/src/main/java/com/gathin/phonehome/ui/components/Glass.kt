@@ -61,6 +61,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.gathin.phonehome.data.model.HomeParallax
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -206,6 +209,9 @@ fun Modifier.iosGlassSurface(
     val glassOn = effects && LocalGlassEffect.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val backdrop = LocalGlassBackdrop.current
+    // Live glass: on the home screen the wallpaper drifts with page swipes (HomeParallax); glass follows it.
+    val parallax = LocalHomePageParallax.current
+    val rtlLayout = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(cornerRadius)
     val bounds = remember { mutableStateOf(Rect.Zero) }
     val trackBounds = glassOn && backdropEnabled
@@ -271,13 +277,13 @@ fun Modifier.iosGlassSurface(
                 }
                 val card = if (backdropImage != null) bounds.value else Rect.Zero
                 val crop = if (backdropImage != null && card.width > 0f && card.height > 0f) {
-                    computeBackdropCrop(backdropImage, rootSize, card)
+                    computeBackdropCrop(backdropImage, rootSize, card, HomeParallax.scale(), 0f)
                 } else {
                     null
                 }
                 val useBackdrop = crop != null
                 // Variant M: AGSL lens over the blurred backdrop (API 33+), magnifies the glass near the rim.
-                val lensShader = if (lens && crop != null && backdropImage != null && Build.VERSION.SDK_INT >= 33) {
+                val lensHandle = if (lens && crop != null && backdropImage != null && Build.VERSION.SDK_INT >= 33) {
                     createLensShader(
                         backdropImage,
                         crop,
@@ -345,7 +351,15 @@ fun Modifier.iosGlassSurface(
                     GlassBorderDark
                 }
                 onDrawBehind {
-                    if (lensShader != null) {
+                    if (lensHandle != null) {
+                        // Live parallax: the wallpaper shift is a shader uniform, read in the draw phase only.
+                        val liveTx = if (rootSize.width > 0) {
+                            HomeParallax.translationX(parallax.position, rootSize.width.toFloat(), rtlLayout)
+                        } else {
+                            0f
+                        }
+                        if (Build.VERSION.SDK_INT >= 33) lensHandle.setParallax(liveTx)
+                        val lensShader = if (Build.VERSION.SDK_INT >= 33) lensHandle.shader else null
                         drawIntoCanvas { canvas ->
                             val paint = android.graphics.Paint().apply {
                                 shader = lensShader
@@ -354,10 +368,22 @@ fun Modifier.iosGlassSurface(
                             canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
                         }
                     } else if (crop != null && backdropImage != null) {
+                        val liveTx = if (rootSize.width > 0) {
+                            HomeParallax.translationX(parallax.position, rootSize.width.toFloat(), rtlLayout)
+                        } else {
+                            0f
+                        }
+                        val liveCrop = computeBackdropCrop(
+                            backdropImage,
+                            rootSize,
+                            bounds.value,
+                            HomeParallax.scale(),
+                            liveTx
+                        ) ?: crop
                         drawImage(
                             image = backdropImage,
-                            srcOffset = IntOffset(crop.left, crop.top),
-                            srcSize = IntSize(crop.width, crop.height),
+                            srcOffset = IntOffset(liveCrop.left, liveCrop.top),
+                            srcSize = IntSize(liveCrop.width, liveCrop.height),
                             dstOffset = IntOffset.Zero,
                             dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
                             colorFilter = glassBackdropSaturation,
@@ -417,6 +443,17 @@ fun Modifier.iosGlassSurface(
  * card rim, with a small chromatic split. Returns null if the shader cannot be created, so callers
  * fall back to the plain backdrop draw.
  */
+/** RuntimeShader handle of the liquid lens; [setParallax] shifts the sampled wallpaper live. */
+@RequiresApi(33)
+private class LensHandle(private val runtime: RuntimeShader) {
+    val shader: android.graphics.Shader get() = runtime
+
+    @RequiresApi(33)
+    fun setParallax(dxPx: Float) {
+        runCatching { runtime.setFloatUniform("parallaxX", dxPx) }
+    }
+}
+
 @RequiresApi(33)
 private fun createLensShader(
     image: ImageBitmap,
@@ -424,7 +461,7 @@ private fun createLensShader(
     widthPx: Int,
     heightPx: Int,
     radiusPx: Float
-): android.graphics.Shader? {
+): LensHandle? {
     return try {
         val bitmap = image.asAndroidBitmap()
         val bitmapShader = android.graphics.BitmapShader(
@@ -443,7 +480,8 @@ private fun createLensShader(
         shader.setFloatUniform("cardSize", widthPx.toFloat(), heightPx.toFloat())
         shader.setFloatUniform("radius", radiusPx)
         shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.22f).coerceAtLeast(1f))
-        shader
+        shader.setFloatUniform("parallaxX", 0f)
+        LensHandle(shader)
     } catch (e: Throwable) {
         null
     }
@@ -454,6 +492,7 @@ uniform shader image;
 uniform float2 cardSize;
 uniform float radius;
 uniform float band;
+uniform float parallaxX;
 half3 saturateBoost(half3 c) {
     half l = dot(c, half3(0.2126, 0.7152, 0.0722));
     return clamp(mix(half3(l), c, 1.32), half3(0.0), half3(1.0));
@@ -475,7 +514,8 @@ half4 main(float2 coord) {
     float2 p = coord - halfSize;
     float2 q = abs(p) - (halfSize - float2(radius));
     float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-    half4 base = image.eval(coord);
+    float2 off = float2(parallaxX, 0.0);
+    half4 base = image.eval(coord - off);
     if (sd > -band) {
         // Liquid bevel: bend the sample inward near the rim with a touch of colour dispersion.
         float d = clamp(1.0 + sd / band, 0.0, 1.0);
@@ -483,9 +523,9 @@ half4 main(float2 coord) {
         float gr = min(radius * 1.5, min(halfSize.x, halfSize.y));
         float2 radial = normalize(p + float2(0.0001, 0.0001));
         float2 g = normalize(edgeNormal(p, halfSize, gr) + radial * 0.30);
-        float2 pR = coord - g * (bevel * 1.05);
-        float2 pG = coord - g * bevel;
-        float2 pB = coord - g * (bevel * 0.95);
+        float2 pR = coord - g * (bevel * 1.05) - off;
+        float2 pG = coord - g * bevel - off;
+        float2 pB = coord - g * (bevel * 0.95) - off;
         half4 c = half4(image.eval(pR).r, image.eval(pG).g, image.eval(pB).b, base.a);
         c.rgb = saturateBoost(c.rgb);
         return c;
@@ -571,7 +611,9 @@ half4 main(float2 coord) {
 internal fun computeBackdropCrop(
     image: ImageBitmap,
     rootSize: IntSize,
-    card: Rect
+    card: Rect,
+    zoom: Float = 1f,
+    translateX: Float = 0f
 ): IntRect? {
     if (image.width <= 0 || image.height <= 0) return null
     if (rootSize.width <= 0 || rootSize.height <= 0) return null
@@ -585,10 +627,18 @@ internal fun computeBackdropCrop(
     val drawnH = ih * scale
     val offX = (sw - drawnW) / 2f
     val offY = (sh - drawnH) / 2f
-    val left = floor((card.left - offX) / scale).toInt()
-    val top = floor((card.top - offY) / scale).toInt()
-    val right = ceil((card.right - offX) / scale).toInt()
-    val bottom = ceil((card.bottom - offY) / scale).toInt()
+    // The home wallpaper is zoomed and shifted by page parallax; map the card back into that space.
+    val z = zoom.coerceAtLeast(1f)
+    val cx = sw / 2f
+    val cy = sh / 2f
+    val srcLeft = (card.left - translateX - cx) / z + cx
+    val srcRight = (card.right - translateX - cx) / z + cx
+    val srcTop = (card.top - cy) / z + cy
+    val srcBottom = (card.bottom - cy) / z + cy
+    val left = floor((srcLeft - offX) / scale).toInt()
+    val top = floor((srcTop - offY) / scale).toInt()
+    val right = ceil((srcRight - offX) / scale).toInt()
+    val bottom = ceil((srcBottom - offY) / scale).toInt()
     val l = left.coerceIn(0, image.width - 1)
     val t = top.coerceIn(0, image.height - 1)
     val r = right.coerceIn(l + 1, image.width)

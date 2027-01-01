@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -48,6 +49,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
@@ -75,6 +77,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -1001,7 +1005,21 @@ private fun PageIndicator(
 ) {
     val effects = LocalEffectsEnabled.current
     val description = stringResource(R.string.page_indicator_description, page + 1, pageCount.coerceAtLeast(1))
-    Row(
+    val ink = MaterialTheme.colorScheme.onBackground
+    val density = LocalDensity.current
+    val dotPx = with(density) { 6.dp.toPx() }
+    val gapPx = with(density) { 6.dp.toPx() }
+    val pillPx = with(density) { 16.dp.toPx() }
+    // Liquid rod: the active capsule slides between pages with a soft spring and stretches while it travels.
+    val pos = remember { Animatable(page.toFloat()) }
+    LaunchedEffect(page, effects) {
+        if (!effects) {
+            pos.snapTo(page.toFloat())
+        } else {
+            pos.animateTo(page.toFloat(), spring(dampingRatio = 0.62f, stiffness = 420f))
+        }
+    }
+    Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(18.dp)
@@ -1011,35 +1029,29 @@ private fun PageIndicator(
                 } else {
                     Modifier
                 }
-            ),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            )
     ) {
-        if (pageCount > 1) {
-            for (index in 0 until pageCount) {
-                val active = index == page
-                // Capsule indicator: the current page stretches into a 16x6 dp pill while the others
-                // stay 6 dp dots; width and alpha animate together (180 ms, no extra layers).
-                val targetWidth = if (active) 16.dp else 6.dp
-                val dotWidth = if (effects) {
-                    animateDpAsState(targetValue = targetWidth, animationSpec = tween(180), label = "pagePillWidth").value
-                } else {
-                    targetWidth
-                }
-                val targetAlpha = if (active) 0.82f else 0.30f
-                val dotAlpha = if (effects) {
-                    animateFloatAsState(targetValue = targetAlpha, animationSpec = tween(180), label = "pagePillAlpha").value
-                } else {
-                    targetAlpha
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 3.dp)
-                        .size(width = dotWidth, height = 6.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = dotAlpha))
-                )
+        if (pageCount <= 1) return@Canvas
+        val totalW = dotPx * pageCount + gapPx * (pageCount - 1)
+        val startX = (size.width - totalW) / 2f
+        val cy = size.height / 2f
+        val current = pos.value
+        for (index in 0 until pageCount) {
+            val cx = startX + index * (dotPx + gapPx) + dotPx / 2f
+            val near = kotlin.math.abs(current - index).coerceIn(0f, 1f)
+            if (near > 0.02f) {
+                drawCircle(color = ink.copy(alpha = 0.30f * near), radius = dotPx / 2f, center = Offset(cx, cy))
             }
         }
+        val travel = kotlin.math.abs(current - page.toFloat())
+        val stretch = (travel * 12.dp.toPx()).coerceAtMost(12.dp.toPx())
+        val pillWidth = pillPx + stretch
+        val centerX = startX + current * (dotPx + gapPx) + dotPx / 2f
+        drawRoundRect(
+            color = ink.copy(alpha = 0.86f),
+            topLeft = Offset(centerX - pillWidth / 2f, cy - dotPx / 2f),
+            size = Size(pillWidth, dotPx),
+            cornerRadius = CornerRadius(dotPx / 2f)
+        )
     }
 }

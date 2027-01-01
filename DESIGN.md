@@ -141,6 +141,12 @@ components:
   action-menu:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/ActionMenu.kt (ActionMenuGrid, MenuAction)"
     layout: "поповеры HomeMenuPopup и AppActionsDialog — сетка 4 колонки: ячейка = иконка 20 dp в тонированном квадрате 42 dp ({rounded} 13 dp, white 12% / danger: DangerRed 24%), подпись labelSmall 11 sp до 2 строк; danger-текст ErrorSoft; ширина поповера 296–308 dp"
+  page-indicator-liquid:
+    source: "app/src/main/java/com/gathin/phonehome/ui/home/HomeScreen.kt (PageIndicator)"
+    motion: "активная капсула 16×6 dp скользит между точками 6 dp через spring(damping 0.62, stiffness 420); во время движения растягивается до +12 dp (liquid rod); при effects=false — мгновенно"
+  siri-glow:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/Glow.kt (Modifier.siriGlow)"
+    use: "вращающийся sweep-градиент SiriBlue/SiriViolet/SiriPink/SiriAmber вокруг поиска в шторке (Stroke 2 dp + мягкое кольцо 7 dp alpha 0.30), период 2800 ms, только в фазе рисования; выключен при effects=false или стекле off"
   settings-hub:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsCategories.kt (SettingsHub, SettingsCategoryCard)"
     layout: "хаб настроек вместо длинного списка: сетка карточек категорий 2 колонки (3 на широком окне), карточка surface {rounded.l} min 148 dp, иконка 44 dp в тонированном квадрате {rounded.m} (primary 16%), titleMedium + labelMedium до 2 строк; тап открывает экран категории с её разделами (sticky-заголовки), поиск ведёт в категорию и раздел"
@@ -178,6 +184,9 @@ CleanYouPhone — инструмент (режим Operate), не витрина
 ## Elevation & Depth
 Стекло включается одним тумблером `glassEffect` («Эффект стекла», `LocalGlassEffect`) для всего лаунчера:
 `iosGlassSurface` = тинт + размытый кроп обоев (`GlassBackdropState`), верхний sheen и «жидкий» rim (`drawLiquidRim`).
+Живое стекло: кроп фона учитывает параллакс обоев главного экрана (`HomeParallax`: zoom 1.10 + сдвиг до 4.5 % ширины) —
+у AGSL-линзы сдвиг передаётся uniform `parallaxX` перед отрисовкой, у растрового кропа пересчитывается в фазе рисования,
+поэтому преломление и блик «плывут» вместе с обоями при листании (читается только в draw-фазе, без рекомпозиций).
 Glass 2.0: фон под стеклом поднимается по насыщенности (ColorFilter ×1.32); у кромки — AGSL-преломление (bevel по SDF
 скруглённого прямоугольника + слабая дисперсия R/B, внутри шейдера), поверх — AGSL-блик по SDF-градиенту (угол 45°,
 falloff 3.2, только API 33+; иначе прежний градиентный rim) и плёночная зернистость 96×96 (alpha 2.5–3.5 %). Линза (AGSL) — только `iosGlassSurface(lens = true)` для `DockBar` и `ClockWeatherCard` при

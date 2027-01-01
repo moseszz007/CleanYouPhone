@@ -294,7 +294,8 @@ fun AppDrawer(
                     .align(Alignment.CenterHorizontally)
                     .fillMaxWidth()
                     .focusRequester(searchFocusRequester)
-                    .padding(top = 12.dp),
+                    .padding(top = 12.dp)
+                    .siriGlow(cornerRadius = 24.dp),
                 placeholder = { Text(stringResource(R.string.drawer_search_placeholder)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 trailingIcon = {
