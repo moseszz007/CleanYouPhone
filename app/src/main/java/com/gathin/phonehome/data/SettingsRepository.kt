@@ -643,6 +643,7 @@ class SettingsRepository(context: Context) {
                 contacts = parseSeniorContacts(json),
                 lockEditing = json.optBoolean("lockEditing", false),
                 hideOtherApps = json.optBoolean("hideOtherApps", false),
+                sosEnabled = json.optBoolean("sosEnabled", false),
                 settingsPinHash = json.optString("settingsPinHash").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
             )
         }.getOrDefault(SeniorModeConfig())
@@ -694,6 +695,7 @@ class SettingsRepository(context: Context) {
         json.put("contactNumber", first?.number ?: "")
         json.put("lockEditing", config.lockEditing)
         json.put("hideOtherApps", config.hideOtherApps)
+        json.put("sosEnabled", config.sosEnabled)
         return json.toString()
     }
 }

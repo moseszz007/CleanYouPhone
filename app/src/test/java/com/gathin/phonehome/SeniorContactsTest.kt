@@ -79,4 +79,11 @@ class SeniorContactsTest {
         assertFalse(SeniorModeConfig().settingsPinRequired)
         assertTrue(SeniorModeConfig(settingsPinHash = "abc").settingsPinRequired)
     }
+
+    @Test
+    fun sosButtonIsOffByDefault() {
+        assertFalse(SeniorModeConfig().sosEnabled)
+        assertTrue(SeniorModeConfig(sosEnabled = true).sosEnabled)
+    }
+
 }

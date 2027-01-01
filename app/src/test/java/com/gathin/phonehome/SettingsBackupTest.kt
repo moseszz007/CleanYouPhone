@@ -34,6 +34,7 @@ class SettingsBackupTest {
             ),
             lockEditing = true,
             hideOtherApps = true,
+            sosEnabled = true,
             settingsPinHash = "pin-hash-senior"
         )
         val folders = listOf(FolderData("id1", "Папка", listOf("com.a", "com.b")))

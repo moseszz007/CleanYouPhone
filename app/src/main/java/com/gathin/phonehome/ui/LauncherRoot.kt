@@ -1095,7 +1095,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                 onSetPin = viewModel::setSeniorSettingsPin,
                 onClearPin = viewModel::clearSeniorSettingsPin,
                 onLockEditing = viewModel::setSeniorLockEditing,
-                onHideOtherApps = viewModel::setSeniorHideOtherApps
+                onHideOtherApps = viewModel::setSeniorHideOtherApps,
+                onSosEnabled = viewModel::setSeniorSosEnabled
             )
         }
         SnackbarHost(

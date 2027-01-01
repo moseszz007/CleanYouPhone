@@ -299,15 +299,17 @@ fun SeniorHomeScreen(
                         }
                     )
                 }
-                item {
-                    SeniorSosButton(
-                        palette = palette,
-                        metrics = tileMetrics,
-                        onClick = {
-                            confirmCallNumber = SENIOR_EMERGENCY_NUMBER
-                            confirmCallLabel = null
-                        }
-                    )
+                if (config.sosEnabled) {
+                    item {
+                        SeniorSosButton(
+                            palette = palette,
+                            metrics = tileMetrics,
+                            onClick = {
+                                confirmCallNumber = SENIOR_EMERGENCY_NUMBER
+                                confirmCallLabel = null
+                            }
+                        )
+                    }
                 }
                 item {
                     Row(

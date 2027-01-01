@@ -88,7 +88,8 @@ fun SeniorSettingsScreen(
     onSetPin: (String) -> Unit,
     onClearPin: () -> Unit,
     onLockEditing: (Boolean) -> Unit,
-    onHideOtherApps: (Boolean) -> Unit
+    onHideOtherApps: (Boolean) -> Unit,
+    onSosEnabled: (Boolean) -> Unit
 ) {
     val palette = seniorPalette(config.scheme, androidx.compose.foundation.isSystemInDarkTheme())
     val context = LocalContext.current
@@ -382,6 +383,14 @@ fun SeniorSettingsScreen(
                     title = stringResource(R.string.senior_settings_hide_others),
                     checked = config.hideOtherApps,
                     onChange = onHideOtherApps,
+                    palette = palette
+                )
+            }
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.senior_settings_sos),
+                    checked = config.sosEnabled,
+                    onChange = onSosEnabled,
                     palette = palette
                 )
             }

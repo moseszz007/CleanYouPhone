@@ -715,6 +715,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setSeniorHideOtherApps(hidden: Boolean) = updateSenior { it.copy(hideOtherApps = hidden) }
 
+    fun setSeniorSosEnabled(enabled: Boolean) = updateSenior { it.copy(sosEnabled = enabled) }
+
     fun goHome() {
         var changed = false
         if (_drawerOpen.value) { _drawerOpen.value = false; changed = true }

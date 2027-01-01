@@ -413,6 +413,7 @@ object SettingsBackup {
             contacts = parseSeniorContacts(json),
             lockEditing = json.optBoolean("lockEditing", false),
             hideOtherApps = json.optBoolean("hideOtherApps", false),
+            sosEnabled = json.optBoolean("sosEnabled", false),
             settingsPinHash = "" // PIN is device-local: never restored from a backup (v2+)
         )
     }
@@ -463,6 +464,7 @@ object SettingsBackup {
         json.put("contactNumber", first?.number ?: "")
         json.put("lockEditing", config.lockEditing)
         json.put("hideOtherApps", config.hideOtherApps)
+        json.put("sosEnabled", config.sosEnabled)
         return json
     }
 

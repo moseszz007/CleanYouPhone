@@ -1311,6 +1311,15 @@
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**172 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 434); `connectedDebugAndroidTest` — 26/26. Замечания: Gradle-демон падал (OOM) — повтор успешен; `design-stop` потребовал зеркальные токены матового стекла в colors.xml.
 - Версия `2.10.0` (versionCode 177), коммит `1f271e6`, тег `v2.10.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.10.0 (id 506040830); APK `CleanYouPhone-2.10.0.apk`, 2 420 273 байт, sha256 `b2020303d52034789a224501b7ec049b1cf2eea6b42c1c7691e38fd6ed44e79f`.
 
+## Доработка 149 (01.01.2027) — v2.11.0: кнопка SOS 112 в режиме пожилых — включаемая, по умолчанию выключена
+- **`SeniorModeConfig.sosEnabled = false` (по умолчанию):** поле + сериализация в `SettingsRepository` (JSON `sosEnabled`) и `SettingsBackup` (экспорт/импорт); старые бэкапы без ключа → выключено.
+- **Главный экран пожилых:** блок `SeniorSosButton` рендерится только при `config.sosEnabled`.
+- **Настройки режима пожилых:** в разделе «Защита» — переключатель «Кнопка SOS 112 на главном» (`onSosEnabled` → `LauncherViewModel.setSeniorSosEnabled`), строки RU/EN.
+- **Тесты:** `SeniorContactsTest.sosButtonIsOffByDefault`, бэкап-тест расширен (`sosEnabled = true` в фикстуре roundtrip).
+- **Проверено на Realme (65b23150):** при включённом режиме пожилых и выключенном по умолчанию SOS на главном отсутствует; после включения переключателя кнопка «SOS 112» появляется на главном (bounds `[398,1546][682,1632]`); после повторного открытия настроек переключатель остаётся включённым (сохранение подтверждено); после выключения SOS и режима пожилых — обычный лаунчер, `FATAL` нет, `stayon false`, `wm` физические. `connectedDebugAndroidTest` — 26/26. TECNO (Android 16): 2.11.0 установлен (`2.11.0-compose`).
+- **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — BUILD SUCCESSFUL (**173 юнит-теста**, lint 0/0, `design-stop` чисто, `check_strings` 435).
+- Версия `2.11.0` (versionCode 178); APK `CleanYouPhone-2.11.0.apk`, 2 421 025 байт, sha256 `6e141d4ffc68f3d92f617aa7bda1788ecdd22460d62189436b33223948a9ea0b`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

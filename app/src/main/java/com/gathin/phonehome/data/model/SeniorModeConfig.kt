@@ -25,6 +25,8 @@ data class SeniorModeConfig(
     val contacts: List<SeniorContact> = emptyList(),
     val lockEditing: Boolean = false,
     val hideOtherApps: Boolean = false,
+    /** Show the emergency "SOS 112" button on the senior home screen (off by default). */
+    val sosEnabled: Boolean = false,
     /** SHA-256 hash of the PIN asked before opening senior settings; empty = no PIN. */
     val settingsPinHash: String = ""
 ) {
