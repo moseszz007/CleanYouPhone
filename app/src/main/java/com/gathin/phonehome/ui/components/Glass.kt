@@ -173,9 +173,9 @@ private fun lifted(color: Color): Color = Color(
 internal fun DrawScope.drawLiquidRim(radiusPx: Float, darkGlass: Boolean, strokeWidthPx: Float) {
     if (size.width <= strokeWidthPx || size.height <= strokeWidthPx) return
     val inset = strokeWidthPx / 2f
-    val top = if (darkGlass) Color.White.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.95f)
-    val mid = if (darkGlass) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.40f)
-    val echo = if (darkGlass) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.10f)
+    val top = if (darkGlass) Color.White.copy(alpha = 0.54f) else Color.White.copy(alpha = 0.82f)
+    val mid = if (darkGlass) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.30f)
+    val echo = if (darkGlass) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.08f)
     val brush = Brush.linearGradient(
         colorStops = arrayOf(
             0.00f to top,
@@ -301,8 +301,8 @@ fun Modifier.iosGlassSurface(
                         size.height.roundToInt().coerceAtLeast(1),
                         radius,
                         Math.toRadians(45.0).toFloat(),
-                        2.6f,
-                        if (darkGlass) 0.62f else 0.48f
+                        4.0f,
+                        if (darkGlass) 0.34f else 0.30f
                     )
                 } else {
                     null
@@ -346,7 +346,7 @@ fun Modifier.iosGlassSurface(
                     endY = size.height
                 )
                 val borderColor = if (darkGlass) {
-                    Color.White.copy(alpha = 0.16f)
+                    Color.White.copy(alpha = 0.10f)
                 } else {
                     GlassBorderDark
                 }
@@ -398,32 +398,43 @@ fun Modifier.iosGlassSurface(
                     )
                     if (accent != null) {
                         drawRoundRect(
-                            color = accent.copy(alpha = 0.30f),
+                            color = accent.copy(alpha = 0.16f),
                             cornerRadius = CornerRadius(radius),
-                            style = Stroke(width = 1.2.dp.toPx())
+                            style = Stroke(width = 1.0.dp.toPx())
                         )
                     }
                     // Liquid top sheen: soft light across the upper part, then the lit rim.
+                    val sheenTop = Color.White.copy(alpha = if (darkGlass) 0.20f else 0.36f)
                     val sheenBrush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (darkGlass) 0.24f else 0.42f),
-                            Color.Transparent
+                        colorStops = arrayOf(
+                            0.00f to sheenTop,
+                            0.32f to sheenTop.copy(alpha = sheenTop.alpha * 0.42f),
+                            0.62f to Color.Transparent
                         ),
                         startY = 0f,
-                        endY = size.height * 0.44f
+                        endY = size.height * 0.62f
                     )
-                    clipRect(0f, 0f, size.width, size.height * 0.44f) {
-                        drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
-                    }
+                    drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
+                    // Soft inner shade at the bottom: gentle depth instead of a hard lower edge.
+                    val shadeBrush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.00f to Color.Transparent,
+                            0.58f to Color.Transparent,
+                            1.00f to Color.Black.copy(alpha = if (darkGlass) 0.10f else 0.04f)
+                        ),
+                        startY = 0f,
+                        endY = size.height
+                    )
+                    drawRoundRect(brush = shadeBrush, cornerRadius = CornerRadius(radius))
                     // Film grain over the tint (like frosted glass grain), cached 96x96 noise tile.
                     glassGrainBrush?.let { grain ->
                         drawRoundRect(
                             brush = grain,
                             cornerRadius = CornerRadius(radius),
-                            alpha = if (darkGlass) 0.042f else 0.03f
+                            alpha = if (darkGlass) 0.03f else 0.022f
                         )
                     }
-                    drawLiquidRim(radiusPx = radius, darkGlass = darkGlass, strokeWidthPx = 1.2.dp.toPx())
+                    drawLiquidRim(radiusPx = radius, darkGlass = darkGlass, strokeWidthPx = 1.4.dp.toPx())
                     if (specShader != null) {
                         drawIntoCanvas { canvas ->
                             val paint = android.graphics.Paint().apply {
@@ -479,7 +490,7 @@ private fun createLensShader(
         shader.setInputShader("image", bitmapShader)
         shader.setFloatUniform("cardSize", widthPx.toFloat(), heightPx.toFloat())
         shader.setFloatUniform("radius", radiusPx)
-        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.28f).coerceAtLeast(1f))
+        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.24f).coerceAtLeast(1f))
         shader.setFloatUniform("parallaxX", 0f)
         LensHandle(shader)
     } catch (e: Throwable) {
@@ -495,7 +506,7 @@ uniform float band;
 uniform float parallaxX;
 half3 saturateBoost(half3 c) {
     half l = dot(c, half3(0.2126, 0.7152, 0.0722));
-    return clamp(mix(half3(l), c, 1.55), half3(0.0), half3(1.0));
+    return clamp(mix(half3(l), c, 1.40), half3(0.0), half3(1.0));
 }
 float2 edgeNormal(float2 p, float2 halfSize, float r) {
     float2 corner = abs(p) - (halfSize - float2(r));
@@ -519,7 +530,7 @@ half4 main(float2 coord) {
     if (sd > -band) {
         // Liquid bevel: bend the sample inward near the rim with a touch of colour dispersion.
         float d = clamp(1.0 + sd / band, 0.0, 1.0);
-        float bevel = (1.0 - sqrt(max(1.0 - d * d, 0.0))) * band * 1.15;
+        float bevel = (1.0 - sqrt(max(1.0 - d * d, 0.0))) * band * 0.95;
         float gr = min(radius * 1.5, min(halfSize.x, halfSize.y));
         float2 radial = normalize(p + float2(0.0001, 0.0001));
         float2 g = normalize(edgeNormal(p, halfSize, gr) + radial * 0.30);
@@ -536,7 +547,7 @@ half4 main(float2 coord) {
 """
 
 private val glassBackdropSaturation: ColorFilter by lazy {
-    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.55f) })
+    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.40f) })
 }
 
 /** 96x96 film grain tile, tiled over glass tints (cached once). */
@@ -575,7 +586,7 @@ private fun createSpecularShader(
         shader.setFloatUniform("angle", angleRad)
         shader.setFloatUniform("falloff", falloff)
         shader.setFloatUniform("strength", strength)
-        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.20f).coerceAtLeast(1f))
+        shader.setFloatUniform("band", (minOf(widthPx, heightPx) * 0.30f).coerceAtLeast(1f))
         shader
     } catch (e: Throwable) {
         null
