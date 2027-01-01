@@ -85,8 +85,8 @@ class LaunchRevealState {
 
 val LocalLaunchReveal = compositionLocalOf<LaunchRevealState?> { null }
 
-/** Optional brighter "frosted shade" glass for folders and the dock (like TECNO notification shade). */
-val LocalShadeGlass = compositionLocalOf { false }
+/** Single app-wide "Эффект стекла" switch: true = glass (blur, sheen, rim, lens), false = neutral matte plates. */
+val LocalGlassEffect = compositionLocalOf { true }
 
 /** Extra app actions available while dragging an icon (shown as drop targets at the top). */
 data class HomeQuickActions(

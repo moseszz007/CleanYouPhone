@@ -23,7 +23,7 @@ fun Modifier.widgetSheen(
     sheenAlpha: Float = 0.20f
 ): Modifier {
     val effects = LocalEffectsEnabled.current
-    if (!effects) return this
+    if (!effects || !LocalGlassEffect.current) return this
     return this.drawWithCache {
         val radius = CornerRadius(cornerRadius.toPx())
         val glowColor = glow ?: WidgetGlowSoft

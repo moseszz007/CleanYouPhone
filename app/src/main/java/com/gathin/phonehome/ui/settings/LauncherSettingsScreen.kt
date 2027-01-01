@@ -125,7 +125,6 @@ fun LauncherSettingsScreen(
     onSeasonal: (Boolean) -> Unit,
     onSeason: (String) -> Unit,
     onGlass: (Boolean) -> Unit,
-    onShadeGlass: (Boolean) -> Unit = {},
     onDynamicColor: (Boolean) -> Unit = {},
     onThemedIcons: (Boolean) -> Unit = {},
     onEnsureDefaultHome: (Boolean) -> Unit = {},
@@ -584,10 +583,11 @@ fun LauncherSettingsScreen(
                     )
                 }
                 item {
-                    SwitchRow(
-                        title = stringResource(R.string.settings_shade_glass),
-                        checked = settings.shadeGlass,
-                        onCheckedChange = onShadeGlass
+                    Text(
+                        text = stringResource(R.string.settings_glass_effect_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)
                     )
                 }
                 if (android.os.Build.VERSION.SDK_INT >= 31) {

@@ -29,7 +29,6 @@ data class BackupPayload(
     val swipeDownAction: String? = null,
     val doubleTapLock: Boolean? = null,
     val lockDesktop: Boolean? = null,
-    val shadeGlass: Boolean? = null,
     val dynamicColor: Boolean? = null,
     val themedIcons: Boolean? = null,
     val ensureDefaultHome: Boolean? = null,
@@ -95,7 +94,6 @@ object SettingsBackup {
         root.put("swipeDownAction", settings.swipeDownAction)
         root.put("doubleTapLock", settings.doubleTapLock)
         root.put("lockDesktop", settings.lockDesktop)
-        if (settings.shadeGlass) root.put("shadeGlass", true)
         if (!settings.dynamicColor) root.put("dynamicColor", false)
         if (settings.themedIcons) root.put("themedIcons", true)
         if (!settings.ensureDefaultHome) root.put("ensureDefaultHome", false)
@@ -183,9 +181,6 @@ object SettingsBackup {
             } else null,
             lockDesktop = if (root.has("lockDesktop")) {
                 root.optBoolean("lockDesktop", false)
-            } else null,
-            shadeGlass = if (root.has("shadeGlass")) {
-                root.optBoolean("shadeGlass", false)
             } else null,
             dynamicColor = if (root.has("dynamicColor")) {
                 root.optBoolean("dynamicColor", true)

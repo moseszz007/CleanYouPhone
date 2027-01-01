@@ -35,7 +35,6 @@ data class LauncherSettings(
     val seasonalBackdrop: Boolean = false,
     val seasonChoice: String = "auto",
     val glassEffect: Boolean = true,
-    val shadeGlass: Boolean = false,
     val dynamicColor: Boolean = true,
     /** Android 13+ themed icons: monochrome app icons tinted with the theme colour. */
     val themedIcons: Boolean = false,

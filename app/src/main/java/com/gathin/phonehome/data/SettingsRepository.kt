@@ -66,8 +66,7 @@ class SettingsRepository(context: Context) {
         val seasonal = booleanPreferencesKey("seasonal_backdrop")
         val season = stringPreferencesKey("season_choice")
         val glass = booleanPreferencesKey("glass_effect")
-        val shadeGlass = booleanPreferencesKey("shade_glass")
-    val dynamicColor = booleanPreferencesKey("dynamic_color")
+        val dynamicColor = booleanPreferencesKey("dynamic_color")
         val themedIcons = booleanPreferencesKey("themed_icons")
         val ensureDefaultHome = booleanPreferencesKey("ensure_default_home")
         val drawerBlur = intPreferencesKey("drawer_blur")
@@ -142,8 +141,7 @@ class SettingsRepository(context: Context) {
                 seasonalBackdrop = prefs[Keys.seasonal] ?: false,
                 seasonChoice = prefs[Keys.season] ?: "auto",
                 glassEffect = prefs[Keys.glass] ?: true,
-                shadeGlass = prefs[Keys.shadeGlass] ?: false,
-            dynamicColor = prefs[Keys.dynamicColor] ?: true,
+                    dynamicColor = prefs[Keys.dynamicColor] ?: true,
                 themedIcons = prefs[Keys.themedIcons] ?: false,
                 ensureDefaultHome = prefs[Keys.ensureDefaultHome] ?: true,
                 drawerBlur = DrawerBlur.normalize(prefs[Keys.drawerBlur] ?: DrawerBlur.DEFAULT),
@@ -221,10 +219,6 @@ class SettingsRepository(context: Context) {
 
     suspend fun setEnsureDefaultHome(enabled: Boolean) {
         appContext.launcherDataStore.edit { it[Keys.ensureDefaultHome] = enabled }
-    }
-
-    suspend fun setShadeGlass(enabled: Boolean) {
-        appContext.launcherDataStore.edit { it[Keys.shadeGlass] = enabled }
     }
 
     suspend fun setDynamicColor(enabled: Boolean) {
@@ -466,7 +460,6 @@ class SettingsRepository(context: Context) {
             payload.swipeDownAction?.let { prefs[Keys.swipeDownAction] = GestureActions.normalize(it, GestureActions.NOTIFICATIONS) }
             payload.doubleTapLock?.let { prefs[Keys.doubleTapLock] = it }
             payload.lockDesktop?.let { prefs[Keys.lockDesktop] = it }
-            payload.shadeGlass?.let { prefs[Keys.shadeGlass] = it }
             payload.dynamicColor?.let { prefs[Keys.dynamicColor] = it }
             payload.themedIcons?.let { prefs[Keys.themedIcons] = it }
             payload.ensureDefaultHome?.let { prefs[Keys.ensureDefaultHome] = it }

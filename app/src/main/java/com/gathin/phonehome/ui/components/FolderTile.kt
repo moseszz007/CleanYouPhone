@@ -68,7 +68,6 @@ fun FolderTile(
     val wide = folder.large
     val iconScale = LocalIconScale.current
     val labelScale = LocalLabelScale.current
-    val shadeGlass = LocalShadeGlass.current
     val badges = LocalNotificationBadges.current
     val badgeCount = remember(folder.packages, badges) { folder.packages.sumOf { badges[it] ?: 0 } }
     val openLabel = stringResource(R.string.settings_open)
@@ -108,10 +107,7 @@ fun FolderTile(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .then(
-                        if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.L)
-                        else Modifier.iosGlassSurface(cornerRadius = AppShapes.L)
-                    )
+                    .iosGlassSurface(cornerRadius = AppShapes.L)
                     .padding(10.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -214,10 +210,7 @@ fun FolderTile(
         Box(
             modifier = Modifier
                 .size((56 * iconScale).dp)
-                .then(
-                    if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.S)
-                    else Modifier.iosGlassSurface(cornerRadius = AppShapes.S)
-                )
+                .iosGlassSurface(cornerRadius = AppShapes.S)
                 .padding(6.dp),
             contentAlignment = Alignment.Center
         ) {

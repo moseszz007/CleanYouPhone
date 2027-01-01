@@ -1,6 +1,8 @@
 package com.gathin.phonehome.ui.settings
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -57,7 +59,17 @@ internal class SettingsListScope(
     fun section(key: String, content: @Composable LazyItemScope.() -> Unit) {
         positions[key] = counter
         counter += 1
-        delegate.stickyHeader(key = key) { content() }
+        delegate.stickyHeader(key = key) {
+            // Opaque background: while the header sticks to the top, scrolled items pass underneath it
+            // instead of showing through the header text.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+            ) {
+                content()
+            }
+        }
     }
 }
 

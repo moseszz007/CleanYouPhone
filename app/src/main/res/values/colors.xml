@@ -19,6 +19,10 @@
     <color name="glass_tint_dark_bottom">#A2343640</color>
     <color name="glass_tint_light_top">#CCFFFFFF</color>
     <color name="glass_tint_light_bottom">#C8FFFFFF</color>
+    <color name="matte_glass_dark_top">#E6262626</color>
+    <color name="matte_glass_dark_bottom">#D91A1A1A</color>
+    <color name="matte_glass_light_top">#EBFFFFFF</color>
+    <color name="matte_glass_light_bottom">#DCFAFAFA</color>
     <color name="label_on_dark">#FFFFFFFF</color>
     <color name="label_on_light">#FF15171C</color>
     <color name="error_dark">#FFFF8A80</color>

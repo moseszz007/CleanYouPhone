@@ -61,7 +61,6 @@ fun DockBar(
     onLaunch: (AppInfo) -> Unit,
     onLongPress: (AppInfo, Rect?) -> Unit,
     modifier: Modifier = Modifier,
-    glass: Boolean = false,
     accent: Color? = null,
     highlight: Boolean = false,
     reorderable: Boolean = true,
@@ -94,16 +93,7 @@ fun DockBar(
     val slotsSink = rememberUpdatedState(onSlotsChanged)
     val haptic = LocalHapticFeedback.current
 
-    val shadeGlass = LocalShadeGlass.current
-    val base = if (shadeGlass) {
-        modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
-    } else if (glass) {
-        modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent, lens = true)
-    } else {
-        modifier
-            .clip(RoundedCornerShape(30.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-    }
+    val base = modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent, lens = true)
     val highlighted = if (highlight) {
         base.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
     } else {

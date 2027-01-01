@@ -1,9 +1,11 @@
 package com.gathin.phonehome.ui.components
 
-import com.gathin.phonehome.ui.theme.ShadeGlassLightBottom
-import com.gathin.phonehome.ui.theme.ShadeGlassLightTop
-import com.gathin.phonehome.ui.theme.ShadeGlassDarkBottom
-import com.gathin.phonehome.ui.theme.ShadeGlassDarkTop
+import com.gathin.phonehome.ui.theme.MatteGlassBorderDark
+import com.gathin.phonehome.ui.theme.MatteGlassBorderLight
+import com.gathin.phonehome.ui.theme.MatteGlassDarkBottom
+import com.gathin.phonehome.ui.theme.MatteGlassDarkTop
+import com.gathin.phonehome.ui.theme.MatteGlassLightBottom
+import com.gathin.phonehome.ui.theme.MatteGlassLightTop
 import com.gathin.phonehome.ui.theme.GlassBorderDark
 import com.gathin.phonehome.ui.theme.GlassFallbackLightBottom
 import com.gathin.phonehome.ui.theme.GlassFallbackLightTop
@@ -194,13 +196,15 @@ fun Modifier.iosGlassSurface(
     lens: Boolean = false
 ): Modifier {
     val effects = LocalEffectsEnabled.current
+    // One app-wide switch: "Эффект стекла" off (or effects off: lite / senior mode) falls back to neutral matte plates.
+    val glassOn = effects && LocalGlassEffect.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(cornerRadius)
     val bounds = remember { mutableStateOf(Rect.Zero) }
-    val trackBounds = backdropEnabled && effects
+    val trackBounds = glassOn && backdropEnabled
     val darkGlass = dark || strong
-    val shadowModifier = if (effects && strong) {
+    val shadowModifier = if (glassOn && strong) {
         Modifier.shadow(
             elevation = 2.dp,
             shape = shape,
@@ -220,100 +224,126 @@ fun Modifier.iosGlassSurface(
         .clip(shape)
         .drawWithCache {
             val radius = cornerRadius.toPx()
-            val image = backdrop.image
-            val rootSize = backdrop.rootSize
-            val backdropImage = image.takeIf {
-                trackBounds &&
-                    backdrop.enabled &&
-                    rootSize.width > 0 &&
-                    rootSize.height > 0
-            }
-            val card = if (backdropImage != null) bounds.value else Rect.Zero
-            val crop = if (backdropImage != null && card.width > 0f && card.height > 0f) {
-                computeBackdropCrop(backdropImage, rootSize, card)
-            } else {
-                null
-            }
-            val useBackdrop = crop != null
-            // Variant M: AGSL lens over the blurred backdrop (API 33+), magnifies the glass near the rim.
-            val lensShader = if (lens && effects && crop != null && backdropImage != null && Build.VERSION.SDK_INT >= 33) {
-                createLensShader(
-                    backdropImage,
-                    crop,
-                    size.width.roundToInt().coerceAtLeast(1),
-                    size.height.roundToInt().coerceAtLeast(1),
-                    radius
+            if (!glassOn) {
+                // Neutral matte glass: flat translucent tint + thin rim, no backdrop, lens, sheen or highlights.
+                val baseTop = if (darkGlass) MatteGlassDarkTop else MatteGlassLightTop
+                val baseBottom = if (darkGlass) MatteGlassDarkBottom else MatteGlassLightBottom
+                val boost = if (strong) 0.08f else 0f
+                val matteFill = Brush.verticalGradient(
+                    colors = listOf(
+                        baseTop.copy(alpha = (baseTop.alpha + boost).coerceAtMost(1f)),
+                        baseBottom.copy(alpha = (baseBottom.alpha + boost).coerceAtMost(1f))
+                    ),
+                    startY = 0f,
+                    endY = size.height
                 )
-            } else {
-                null
-            }
-            val baseTop: Color
-            val baseBottom: Color
-            if (useBackdrop) {
-                when {
-                    strong -> {
-                        baseTop = GlassStrongDarkTop
-                        baseBottom = GlassStrongDarkBottom
-                    }
-                    darkGlass -> {
-                        baseTop = GlassDarkTop
-                        baseBottom = GlassDarkBottom
-                    }
-                    else -> {
-                        baseTop = GlassLightTop
-                        baseBottom = GlassLightBottom
+                val matteBorder = if (darkGlass) MatteGlassBorderDark else MatteGlassBorderLight
+                val matteCorner = CornerRadius(radius)
+                onDrawBehind {
+                    drawRoundRect(brush = matteFill, cornerRadius = matteCorner)
+                    drawRoundRect(
+                        color = matteBorder,
+                        cornerRadius = matteCorner,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    if (accent != null) {
+                        drawRoundRect(
+                            color = accent.copy(alpha = 0.30f),
+                            cornerRadius = matteCorner,
+                            style = Stroke(width = 1.2.dp.toPx())
+                        )
                     }
                 }
             } else {
-                when {
-                    strong -> {
-                        baseTop = GlassFallbackStrongDarkTop
-                        baseBottom = GlassFallbackStrongDarkBottom
+                val image = backdrop.image
+                val rootSize = backdrop.rootSize
+                val backdropImage = image.takeIf {
+                    trackBounds &&
+                        backdrop.enabled &&
+                        rootSize.width > 0 &&
+                        rootSize.height > 0
+                }
+                val card = if (backdropImage != null) bounds.value else Rect.Zero
+                val crop = if (backdropImage != null && card.width > 0f && card.height > 0f) {
+                    computeBackdropCrop(backdropImage, rootSize, card)
+                } else {
+                    null
+                }
+                val useBackdrop = crop != null
+                // Variant M: AGSL lens over the blurred backdrop (API 33+), magnifies the glass near the rim.
+                val lensShader = if (lens && crop != null && backdropImage != null && Build.VERSION.SDK_INT >= 33) {
+                    createLensShader(
+                        backdropImage,
+                        crop,
+                        size.width.roundToInt().coerceAtLeast(1),
+                        size.height.roundToInt().coerceAtLeast(1),
+                        radius
+                    )
+                } else {
+                    null
+                }
+                val baseTop: Color
+                val baseBottom: Color
+                if (useBackdrop) {
+                    when {
+                        strong -> {
+                            baseTop = GlassStrongDarkTop
+                            baseBottom = GlassStrongDarkBottom
+                        }
+                        darkGlass -> {
+                            baseTop = GlassDarkTop
+                            baseBottom = GlassDarkBottom
+                        }
+                        else -> {
+                            baseTop = GlassLightTop
+                            baseBottom = GlassLightBottom
+                        }
                     }
-                    darkGlass -> {
-                        baseTop = GlassFallbackDarkTop
-                        baseBottom = GlassFallbackDarkBottom
-                    }
-                    else -> {
-                        baseTop = GlassFallbackLightTop
-                        baseBottom = GlassFallbackLightBottom
+                } else {
+                    when {
+                        strong -> {
+                            baseTop = GlassFallbackStrongDarkTop
+                            baseBottom = GlassFallbackStrongDarkBottom
+                        }
+                        darkGlass -> {
+                            baseTop = GlassFallbackDarkTop
+                            baseBottom = GlassFallbackDarkBottom
+                        }
+                        else -> {
+                            baseTop = GlassFallbackLightTop
+                            baseBottom = GlassFallbackLightBottom
+                        }
                     }
                 }
-            }
-            val fillBrush = if (effects) {
-                Brush.verticalGradient(
+                val fillBrush = Brush.verticalGradient(
                     colors = listOf(baseTop, baseBottom),
                     startY = 0f,
                     endY = size.height
                 )
-            } else {
-                null
-            }
-            val borderColor = if (darkGlass) {
-                Color.White.copy(alpha = 0.16f)
-            } else {
-                GlassBorderDark
-            }
-            onDrawBehind {
-                if (lensShader != null) {
-                    drawIntoCanvas { canvas ->
-                        val paint = android.graphics.Paint().apply {
-                            shader = lensShader
-                            isAntiAlias = true
-                        }
-                        canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
-                    }
-                } else if (crop != null && backdropImage != null) {
-                    drawImage(
-                        image = backdropImage,
-                        srcOffset = IntOffset(crop.left, crop.top),
-                        srcSize = IntSize(crop.width, crop.height),
-                        dstOffset = IntOffset.Zero,
-                        dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
-                        filterQuality = FilterQuality.Low
-                    )
+                val borderColor = if (darkGlass) {
+                    Color.White.copy(alpha = 0.16f)
+                } else {
+                    GlassBorderDark
                 }
-                if (fillBrush != null) {
+                onDrawBehind {
+                    if (lensShader != null) {
+                        drawIntoCanvas { canvas ->
+                            val paint = android.graphics.Paint().apply {
+                                shader = lensShader
+                                isAntiAlias = true
+                            }
+                            canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
+                        }
+                    } else if (crop != null && backdropImage != null) {
+                        drawImage(
+                            image = backdropImage,
+                            srcOffset = IntOffset(crop.left, crop.top),
+                            srcSize = IntSize(crop.width, crop.height),
+                            dstOffset = IntOffset.Zero,
+                            dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                            filterQuality = FilterQuality.Low
+                        )
+                    }
                     drawRoundRect(brush = fillBrush, cornerRadius = CornerRadius(radius))
                     drawRoundRect(
                         color = borderColor,
@@ -327,22 +357,6 @@ fun Modifier.iosGlassSurface(
                             style = Stroke(width = 1.2.dp.toPx())
                         )
                     }
-                } else {
-                    drawRoundRect(color = baseTop, cornerRadius = CornerRadius(radius))
-                    drawRoundRect(
-                        color = borderColor,
-                        cornerRadius = CornerRadius(radius),
-                        style = Stroke(width = 1.dp.toPx())
-                    )
-                    if (accent != null) {
-                        drawRoundRect(
-                            color = accent.copy(alpha = 0.35f),
-                            cornerRadius = CornerRadius(radius),
-                            style = Stroke(width = 1.2.dp.toPx())
-                        )
-                    }
-                }
-                if (effects) {
                     // Liquid top sheen: soft light across the upper part, then the lit rim.
                     val sheenBrush = Brush.verticalGradient(
                         colors = listOf(
@@ -356,82 +370,6 @@ fun Modifier.iosGlassSurface(
                         drawRoundRect(brush = sheenBrush, cornerRadius = CornerRadius(radius))
                     }
                     drawLiquidRim(radiusPx = radius, darkGlass = darkGlass, strokeWidthPx = 1.2.dp.toPx())
-                }
-            }
-        }
-}
-
-@Composable
-fun Modifier.shadeGlassSurface(
-    cornerRadius: Dp = 24.dp,
-    accent: Color? = null
-): Modifier {
-    val backdrop = LocalGlassBackdrop.current
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shape = RoundedCornerShape(cornerRadius)
-    val bounds = remember { mutableStateOf(Rect.Zero) }
-    return this
-        .onGloballyPositioned { bounds.value = it.boundsInRoot() }
-        .clip(shape)
-        .drawWithCache {
-            val radius = cornerRadius.toPx()
-            val image = backdrop.image
-            val rootSize = backdrop.rootSize
-            val crop = if (backdrop.enabled && image != null && rootSize.width > 0 && rootSize.height > 0) {
-                computeBackdropCrop(image, rootSize, bounds.value)
-            } else {
-                null
-            }
-            // TECNO-style smoky glass: on dark themes the glass darkens the blurred wallpaper
-            // (deep charcoal tint + soft top highlight) instead of washing it out with white.
-            val fill = if (dark) {
-                Brush.verticalGradient(
-                    colors = listOf(ShadeGlassDarkTop, ShadeGlassDarkBottom),
-                    startY = 0f,
-                    endY = size.height
-                )
-            } else {
-                Brush.verticalGradient(
-                    colors = listOf(ShadeGlassLightTop, ShadeGlassLightBottom),
-                    startY = 0f,
-                    endY = size.height
-                )
-            }
-            val sheen = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = if (dark) 0.12f else 0.40f),
-                    Color.Transparent
-                ),
-                startY = 0f,
-                endY = size.height * 0.42f
-            )
-            val rim = if (dark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.08f)
-            onDrawBehind {
-                if (crop != null && image != null) {
-                    drawImage(
-                        image = image,
-                        srcOffset = IntOffset(crop.left, crop.top),
-                        srcSize = IntSize(crop.width, crop.height),
-                        dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
-                        filterQuality = FilterQuality.Low
-                    )
-                }
-                drawRoundRect(brush = fill, cornerRadius = CornerRadius(radius))
-                clipRect(0f, 0f, size.width, size.height * 0.42f) {
-                    drawRoundRect(brush = sheen, cornerRadius = CornerRadius(radius))
-                }
-                drawRoundRect(
-                    color = rim,
-                    cornerRadius = CornerRadius(radius),
-                    style = Stroke(width = 1.0.dp.toPx())
-                )
-                drawLiquidRim(radiusPx = radius, darkGlass = dark, strokeWidthPx = 1.3.dp.toPx())
-                if (accent != null) {
-                    drawRoundRect(
-                        color = accent.copy(alpha = if (dark) 0.30f else 0.35f),
-                        cornerRadius = CornerRadius(radius),
-                        style = Stroke(width = 1.2.dp.toPx())
-                    )
                 }
             }
         }

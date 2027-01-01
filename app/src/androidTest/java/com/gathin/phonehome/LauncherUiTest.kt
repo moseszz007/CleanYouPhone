@@ -250,7 +250,6 @@ class LauncherUiTest {
     fun clockWidgetCardShowsWeatherAndFeelsLike() {
         rule.setContent {
             ClockWeatherCard(
-                glass = true,
                 weather = WeatherData(
                     city = "Пенза",
                     temperature = -5,

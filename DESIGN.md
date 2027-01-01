@@ -16,6 +16,10 @@ colors:
   glass-tint-dark-bottom: "#A2343640"
   glass-tint-light-top: "#CCFFFFFF"
   glass-tint-light-bottom: "#C8FFFFFF"
+  matte-glass-dark-top: "#E6262626"
+  matte-glass-dark-bottom: "#D91A1A1A"
+  matte-glass-light-top: "#EBFFFFFF"
+  matte-glass-light-bottom: "#DCFAFAFA"
   label-on-dark: "#FFFFFF"
   label-on-light: "#15171C"
   outline-dark: "#4DFFFFFF"
@@ -107,11 +111,11 @@ components:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/DockBar.kt"
     corner: "{rounded.xl}"
     slots: "DockRules.MAX_APPS = 5"
-    glass: "iosGlassSurface(lens = true) / shadeGlassSurface"
+    glass: "iosGlassSurface(lens = true); при выключенном «Эффект стекла» (или effects=false) — нейтральное матовое стекло"
   clock-card:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/ClockWidget.kt"
     corner: "{rounded.xl}"
-    glass: "iosGlassSurface(lens = true) + widgetSheen"
+    glass: "iosGlassSurface(lens = true) + widgetSheen (sheen только при включённом стекле и effects)"
   weather-tile:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/BuiltInWidgets.kt (IosWeatherTile, IosWeatherForecastTile)"
     corner: "{rounded.xl}"
@@ -166,10 +170,13 @@ CleanYouPhone — инструмент (режим Operate), не витрина
 (контент ≤ 960 dp). Тач-цель ≥ 48 dp, зазор ≥ 8 dp.
 
 ## Elevation & Depth
-Стекло — плоское матовое: тинт + размытый кроп обоев (`GlassBackdropState`), верхний sheen и «жидкий» rim
-(`drawLiquidRim`), без shader-шейпов. Линза (AGSL) — только `iosGlassSurface(lens = true)` для `DockBar` и
-`ClockWidget`, при `effects && SDK ≥ 33 && crop != null`, иначе прежний `drawImage`. Тени — только для
-`strong`-поверхностей при `effects` (2 dp). Полный «лёгкий режим» = без эффектов и анимаций.
+Стекло включается одним тумблером `glassEffect` («Эффект стекла», `LocalGlassEffect`) для всего лаунчера:
+`iosGlassSurface` = тинт + размытый кроп обоев (`GlassBackdropState`), верхний sheen и «жидкий» rim (`drawLiquidRim`),
+без shader-шейпов. Линза (AGSL) — только `iosGlassSurface(lens = true)` для `DockBar` и `ClockWeatherCard` при
+`effects && glassEffect && SDK ≥ 33 && crop != null`, иначе прежний `drawImage`. Тумблер выключен или `effects = false`
+(лёгкий/пожилой режим) → нейтральное матовое стекло: полупрозрачный тинт `MatteGlass*` (тёмный #262626/#1A1A1A,
+светлый #FFFFFF/#FAFAFA) + тонкая рамка, без размытия, бликов, sheen, rim и линзы. Тени — только для
+`strong`-поверхностей при включённом стекле (2 dp). Полный «лёгкий режим» = без эффектов и анимаций.
 
 ## Shapes
 `AppShapes`: `S 16`, `M 20`, `L 24`, `Xl 28`; иконки — `IconShapeOption` (скруглённая/круглая/…), клип иконки —

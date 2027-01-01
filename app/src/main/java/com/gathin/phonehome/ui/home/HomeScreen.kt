@@ -126,7 +126,6 @@ fun HomeScreen(
     columns: Int,
     landscape: Boolean,
     sidePanelWidth: Dp = 260.dp,
-    glass: Boolean,
     accent: Color?,
     weather: WeatherData?,
     showLabels: Boolean,
@@ -394,7 +393,6 @@ fun HomeScreen(
                         if (HomeWidgets.CLOCK_WEATHER in homeWidgets) {
                             ClockWeatherCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                glass = glass,
                                 accent = accent,
                                 weather = landscapeClockWeather,
                                 compact = !widePanel,
@@ -441,7 +439,6 @@ fun HomeScreen(
                         onLaunch = onLaunch,
                         onLongPress = onLongPress,
                         modifier = Modifier.fillMaxWidth(),
-                        glass = glass,
                         accent = accent,
                         highlight = dockHighlight,
                         editMode = reorderMode,
@@ -679,7 +676,6 @@ fun HomeScreen(
                                 BuiltInWidgetsColumn(
                                     widgets = homeWidgets,
                                     weather = weather,
-                                    glass = glass,
                                     accent = accent,
                                     modifier = Modifier.fillMaxWidth(),
                                     active = true,
@@ -710,7 +706,6 @@ fun HomeScreen(
                             onLaunch = onLaunch,
                             onLongPress = onLongPress,
                             modifier = Modifier.fillMaxWidth(),
-                            glass = glass,
                             accent = accent,
                             highlight = dockHighlight,
                             editMode = reorderMode,

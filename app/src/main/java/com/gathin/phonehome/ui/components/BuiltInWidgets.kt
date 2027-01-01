@@ -88,7 +88,6 @@ import kotlin.math.sin
 fun BuiltInWidgetsColumn(
     widgets: List<String>,
     weather: WeatherData?,
-    glass: Boolean,
     accent: Color?,
     modifier: Modifier = Modifier,
     active: Boolean = true,
@@ -127,7 +126,6 @@ fun BuiltInWidgetsColumn(
             if (row.size == 1 && row[0] == HomeWidgets.CLOCK_WEATHER) {
                 ClockWeatherCard(
                     modifier = Modifier.fillMaxWidth(),
-                    glass = glass,
                     accent = accent,
                     weather = clockWeather,
                     active = active,
@@ -368,13 +366,7 @@ fun IosClockTile(modifier: Modifier = Modifier, active: Boolean = true, onClick:
                     Modifier
                 }
             )
-            .then(
-                if (LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-                    Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl)
-                } else {
-                    Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, strong = true)
-                }
-            )
+            .iosGlassSurface(cornerRadius = AppShapes.Xl, strong = true)
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -473,19 +465,12 @@ fun IosWeatherTile(
         }
         return
     }
-    val shadeGlass = LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f
     val nextCityLabel = stringResource(R.string.widget_weather_details)
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .clip(shape)
-            .then(
-                if (shadeGlass) {
-                    Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl)
-                } else {
-                    Modifier.background(Brush.verticalGradient(weatherTileColors(weather.code, weather.day)))
-                }
-            )
+            .background(Brush.verticalGradient(weatherTileColors(weather.code, weather.day)))
             .then(
                 if (onWeatherClick != null) {
                     Modifier.clickable(onClickLabel = nextCityLabel, onClick = onWeatherClick)
@@ -575,7 +560,6 @@ fun IosWeatherForecastTile(
         }
         return
     }
-    val shadeGlass = LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f
     val nextCityLabel = stringResource(R.string.widget_weather_details)
     val locale = LocalLocale.current.platformLocale
     val days = remember(weather.forecast, locale) {
@@ -590,13 +574,7 @@ fun IosWeatherForecastTile(
         modifier = modifier
             .aspectRatio(1f)
             .clip(shape)
-            .then(
-                if (shadeGlass) {
-                    Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl)
-                } else {
-                    Modifier.background(Brush.verticalGradient(weatherTileColors(weather.code, weather.day)))
-                }
-            )
+            .background(Brush.verticalGradient(weatherTileColors(weather.code, weather.day)))
             .then(
                 if (onWeatherClick != null) {
                     Modifier.clickable(onClickLabel = nextCityLabel, onClick = onWeatherClick)

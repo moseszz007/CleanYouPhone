@@ -52,7 +52,6 @@ import java.util.Locale
 @Composable
 fun ClockWeatherCard(
     modifier: Modifier = Modifier,
-    glass: Boolean = false,
     accent: Color? = null,
     weather: WeatherData? = null,
     compact: Boolean = false,
@@ -81,25 +80,17 @@ fun ClockWeatherCard(
     }
     val primary = MaterialTheme.colorScheme.onBackground
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val shadeGlass = LocalShadeGlass.current && MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val plate = if (glass) {
-        Modifier
-            .then(
-                if (shadeGlass) Modifier.shadeGlassSurface(cornerRadius = AppShapes.Xl, accent = accent)
-                else Modifier.iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent, lens = true)
-            )
-            .widgetSheen(
-                cornerRadius = AppShapes.Xl,
-                glow = accent ?: WidgetGlow,
-                glowAlpha = 0.24f
-            )
-            .padding(
-                horizontal = if (compact) 16.dp else 20.dp,
-                vertical = if (compact) 12.dp else 15.dp
-            )
-    } else {
-        Modifier
-    }
+    val plate = Modifier
+        .iosGlassSurface(cornerRadius = AppShapes.Xl, accent = accent, lens = true)
+        .widgetSheen(
+            cornerRadius = AppShapes.Xl,
+            glow = accent ?: WidgetGlow,
+            glowAlpha = 0.24f
+        )
+        .padding(
+            horizontal = if (compact) 16.dp else 20.dp,
+            vertical = if (compact) 12.dp else 15.dp
+        )
     Column(modifier = modifier.then(plate)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
