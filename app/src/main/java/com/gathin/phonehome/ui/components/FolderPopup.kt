@@ -790,7 +790,9 @@ private fun FolderAppCell(
  * Frosted backdrop for the opened folder. With a readable wallpaper the app paints its blurred
  * copy (same bitmap as the app drawer) under a light glass scrim; otherwise on Android 12+ the
  * dialog window itself is blurred by the compositor (`dialogBlur`) and the lighter scrim lets
- * the blurred home show through with a soft top sheen. Flat dark sheet when glass is off.
+ * the blurred home show through with a soft top sheen. When the firmware disables cross-window
+ * blur and no app-blurred wallpaper is available, the flat dark sheet is used. Flat dark sheet
+ * when glass is off.
  */
 @Composable
 private fun FolderPopupBackground() {
@@ -808,7 +810,7 @@ private fun FolderPopupBackground() {
             filterQuality = FilterQuality.Medium
         )
         Box(modifier = Modifier.fillMaxSize().background(scrim))
-    } else if (glassOn && Build.VERSION.SDK_INT >= 31) {
+    } else if (glassOn && Build.VERSION.SDK_INT >= 31 && backdrop.windowBlur) {
         // The dialog window is blurred behind by the compositor (dialogBlur): only the light scrim.
         Box(modifier = Modifier.fillMaxSize().background(scrim))
     } else {

@@ -1406,6 +1406,14 @@
 - **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 452 ключа; `connectedDebugAndroidTest` — 28/28.
 - Версия `2.18.0` (versionCode 188), коммит `e333ddd`, тег `v2.18.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.18.0 (id 507459206); APK `CleanYouPhone-2.18.0.apk`, 2 449 097 байт, sha256 `d7ac5b374a727677f963babbf345a99adba15126d6807a4218bfc8b8e495dd6e`.
 
+## Доработка 160 (02.01.2027) — v2.18.1: фон папок на устройствах без системного размытия окон
+- **Причина:** фон открытой папки размывается системным композитором (`dialogBlur` → `Window.setBackgroundBlurRadius` 38 dp). На TECNO (Android 16, HiOS) прошивка отключает cross-window blur (`mBlurEnabled=false` в `dumpsys window`), окно диалога не размывается, и сквозь лёгкий скрим виден резкий главный экран. Запасной путь с размытыми обоями там не срабатывает: обои системные, а с Android 13+ `WallpaperManager` не отдаёт их приложению.
+- **Фикс:** `GlassBackdropState.windowBlur` + отслеживание `WindowManager.isCrossWindowBlurEnabled()` и `addCrossWindowBlurEnabledListener` в `MainActivity`; `dialogBlur()` не применяет радиус, когда система не размывает окна; `FolderPopupBackground()` в этом случае (и без размытых обоев лаунчера) рисует матовую тёмную подложку `SheetInk` вместо прозрачного «просвета». Если выбрать обои в лаунчере, фон папки и на TECNO рисуется из размытых обоев.
+- **Строки и дизайн:** первый пункт в `whats_new_body` (RU/EN); `DESIGN.md` — блок `folder-popup` (условие системного размытия).
+- **Проверено:** Realme (65b23150, Android 14, `mBlurEnabled=true`) — фон папки по-прежнему размыт системой (скриншот `screens/folder_glass_after.png`), регресса нет; TECNO (Android 16, `mBlurEnabled=false`) — 2.18.1 установлен, визуальная проверка не выполнена (телефон был на экране блокировки с графическим ключом); ожидаемое поведение — матовая тёмная подложка `SheetInk`.
+- **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 452 ключа; `connectedDebugAndroidTest` — 28/28 (Realme).
+- Версия `2.18.1` (versionCode 189); APK `CleanYouPhone-2.18.1.apk`, 2 449 697 байт, sha256 `63c9161f03c89b2e3b365e715be8fe7a435cd5d751315408768ad9065f8ebc46`.
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.

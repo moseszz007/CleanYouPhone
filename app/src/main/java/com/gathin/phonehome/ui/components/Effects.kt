@@ -36,6 +36,8 @@ class GlassBackdropState {
     var image by mutableStateOf<ImageBitmap?>(null)
     var rootSize by mutableStateOf(IntSize.Zero)
     var enabled by mutableStateOf(true)
+    /** Whether the compositor currently blurs behind dialog windows (false when the firmware disables it). */
+    var windowBlur by mutableStateOf(true)
 }
 
 val LocalGlassBackdrop = compositionLocalOf { GlassBackdropState() }

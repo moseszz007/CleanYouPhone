@@ -136,9 +136,25 @@ class MainActivity : ComponentActivity() {
             // on the band where home labels actually sit (22%..82% of the height).
             val backdrop = androidx.compose.runtime.remember { GlassBackdropState() }
             val effectsOn = settings.effectsEnabled && !settings.lightMode && !settings.senior.enabled && systemAnimationsOn
+            // Cross-window blur (the compositor blur behind dialogs) can be disabled by the firmware
+            // or by the system: track it so glass surfaces fall back to the flat sheet instead of
+            // showing a crisp home screen through a light scrim.
+            var crossWindowBlur by androidx.compose.runtime.remember { mutableStateOf(Build.VERSION.SDK_INT >= 31) }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    val wm = getSystemService(android.view.WindowManager::class.java)
+                    crossWindowBlur = wm.isCrossWindowBlurEnabled()
+                    val listener = java.util.function.Consumer<Boolean> { crossWindowBlur = it }
+                    wm.addCrossWindowBlurEnabledListener(androidx.core.content.ContextCompat.getMainExecutor(this@MainActivity), listener)
+                    onDispose { wm.removeCrossWindowBlurEnabledListener(listener) }
+                } else {
+                    onDispose { }
+                }
+            }
             SideEffect {
                 backdrop.enabled = effectsOn
                 backdrop.image = if (effectsOn) blurredWallpaper else null
+                backdrop.windowBlur = crossWindowBlur
             }
             val senior = settings.senior
             val effectiveMode = if (senior.enabled) {

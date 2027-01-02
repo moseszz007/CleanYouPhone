@@ -673,14 +673,16 @@ internal fun computeBackdropCrop(
 /**
  * Applies system background blur (Android 12+) to a Compose Dialog window.
  * Cheap: the blur is done by the compositor, nothing per-frame in the app process.
+ * Skipped entirely when the device disables cross-window blur (GlassBackdropState.windowBlur = false).
  */
 @Composable
 fun Modifier.dialogBlur(radius: Dp = 38.dp): Modifier {
     val effects = LocalEffectsEnabled.current
+    val windowBlur = LocalGlassBackdrop.current.windowBlur
     val view = LocalView.current
     val density = LocalDensity.current
-    if (!effects) return this
-    DisposableEffect(view) {
+    if (!effects || !windowBlur) return this
+    DisposableEffect(view, windowBlur) {
         val window = findDialogWindow(view)
         if (window != null && Build.VERSION.SDK_INT >= 31) {
             val px = with(density) { radius.roundToPx() }
