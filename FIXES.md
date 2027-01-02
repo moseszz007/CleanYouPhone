@@ -1404,7 +1404,7 @@
 - **Строки и дизайн:** строка в `whats_new_body` (RU/EN); `DESIGN.md` — компонент `glass-switch`, обновлены `glass-segmented` (выбирает и силу размытия шторки) и `switch-row`.
 - **Проверено на Realme (65b23150):** переключатели в «Оформление» — стеклянные пилюли, «Сила размытия шторки» — сегментный стеклянный контрол (Слабое/Среднее/Сильное, линза переезжает, выбор сохраняется); скриншот `screens/settings_glass_controls.png`; `FATAL` нет. TECNO (Android 16): 2.18.0 установлен (`2.18.0-compose`).
 - **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 452 ключа; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.18.0` (versionCode 188); APK `CleanYouPhone-2.18.0.apk`, 2 449 097 байт, sha256 `d7ac5b374a727677f963babbf345a99adba15126d6807a4218bfc8b8e495dd6e`.
+- Версия `2.18.0` (versionCode 188), коммит `e333ddd`, тег `v2.18.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.18.0 (id 507459206); APK `CleanYouPhone-2.18.0.apk`, 2 449 097 байт, sha256 `d7ac5b374a727677f963babbf345a99adba15126d6807a4218bfc8b8e495dd6e`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
