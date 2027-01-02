@@ -1446,7 +1446,7 @@
 - **Строки:** +10 RU/EN (итого 475 ключей, check_strings ok), новый пункт `whats_new_body`.
 - **Проверено на Realme (65b23150, 2.21.0):** строки «Эффект перелистывания» (Стандарт/Затухание/Приближение, выбор «Затухание» сохраняется), «Новые приложения — на главный экран», «Заполнять пустоты после удаления», «Случайные обои раз в 6 часов»; превью форм иконок; панель папки с кнопкой «Сортировать по алфавиту»; дашборд — потемневший градиент погоды с читаемым белым текстом; `FATAL` нет; скриншоты `screens/settings_shapes_preview_v2210.png`, `dashboard_weather_contrast_v2210.png`.
 - **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 178/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 475 ключей; `connectedDebugAndroidTest` — 29/29.
-- Версия `2.21.0` (versionCode 192); APK `CleanYouPhone-2.21.0.apk`, 2 479 521 байт, sha256 `0a92d1719183f345428cc85baebeff4c293f6cddc5e9084db0142cc6930618d6`.
+- Версия `2.21.0` (versionCode 192), коммит `eb3ed5b`, тег `v2.21.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.21.0 (id 508105618); APK `CleanYouPhone-2.21.0.apk`, 2 479 521 байт, sha256 `0a92d1719183f345428cc85baebeff4c293f6cddc5e9084db0142cc6930618d6`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
