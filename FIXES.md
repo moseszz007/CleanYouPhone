@@ -1420,7 +1420,7 @@
 - **Строки и дизайн:** `whats_new_body` — два новых пункта сверху (RU/EN); `DESIGN.md` — motion (`press-in-ms`, `press-out-ms`, `jelly-max`), `folder-popup.layout`, обновлены `glass-switch` и `glass-segmented`.
 - **Проверено (Realme 65b23150, 2.19.0):** панель папки с 1, 2 и 8 приложениями — по центру, счётчик «1 приложение» / «2 приложения» / «8 приложений», ряды центрированы, пикер в панели; `FATAL` нет; скриншоты `screens/folder_panel_single_v2190.png`, `folder_panel_v2190.png`, `folder_picker_v2190.png`.
 - **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 452 ключа; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.19.0` (versionCode 190); APK `CleanYouPhone-2.19.0.apk`, 2 450 789 байт, sha256 `7cfde25c70389b9375c1f495b2b71640244080e7ad255e4370426289cdd9be69`.
+- Версия `2.19.0` (versionCode 190), коммит `85df51e`, тег `v2.19.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.19.0 (id 508034202); APK `CleanYouPhone-2.19.0.apk`, 2 450 789 байт, sha256 `7cfde25c70389b9375c1f495b2b71640244080e7ad255e4370426289cdd9be69`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
