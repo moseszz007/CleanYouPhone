@@ -128,6 +128,7 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     val drawerOpen by viewModel.drawerOpen.collectAsStateWithLifecycle()
     val searchFocus by viewModel.searchFocus.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
     val recentPackages by viewModel.recentPackages.collectAsStateWithLifecycle()
     val frequentPackages by viewModel.frequentPackages.collectAsStateWithLifecycle()
@@ -967,7 +968,12 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                         null
                     },
                     showPageIndicator = settings.showPageIndicator,
-                    onFolderOpen = viewModel::ensureGlassBackdrop
+                    onFolderOpen = viewModel::ensureGlassBackdrop,
+                    gridRows = settings.gridRows,
+                    folderColumns = settings.folderColumns,
+                    twoFingerGestures = settings.twoFingerGestures,
+                    onTwoFingerSwipeUp = { performGesture(GestureActions.DRAWER) },
+                    onTwoFingerSwipeDown = { performGesture(GestureActions.NOTIFICATIONS) }
                 )
                         }
                 if ((drawerPrepared || drawerMounted) && (!allAppsMode || drawerOpen || drawerMounted)) {
@@ -1003,9 +1009,15 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                             background = if (effectsOn) drawerBackground else null,
                             showLabels = !settings.hideLabels,
                             onQueryChange = viewModel::setQuery,
-                            onLaunch = { launchApp(it) },
+                            onLaunch = { app ->
+                                if (query.isNotBlank()) viewModel.recordSearch(query)
+                                launchApp(app)
+                            },
                             onLongPress = { app, rect -> viewModel.selectApp(app, rect) },
-                            onWebSearch = viewModel::webSearch,
+                            onWebSearch = { q ->
+                                if (query.isNotBlank()) viewModel.recordSearch(query)
+                                viewModel.webSearch(q)
+                            },
                             onOpenSettings = {
                                 viewModel.closeDrawer()
                                 viewModel.openSettings()
@@ -1014,6 +1026,9 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                                 viewModel.closeDrawer()
                                 viewModel.openWallpapers()
                             },
+                            searchHistory = searchHistory,
+                            onHistoryPick = viewModel::setQuery,
+                            onClearHistory = viewModel::clearSearchHistory,
                             focusSearchKey = searchFocus,
                             onClose = viewModel::closeDrawer
                         )
@@ -1348,6 +1363,10 @@ private fun LauncherSettingsLayer(
         onTheme = viewModel::setThemeMode,
         onColumns = viewModel::setGridColumns,
         onRows = viewModel::setFavoriteRows,
+        onGridRows = viewModel::setGridRows,
+        onFolderColumns = viewModel::setFolderColumns,
+        onTwoFingerGestures = viewModel::setTwoFingerGestures,
+        onLabelColorMode = viewModel::setLabelColorMode,
         onHomeMode = viewModel::setHomeMode,
         onHomePages = viewModel::setHomePages,
         onPageIndicator = viewModel::setShowPageIndicator,

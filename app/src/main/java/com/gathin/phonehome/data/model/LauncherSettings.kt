@@ -22,12 +22,18 @@ data class LauncherSettings(
     val swipeUpAction: String = GestureActions.DRAWER,
     val swipeDownAction: String = GestureActions.NOTIFICATIONS,
     val doubleTapLock: Boolean = false,
+    /** Two-finger swipe on home: down = notifications, up = app drawer. */
+    val twoFingerGestures: Boolean = false,
     val lockDesktop: Boolean = false,
     val ensureDefaultHome: Boolean = true,
     val dockSlots: Int = DockRules.MAX_APPS,
     val homeWidgets: List<String> = listOf(HomeWidgets.CLOCK_WEATHER),
     val gridColumns: Int = 0,
+    /** Max rows per home page; 0 = as many as fit the screen. */
+    val gridRows: Int = 0,
     val favoriteRows: Int = 2,
+    /** Icon columns inside an opened folder; 0 = 3 on phones, 4 on wide windows. */
+    val folderColumns: Int = 0,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dockPackages: List<String> = emptyList(),
     val dockConfigured: Boolean = false,
@@ -46,6 +52,8 @@ data class LauncherSettings(
     val hideLabels: Boolean = false,
     val twoLineLabels: Boolean = false,
     val autoLabelColor: Boolean = true,
+    /** Label colour: auto (contrast with the wallpaper), white or black. */
+    val labelColorMode: String = "auto",
     val customLabels: Map<String, String> = emptyMap(),
     val hiddenPackages: Set<String> = emptySet(),
     val lockedPackages: Set<String> = emptySet(),
@@ -67,4 +75,14 @@ object HomeWidgets {
     const val WEATHER_TILE = "weather_tile"
     const val WEATHER_FORECAST = "weather_forecast"
     val ALL = listOf(CLOCK_WEATHER, CLOCK_TILE, CLOCK_DIGITAL, WEATHER_TILE, WEATHER_FORECAST)
+}
+
+/** Label colour policy for home labels: automatic contrast, always white or always dark. */
+object LabelColorModes {
+    const val AUTO = "auto"
+    const val WHITE = "white"
+    const val BLACK = "black"
+    val ALL = listOf(AUTO, WHITE, BLACK)
+
+    fun normalize(value: String?): String = if (value in ALL) value!! else AUTO
 }

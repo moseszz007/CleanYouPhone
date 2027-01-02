@@ -178,7 +178,12 @@ fun HomeScreen(
     onClockClick: () -> Unit = {},
     onWeatherClick: (() -> Unit)? = null,
     showPageIndicator: Boolean = true,
-    onFolderOpen: () -> Unit = {}
+    onFolderOpen: () -> Unit = {},
+    gridRows: Int = 0,
+    folderColumns: Int = 0,
+    twoFingerGestures: Boolean = false,
+    onTwoFingerSwipeUp: () -> Unit = {},
+    onTwoFingerSwipeDown: () -> Unit = {}
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -281,6 +286,7 @@ fun HomeScreen(
             dashboardWasActive = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.count { it.pressed } > 1) break
                 val change = event.changes.firstOrNull { it.id == pointerId } ?: break
                 if (!change.pressed) break
                 total += change.position.x - change.previousPosition.x
@@ -357,6 +363,48 @@ fun HomeScreen(
         if (topInsetNow > 0 && topInsetNow != stableTopInset.intValue) stableTopInset.intValue = topInsetNow
         if (bottomInsetNow > 0 && bottomInsetNow != stableBottomInset.intValue) stableBottomInset.intValue = bottomInsetNow
     }
+    val twoFingerThresholdPx = with(LocalDensity.current) { 40.dp.toPx() }
+    val twoFingerUpNow by rememberUpdatedState(onTwoFingerSwipeUp)
+    val twoFingerDownNow by rememberUpdatedState(onTwoFingerSwipeDown)
+    // Two-finger vertical swipe on the home screen: down = notifications, up = app drawer.
+    // Runs in the Initial pass and consumes events once a second finger is down, so the
+    // single-finger grid/page handlers cancel instead of firing as well.
+    val twoFingerModifier = if (twoFingerGestures) {
+        Modifier.pointerInput(twoFingerThresholdPx) {
+            awaitEachGesture {
+                val first = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var secondSeen = false
+                var startY = 0f
+                var fired = false
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val pressed = event.changes.filter { it.pressed }
+                    if (pressed.size >= 2 && !secondSeen) {
+                        secondSeen = true
+                        startY = pressed.map { it.position.y }.average().toFloat()
+                    }
+                    if (secondSeen) {
+                        event.changes.forEach { it.consume() }
+                        if (pressed.isEmpty()) break
+                        val avgY = pressed.map { it.position.y }.average().toFloat()
+                        val dy = avgY - startY
+                        if (!fired && dy > twoFingerThresholdPx) {
+                            fired = true
+                            twoFingerDownNow()
+                        } else if (!fired && dy < -twoFingerThresholdPx) {
+                            fired = true
+                            twoFingerUpNow()
+                        }
+                    } else {
+                        val c = event.changes.firstOrNull { it.id == first.id }
+                        if (c == null || !c.pressed) break
+                    }
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
     val base = Modifier
         .fillMaxSize()
         .padding(
@@ -364,6 +412,7 @@ fun HomeScreen(
             bottom = with(insetDensity) { stableBottomInset.intValue.toDp() }
         )
         .padding(horizontal = 26.dp)
+        .then(twoFingerModifier)
 
     val wideWindow = rememberWideWindow()
     if (landscape) {
@@ -474,7 +523,8 @@ fun HomeScreen(
                     // Reserve the 18dp page indicator plus a small breathing gap, and count the
                     // 8dp gap between rows (HomeGrid spacingPx) when deciding how many rows fit.
                     val gridHeight = (maxHeight - 24.dp).value.coerceAtLeast(1f)
-                    val fitRows = GridPaging.fitRows(gridHeight, rowStep.value, 8f)
+                    val autoRows = GridPaging.fitRows(gridHeight, rowStep.value, 8f)
+                    val fitRows = if (gridRows > 0) minOf(autoRows, gridRows) else autoRows
                     val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows).size.coerceAtLeast(1)
                     val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
                     LaunchedEffect(pageCount, neededPages) {
@@ -562,13 +612,15 @@ fun HomeScreen(
                         // 8dp gap between rows (HomeGrid spacingPx) when deciding how many rows fit.
                         val indicatorReserve = 24.dp
                         val fullContentHeight = maxHeight.coerceAtLeast(1.dp)
-                        val fullRows = GridPaging.fitRows(
+                        val autoFullRows = GridPaging.fitRows(
                             (fullContentHeight - indicatorReserve).value.coerceAtLeast(1f),
                             rowStep.value,
                             8f
                         )
+                        val fullRows = if (gridRows > 0) minOf(autoFullRows, gridRows) else autoFullRows
                         val firstPageHeight = (fullContentHeight - widgetBlockDp - indicatorReserve).coerceAtLeast(1.dp)
-                        val fitRows = GridPaging.fitRows(firstPageHeight.value, rowStep.value, 8f)
+                        val autoFitRows = GridPaging.fitRows(firstPageHeight.value, rowStep.value, 8f)
+                        val fitRows = if (gridRows > 0) minOf(autoFitRows, gridRows) else autoFitRows
                         val safeFullRows = fullRows.coerceAtLeast(fitRows)
                         val neededPages = GridPaging.pageRanges(homeItems, columns, fitRows, safeFullRows).size.coerceAtLeast(1)
                         val pageCount = maxOf(neededPages, homePages.coerceIn(1, 6))
@@ -861,6 +913,7 @@ fun HomeScreen(
             folder = folder,
             apps = orderedApps,
             availableApps = availableApps,
+            columnsSetting = folderColumns,
             onLaunch = { app ->
                 openFolderId = null
                 onLaunch(app)

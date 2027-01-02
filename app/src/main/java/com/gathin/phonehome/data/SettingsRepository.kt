@@ -16,6 +16,7 @@ import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.IconShapeOption
+import com.gathin.phonehome.data.model.LabelColorModes
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorContact
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -58,7 +59,11 @@ class SettingsRepository(context: Context) {
         val dockSlots = intPreferencesKey("dock_slots")
         val homeWidgets = stringPreferencesKey("home_widgets")
         val columns = intPreferencesKey("grid_columns")
+        val pageRows = intPreferencesKey("grid_rows")
+        val folderColumns = intPreferencesKey("folder_columns")
         val rows = intPreferencesKey("favorite_rows")
+        val labelColorMode = stringPreferencesKey("label_color_mode")
+        val twoFingerGestures = booleanPreferencesKey("two_finger_gestures")
         val theme = stringPreferencesKey("theme_mode")
         val dock = stringPreferencesKey("dock_packages")
         val dockConfigured = booleanPreferencesKey("dock_configured")
@@ -120,6 +125,7 @@ class SettingsRepository(context: Context) {
                 swipeUpAction = GestureActions.normalize(prefs[Keys.swipeUpAction], GestureActions.DRAWER),
                 swipeDownAction = GestureActions.normalize(prefs[Keys.swipeDownAction], GestureActions.NOTIFICATIONS),
                 doubleTapLock = prefs[Keys.doubleTapLock] ?: false,
+                twoFingerGestures = prefs[Keys.twoFingerGestures] ?: false,
                 lockDesktop = prefs[Keys.lockDesktop] ?: false,
                 dockSlots = (prefs[Keys.dockSlots] ?: com.gathin.phonehome.data.model.DockRules.MAX_APPS).coerceIn(4, 5),
                 homeWidgets = prefs[Keys.homeWidgets]
@@ -128,7 +134,9 @@ class SettingsRepository(context: Context) {
                     ?.filter { it.isNotEmpty() }
                     ?: listOf(com.gathin.phonehome.data.model.HomeWidgets.CLOCK_WEATHER),
                 gridColumns = prefs[Keys.columns] ?: 0,
+                gridRows = (prefs[Keys.pageRows] ?: 0).coerceIn(0, 8),
                 favoriteRows = prefs[Keys.rows] ?: 2,
+                folderColumns = (prefs[Keys.folderColumns] ?: 0).coerceIn(0, 5),
                 themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.theme] ?: ThemeMode.DARK.name) }
                     .getOrDefault(ThemeMode.DARK),
                 dockPackages = prefs[Keys.dock]
@@ -155,6 +163,10 @@ class SettingsRepository(context: Context) {
                 hideLabels = prefs[Keys.hideLabels] ?: false,
                 twoLineLabels = prefs[Keys.twoLineLabels] ?: false,
                 autoLabelColor = prefs[Keys.autoLabelColor] ?: true,
+                labelColorMode = LabelColorModes.normalize(
+                    prefs[Keys.labelColorMode]
+                        ?: if (prefs[Keys.autoLabelColor] == false) LabelColorModes.WHITE else LabelColorModes.AUTO
+                ),
                 customLabels = parseCustomLabels(prefs[Keys.customLabels]),
                 hiddenPackages = prefs[Keys.hiddenPackages] ?: emptySet(),
                 lockedPackages = prefs[Keys.lockedPackages] ?: emptySet(),
@@ -283,6 +295,26 @@ class SettingsRepository(context: Context) {
 
     suspend fun setFavoriteRows(rows: Int) {
         appContext.launcherDataStore.edit { it[Keys.rows] = rows.coerceIn(2, 6) }
+    }
+
+    suspend fun setGridRows(rows: Int) {
+        appContext.launcherDataStore.edit { it[Keys.pageRows] = rows.coerceIn(0, 8) }
+    }
+
+    suspend fun setFolderColumns(columns: Int) {
+        appContext.launcherDataStore.edit { it[Keys.folderColumns] = columns.coerceIn(0, 5) }
+    }
+
+    suspend fun setTwoFingerGestures(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.twoFingerGestures] = enabled }
+    }
+
+    suspend fun setLabelColorMode(mode: String) {
+        val value = LabelColorModes.normalize(mode)
+        appContext.launcherDataStore.edit {
+            it[Keys.labelColorMode] = value
+            it[Keys.autoLabelColor] = value == LabelColorModes.AUTO
+        }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -466,7 +498,10 @@ class SettingsRepository(context: Context) {
             payload.dockSlots?.let { prefs[Keys.dockSlots] = it }
             payload.homeWidgets?.let { prefs[Keys.homeWidgets] = it.joinToString(",") }
             payload.gridColumns?.let { prefs[Keys.columns] = it }
+            payload.gridRows?.let { prefs[Keys.pageRows] = it.coerceIn(0, 8) }
+            payload.folderColumns?.let { prefs[Keys.folderColumns] = it.coerceIn(0, 5) }
             payload.favoriteRows?.let { prefs[Keys.rows] = it }
+            payload.twoFingerGestures?.let { prefs[Keys.twoFingerGestures] = it }
             payload.themeMode?.let { prefs[Keys.theme] = it.name }
             payload.dockPackages?.let { prefs[Keys.dock] = it.joinToString(",") }
             payload.dockConfigured?.let { prefs[Keys.dockConfigured] = it }
@@ -491,7 +526,14 @@ class SettingsRepository(context: Context) {
             payload.quickNote?.let { prefs[Keys.quickNote] = it }
             payload.hideLabels?.let { prefs[Keys.hideLabels] = it }
             payload.twoLineLabels?.let { prefs[Keys.twoLineLabels] = it }
-            payload.autoLabelColor?.let { prefs[Keys.autoLabelColor] = it }
+            payload.labelColorMode?.let {
+                val value = LabelColorModes.normalize(it)
+                prefs[Keys.labelColorMode] = value
+                prefs[Keys.autoLabelColor] = value == LabelColorModes.AUTO
+            } ?: payload.autoLabelColor?.let {
+                prefs[Keys.autoLabelColor] = it
+                prefs[Keys.labelColorMode] = if (it) LabelColorModes.AUTO else LabelColorModes.WHITE
+            }
             payload.hiddenPackages?.let { prefs[Keys.hiddenPackages] = it }
             payload.lockedPackages?.let { prefs[Keys.lockedPackages] = it }
             payload.appLockPinHash?.let { prefs[Keys.appLockPinHash] = it }

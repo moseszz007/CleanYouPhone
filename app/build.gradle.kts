@@ -25,8 +25,8 @@ android {
         minSdk = 26
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 190
-        versionName = "2.19.0-compose"
+        versionCode = 191
+        versionName = "2.20.0-compose"
         vectorDrawables { useSupportLibrary = true }
     }
 

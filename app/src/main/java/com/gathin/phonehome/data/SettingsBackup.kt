@@ -28,6 +28,7 @@ data class BackupPayload(
     val swipeUpAction: String? = null,
     val swipeDownAction: String? = null,
     val doubleTapLock: Boolean? = null,
+    val twoFingerGestures: Boolean? = null,
     val lockDesktop: Boolean? = null,
     val dynamicColor: Boolean? = null,
     val themedIcons: Boolean? = null,
@@ -37,7 +38,9 @@ data class BackupPayload(
     val dockPackages: List<String>? = null,
     val dockConfigured: Boolean? = null,
     val gridColumns: Int? = null,
+    val gridRows: Int? = null,
     val favoriteRows: Int? = null,
+    val folderColumns: Int? = null,
     val themeMode: ThemeMode? = null,
     val seasonalBackdrop: Boolean? = null,
     val seasonChoice: String? = null,
@@ -54,6 +57,7 @@ data class BackupPayload(
     val hideLabels: Boolean? = null,
     val twoLineLabels: Boolean? = null,
     val autoLabelColor: Boolean? = null,
+    val labelColorMode: String? = null,
     val hiddenPackages: Set<String>? = null,
     val lockedPackages: Set<String>? = null,
     val appLockPinHash: String? = null,
@@ -102,7 +106,9 @@ object SettingsBackup {
         root.put("dock", JSONArray(settings.dockPackages))
         root.put("dockConfigured", settings.dockConfigured)
         root.put("gridColumns", settings.gridColumns)
+        if (settings.gridRows != 0) root.put("gridRows", settings.gridRows)
         root.put("favoriteRows", settings.favoriteRows)
+        if (settings.folderColumns != 0) root.put("folderColumns", settings.folderColumns)
         root.put("themeMode", settings.themeMode.name)
         root.put("seasonalBackdrop", settings.seasonalBackdrop)
         root.put("seasonChoice", settings.seasonChoice)
@@ -119,6 +125,10 @@ object SettingsBackup {
         root.put("hideLabels", settings.hideLabels)
         if (settings.twoLineLabels) root.put("twoLineLabels", true)
         if (!settings.autoLabelColor) root.put("autoLabelColor", false)
+        if (settings.labelColorMode != com.gathin.phonehome.data.model.LabelColorModes.AUTO) {
+            root.put("labelColorMode", settings.labelColorMode)
+        }
+        if (settings.twoFingerGestures) root.put("twoFingerGestures", true)
         root.put("hidden", JSONArray(settings.hiddenPackages.toList()))
         root.put("locked", JSONArray(settings.lockedPackages.toList()))
         // PIN hashes are device-local secrets: never export them (v2+).
@@ -206,8 +216,14 @@ object SettingsBackup {
             gridColumns = if (root.has("gridColumns")) {
                 root.optInt("gridColumns").takeIf { it in 0..8 }
             } else null,
+            gridRows = if (root.has("gridRows")) {
+                root.optInt("gridRows").takeIf { it in 0..8 }
+            } else null,
             favoriteRows = if (root.has("favoriteRows")) {
                 root.optInt("favoriteRows").coerceIn(2, 6)
+            } else null,
+            folderColumns = if (root.has("folderColumns")) {
+                root.optInt("folderColumns").takeIf { it in 0..5 }
             } else null,
             themeMode = if (root.has("themeMode")) {
                 runCatching { ThemeMode.valueOf(root.optString("themeMode")) }.getOrNull()
@@ -257,6 +273,12 @@ object SettingsBackup {
             hideLabels = if (root.has("hideLabels")) root.optBoolean("hideLabels", false) else null,
             twoLineLabels = if (root.has("twoLineLabels")) root.optBoolean("twoLineLabels", false) else null,
             autoLabelColor = if (root.has("autoLabelColor")) root.optBoolean("autoLabelColor", true) else null,
+            labelColorMode = if (root.has("labelColorMode")) {
+                com.gathin.phonehome.data.model.LabelColorModes.normalize(root.optString("labelColorMode"))
+            } else if (root.has("autoLabelColor") && !root.optBoolean("autoLabelColor", true)) {
+                com.gathin.phonehome.data.model.LabelColorModes.WHITE
+            } else null,
+            twoFingerGestures = if (root.has("twoFingerGestures")) root.optBoolean("twoFingerGestures", false) else null,
             hiddenPackages = if (root.has("hidden")) {
                 root.optJSONArray("hidden").toStringList().toSet()
             } else null,

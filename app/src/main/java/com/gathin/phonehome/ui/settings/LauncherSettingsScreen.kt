@@ -87,6 +87,7 @@ import com.gathin.phonehome.data.model.GestureActions
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.IconShapeOption
+import com.gathin.phonehome.data.model.LabelColorModes
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
@@ -107,6 +108,10 @@ fun LauncherSettingsScreen(
     onTheme: (ThemeMode) -> Unit,
     onColumns: (Int) -> Unit,
     onRows: (Int) -> Unit,
+    onGridRows: (Int) -> Unit = {},
+    onFolderColumns: (Int) -> Unit = {},
+    onTwoFingerGestures: (Boolean) -> Unit = {},
+    onLabelColorMode: (String) -> Unit = {},
     onHomeMode: (HomeMode) -> Unit,
     onHomePages: (Int) -> Unit,
     onPageIndicator: (Boolean) -> Unit = {},
@@ -328,6 +333,14 @@ fun LauncherSettingsScreen(
                         onClick = { onColumns(columns) }
                     )
                 }
+                items(listOf(0, 4, 5, 6, 7)) { rows ->
+                    SettingsRow(
+                        title = if (rows == 0) stringResource(R.string.settings_rows_auto)
+                        else stringResource(R.string.settings_rows_count, rows),
+                        selected = settings.gridRows == rows,
+                        onClick = { onGridRows(rows) }
+                    )
+                }
                 items(listOf(85, 100, 115)) { size ->
                     SettingsRow(
                         title = stringResource(
@@ -500,6 +513,13 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_double_tap_lock),
                         checked = settings.doubleTapLock,
                         onCheckedChange = onDoubleTapLock
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_two_finger_gestures),
+                        checked = settings.twoFingerGestures,
+                        onCheckedChange = onTwoFingerGestures
                     )
                 }
                 item {
@@ -763,11 +783,27 @@ fun LauncherSettingsScreen(
                         onCheckedChange = onTwoLineLabels
                     )
                 }
+                items(LabelColorModes.ALL) { mode ->
+                    SettingsRow(
+                        title = labelColorModeLabel(mode),
+                        selected = LabelColorModes.normalize(settings.labelColorMode) == mode,
+                        onClick = { onLabelColorMode(mode) }
+                    )
+                }
                 item {
-                    SwitchRow(
-                        title = stringResource(R.string.settings_auto_label_color),
-                        checked = settings.autoLabelColor,
-                        onCheckedChange = onAutoLabelColor
+                    Text(
+                        text = stringResource(R.string.settings_folder_columns_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+                    )
+                }
+                items(listOf(0, 3, 4)) { cols ->
+                    SettingsRow(
+                        title = if (cols == 0) stringResource(R.string.settings_folder_columns_auto)
+                        else stringResource(R.string.settings_folder_columns_count, cols),
+                        selected = settings.folderColumns == cols,
+                        onClick = { onFolderColumns(cols) }
                     )
                 }
                 item {
@@ -1672,8 +1708,19 @@ private fun isAccessibilityServiceEnabled(context: Context): Boolean {
 private fun iconShapeLabel(option: IconShapeOption): String = stringResource(
     when (option) {
         IconShapeOption.ROUNDED -> R.string.settings_icon_shape_rounded
+        IconShapeOption.SQUIRCLE -> R.string.settings_icon_shape_squircle
         IconShapeOption.CIRCLE -> R.string.settings_icon_shape_circle
         IconShapeOption.SQUARE -> R.string.settings_icon_shape_square
+        IconShapeOption.TEARDROP -> R.string.settings_icon_shape_teardrop
+    }
+)
+
+@Composable
+private fun labelColorModeLabel(mode: String): String = stringResource(
+    when (mode) {
+        LabelColorModes.WHITE -> R.string.settings_label_color_white
+        LabelColorModes.BLACK -> R.string.settings_label_color_black
+        else -> R.string.settings_auto_label_color
     }
 )
 

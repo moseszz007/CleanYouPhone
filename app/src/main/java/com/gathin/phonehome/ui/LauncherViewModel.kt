@@ -138,6 +138,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _searchFocus = MutableStateFlow(0)
     val searchFocus: StateFlow<Int> = _searchFocus.asStateFlow()
 
+    private val _searchHistory = MutableStateFlow<List<String>>(emptyList())
+    val searchHistory: StateFlow<List<String>> = _searchHistory.asStateFlow()
+
     private val _undo = MutableStateFlow<UndoSnapshot?>(null)
     val undo: StateFlow<UndoSnapshot?> = _undo.asStateFlow()
 
@@ -385,6 +388,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        _searchHistory.value = loadSearchHistory()
         // Weak device (low-RAM, <= 2 GB or Android 8-9): switch the lite mode on once per device.
         applyAutoLightModeIfNeeded()
         // Icon cache budget follows lite mode (weak devices, senior mode and manual light mode: 4 MB).
@@ -659,6 +663,30 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setQuery(value: String) {
         _query.value = value
+    }
+
+    private fun searchHistoryPrefs() =
+        getApplication<Application>().getSharedPreferences("search_history", Context.MODE_PRIVATE)
+
+    private fun loadSearchHistory(): List<String> =
+        searchHistoryPrefs().getString("items", "").orEmpty()
+            .split("\n")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .take(5)
+
+    /** Remembers a drawer query once an app or a web search is launched from the results. */
+    fun recordSearch(raw: String) {
+        val value = raw.trim().take(64)
+        if (value.length < 2) return
+        val next = (listOf(value) + loadSearchHistory().filterNot { it.equals(value, ignoreCase = true) }).take(5)
+        _searchHistory.value = next
+        searchHistoryPrefs().edit { putString("items", next.joinToString("\n")) }
+    }
+
+    fun clearSearchHistory() {
+        _searchHistory.value = emptyList()
+        searchHistoryPrefs().edit { remove("items") }
     }
 
     fun selectApp(app: AppInfo?, anchor: Rect? = null) {
@@ -1653,6 +1681,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setFavoriteRows(rows: Int) {
         viewModelScope.launch { settingsRepository.setFavoriteRows(rows) }
+    }
+
+    fun setGridRows(rows: Int) {
+        viewModelScope.launch { settingsRepository.setGridRows(rows) }
+    }
+
+    fun setFolderColumns(columns: Int) {
+        viewModelScope.launch { settingsRepository.setFolderColumns(columns) }
+    }
+
+    fun setTwoFingerGestures(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setTwoFingerGestures(enabled) }
+    }
+
+    fun setLabelColorMode(mode: String) {
+        viewModelScope.launch { settingsRepository.setLabelColorMode(mode) }
     }
 
     fun setThemeMode(mode: ThemeMode) {

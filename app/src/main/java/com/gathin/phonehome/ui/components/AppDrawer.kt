@@ -10,6 +10,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -71,6 +73,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -109,6 +112,9 @@ fun AppDrawer(
     apps: List<AppInfo>,
     recentApps: List<AppInfo> = emptyList(),
     frequentApps: List<AppInfo> = emptyList(),
+    searchHistory: List<String> = emptyList(),
+    onHistoryPick: (String) -> Unit = {},
+    onClearHistory: () -> Unit = {},
     columns: Int,
     background: ImageBitmap?,
     showLabels: Boolean = true,
@@ -205,7 +211,8 @@ fun AppDrawer(
     // The "Recent" and "Frequently used" blocks are rendered before the alphabet sections, so the
     // letter index bar must skip them.
     val topBlocksOffset = if (query.isBlank()) {
-        (if (recentApps.isNotEmpty()) 1 + recentApps.size else 0) +
+        (if (searchHistory.isNotEmpty()) 1 else 0) +
+            (if (recentApps.isNotEmpty()) 1 + recentApps.size else 0) +
             (if (frequentApps.isNotEmpty()) 1 + frequentApps.size else 0)
     } else {
         0
@@ -596,6 +603,56 @@ fun AppDrawer(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                             )
+                        }
+                    }
+                    if (query.isBlank() && searchHistory.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "search_history") {
+                            Column(modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.drawer_search_history_title),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = onClearHistory,
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.drawer_search_history_clear),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    searchHistory.forEach { term ->
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                                                .clickable { onHistoryPick(term) }
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = term,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     if (query.isBlank() && recentApps.isNotEmpty()) {

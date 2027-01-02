@@ -484,15 +484,37 @@ fun IosWeatherTile(
                 .fillMaxSize()
                 .padding(horizontal = 14.dp, vertical = 9.dp)
         ) {
-            Text(
-                text = weather.city,
-                color = Color.White.copy(alpha = 0.96f),
-                fontSize = 14.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = weather.city,
+                    color = Color.White.copy(alpha = 0.96f),
+                    fontSize = 14.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                weather.aqi?.let { aqi ->
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.18f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.widget_weather_aqi, aqi),
+                            color = Color.White.copy(alpha = 0.94f),
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
             Text(
                 text = weather.temperature.toString() + "°",
                 color = Color.White,

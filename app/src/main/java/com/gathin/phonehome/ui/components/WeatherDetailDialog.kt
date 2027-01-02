@@ -127,6 +127,12 @@ fun WeatherDetailDialog(
                                 color = contentColor
                             )
                         }
+                        weather.aqi?.let { aqi ->
+                            WeatherChip(
+                                text = stringResource(R.string.widget_weather_aqi, aqi),
+                                color = contentColor
+                            )
+                        }
                         WeatherChip(
                             text = stringResource(R.string.widget_weather_hi_lo, weather.max, weather.min),
                             color = contentColor

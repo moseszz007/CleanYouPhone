@@ -21,6 +21,7 @@ object WeatherCache {
             root.put("min", data.min)
             root.put("max", data.max)
             data.feelsLike?.let { root.put("feelsLike", it) }
+            data.aqi?.let { root.put("aqi", it) }
             val days = JSONArray()
             data.forecast.forEach { day ->
                 days.put(
@@ -59,6 +60,7 @@ object WeatherCache {
                 }
             }
             val feels = if (root.has("feelsLike")) root.optInt("feelsLike") else null
+            val aqi = if (root.has("aqi")) root.optInt("aqi") else null
             WeatherData(
                 city = root.optString("city"),
                 temperature = root.optInt("temperature", 0),
@@ -67,7 +69,8 @@ object WeatherCache {
                 min = root.optInt("min", 0),
                 max = root.optInt("max", 0),
                 forecast = forecast,
-                feelsLike = feels
+                feelsLike = feels,
+                aqi = aqi
             )
         }.getOrNull()
     }

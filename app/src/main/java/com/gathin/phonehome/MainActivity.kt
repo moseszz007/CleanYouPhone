@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gathin.phonehome.data.model.IconShapeOption
+import com.gathin.phonehome.data.model.LabelColorModes
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.ui.LauncherRoot
@@ -175,11 +176,15 @@ class MainActivity : ComponentActivity() {
             // Labels must contrast with what is really on screen: the wallpaper plus the theme scrim
             // drawn by LauncherRoot. Measuring the raw wallpaper picked black labels over a bright
             // wallpaper that the dark scrim had already darkened.
-            val labelOverride = if (settings.autoLabelColor && wallpaperLuminance != null) {
-                val effective = effectiveHomeLuminance(wallpaperLuminance ?: 0.5f, dark)
-                if (effective > 0.5f) Color(0xFF15171C) else Color.White
-            } else {
-                null
+            val labelOverride = when (settings.labelColorMode) {
+                LabelColorModes.WHITE -> Color.White
+                LabelColorModes.BLACK -> Color(0xFF15171C)
+                else -> if (settings.autoLabelColor && wallpaperLuminance != null) {
+                    val effective = effectiveHomeLuminance(wallpaperLuminance ?: 0.5f, dark)
+                    if (effective > 0.5f) Color(0xFF15171C) else Color.White
+                } else {
+                    null
+                }
             }
             val view = LocalView.current
             SideEffect {

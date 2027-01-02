@@ -24,7 +24,9 @@ data class WeatherData(
     val min: Int,
     val max: Int,
     val forecast: List<WeatherDay> = emptyList(),
-    val feelsLike: Int? = null
+    val feelsLike: Int? = null,
+    /** European AQI from Open-Meteo air quality (null when unavailable). */
+    val aqi: Int? = null
 )
 
 class WeatherRepository {
@@ -112,7 +114,14 @@ class WeatherRepository {
                 )
             }
         }
-        return WeatherData(resolvedCity, temperature, code, day, min, max, forecast, feelsLike)
+        val aqi = runCatching {
+            val air = JSONObject(
+                request("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=european_aqi")
+            )
+            val raw = air.optJSONObject("current")?.optDouble("european_aqi", Double.NaN) ?: Double.NaN
+            if (raw.isNaN()) null else Math.round(raw).toInt()
+        }.getOrNull()
+        return WeatherData(resolvedCity, temperature, code, day, min, max, forecast, feelsLike, aqi)
     }
 
     private fun request(address: String): String {

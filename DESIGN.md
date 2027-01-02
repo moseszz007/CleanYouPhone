@@ -172,6 +172,27 @@ components:
   settings-hub:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/SettingsCategories.kt (SettingsHub, SettingsCategoryCard)"
     layout: "хаб настроек вместо длинного списка: сетка карточек категорий 2 колонки (3 на широком окне), карточка surface {rounded.l} min 148 dp, иконка 44 dp в тонированном квадрате {rounded.m} (primary 16%), titleMedium + labelMedium до 2 строк; тап открывает экран категории с её разделами (sticky-заголовки), поиск ведёт в категорию и раздел"
+  icon-shapes:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/IconShape.kt"
+    use: "формы иконок и папок: Скруглённые (32 %), Сквиркл (суперэллипс n=4.6), Круглые, Квадратные (7 %), Капля (острие сверху, тело — круг 40 % ширины)"
+  settings-grid-rows:
+    source: "app/src/main/java/com/gathin/phonehome/ui/home/HomeScreen.kt"
+    use: "строк на странице: Авто / 4–7 (settings.gridRows, min с автоподбором GridPaging.fitRows); колонки 4/5 как раньше"
+  settings-folder-columns:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/FolderPopup.kt"
+    use: "колонок в папке: Авто (3 на телефоне, 4 на широком окне) / 3 / 4 (settings.folderColumns)"
+  settings-label-color:
+    source: "app/src/main/java/com/gathin/phonehome/MainActivity.kt (labelOverride)"
+    use: "цвет подписей: Авто (контраст по эффективной яркости обоев) / Белый #FFFFFF / Чёрный #15171C (LabelColorModes, settings.labelColorMode)"
+  home-two-finger-gestures:
+    source: "app/src/main/java/com/gathin/phonehome/ui/home/HomeScreen.kt (twoFingerModifier)"
+    use: "при settings.twoFingerGestures: свайп двумя пальцами вниз — панель уведомлений, вверх — шторка; детектор в PointerEventPass.Initial, при втором пальце события потребляются (одиночные жесты отменяются), порог 40 dp"
+  drawer-search-history:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/AppDrawer.kt"
+    use: "последние 5 поисковых запросов (SharedPreferences search_history) чипсами над «Недавние», кнопка «Очистить»; запись при запуске приложения или веб-поиске из результатов; тап чипа подставляет запрос"
+  weather-aqi:
+    source: "app/src/main/java/com/gathin/phonehome/data/weather/WeatherRepository.kt"
+    use: "Open-Meteo air-quality current=european_aqi → WeatherData.aqi (кэш 30 мин, WeatherCache); чип «AQI N» в шапке плитки «Погода (сейчас)» и в подробностях; скрыт, если сервис недоступен"
 ---
 
 ## Overview

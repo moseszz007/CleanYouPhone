@@ -123,7 +123,8 @@ fun FolderPopup(
     availableApps: List<AppInfo> = emptyList(),
     onAdd: (AppInfo) -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
-    onToggleLarge: (Boolean) -> Unit = {}
+    onToggleLarge: (Boolean) -> Unit = {},
+    columnsSetting: Int = 0
 ) {
     var renaming by remember(folder.id) { mutableStateOf(false) }
     var confirmDelete by remember(folder.id) { mutableStateOf(false) }
@@ -245,7 +246,10 @@ fun FolderPopup(
                     contentAlignment = Alignment.Center
                 ) {
                     val widePanel = maxWidth >= 600.dp
-                    val gridColumns = if (widePanel) 4 else 3
+                    val gridColumns = when (columnsSetting) {
+                        3, 4 -> columnsSetting
+                        else -> if (widePanel) 4 else 3
+                    }
                     val panelWidth = if (widePanel) 460.dp else (maxWidth - 8.dp).coerceAtMost(400.dp)
                     val panelMaxHeight = (maxHeight - 8.dp).coerceAtLeast(220.dp)
                     val cellWidth = if (widePanel) 96.dp else 88.dp
