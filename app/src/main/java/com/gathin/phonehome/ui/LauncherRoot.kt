@@ -973,7 +973,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     folderColumns = settings.folderColumns,
                     twoFingerGestures = settings.twoFingerGestures,
                     onTwoFingerSwipeUp = { performGesture(GestureActions.DRAWER) },
-                    onTwoFingerSwipeDown = { performGesture(GestureActions.NOTIFICATIONS) }
+                    onTwoFingerSwipeDown = { performGesture(GestureActions.NOTIFICATIONS) },
+                    pageEffect = settings.pageEffect
                 )
                         }
                 if ((drawerPrepared || drawerMounted) && (!allAppsMode || drawerOpen || drawerMounted)) {
@@ -1367,6 +1368,10 @@ private fun LauncherSettingsLayer(
         onFolderColumns = viewModel::setFolderColumns,
         onTwoFingerGestures = viewModel::setTwoFingerGestures,
         onLabelColorMode = viewModel::setLabelColorMode,
+        onPageEffect = viewModel::setPageEffect,
+        onAddNewApps = viewModel::setAddNewAppsToHome,
+        onAutoCompact = viewModel::setAutoCompactRemoval,
+        onRandomWallpaper = viewModel::setRandomWallpaper,
         onHomeMode = viewModel::setHomeMode,
         onHomePages = viewModel::setHomePages,
         onPageIndicator = viewModel::setShowPageIndicator,

@@ -8,6 +8,8 @@ colors:
   background-light: "#F2F2F7"
   surface-light: "#FFFFFF"
   accent: "#0A84FF"
+  accent-light: "#0060DF"
+  label-on-light: "#15171C"
   on-dark: "#F5F5F7"
   on-dark-muted: "#A1A1A6"
   on-light: "#1C1C1E"
@@ -193,6 +195,30 @@ components:
   weather-aqi:
     source: "app/src/main/java/com/gathin/phonehome/data/weather/WeatherRepository.kt"
     use: "Open-Meteo air-quality current=european_aqi → WeatherData.aqi (кэш 30 мин, WeatherCache); чип «AQI N» в шапке плитки «Погода (сейчас)» и в подробностях; скрыт, если сервис недоступен"
+  weather-tile-contrast:
+    source: "app/src/main/java/com/gathin/phonehome/ui/theme/Palettes.kt (WeatherGradients.tile/sky)"
+    use: "дневные градиенты плиток и неба затемнены: каждый стоп держит белый текст (и 86 % белый) на WCAG AA ≥ 4.5:1; проверяется юнит-тестом ContrastTokensTest (вместе с парами токенов света/тьмы и light-primary #0060DF)"
+  page-effect:
+    source: "app/src/main/java/com/gathin/phonehome/ui/home/HomeScreen.kt (pageFx + graphicsLayer)"
+    use: "эффект перелистывания страниц: Стандарт (мгновенно) / Затухание (alpha 0.35→1) / Приближение (scale 0.94→1), 180 мс FastOutSlowIn, читается в draw-фазе graphicsLayer; при effects=false мгновенно"
+  shape-picker:
+    source: "app/src/main/java/com/gathin/phonehome/ui/settings/LauncherSettingsScreen.kt (ShapeSettingsRow)"
+    use: "строка формы иконки с мини-превью 26 dp выбранной формы (Clip по iconShapeFor) перед галочкой"
+  folder-sort:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/FolderPopup.kt"
+    use: "кнопка сортировки A–Я в нижней панели папки (Collator PRIMARY, обновляет порядок через onReorder); пустая папка показывает кнопку «Добавить приложение»; сетка берёт остаток высоты весом (weight 1f, fill=false) — футер виден и при 200 % шрифта"
+  haptics:
+    source: "GlassSwitch.kt, GlassSegmented.kt"
+    use: "лёгкий отклик TextHandleMove при переключении (только при effects=true)"
+  new-apps-home:
+    source: "LauncherViewModel.kt (apps diff + recordUndoWithLabel)"
+    use: "settings.addNewAppsToHome: установленные приложения добавляются в конец главного с отменой из снекбара (undo_new_app_added)"
+  auto-compact:
+    source: "LauncherViewModel.removeFromHome"
+    use: "settings.autoCompactAfterRemoval: при удалении с главного убираются GAP-токены (как ручное «Выровнять»)"
+  random-wallpaper:
+    source: "LauncherViewModel.maybeRotateRandomWallpaper"
+    use: "settings.randomWallpaper: на resume лаунчера, не чаще раза в 6 часов (prefs wallpaper_auto), берёт случайную обои из категории Random текущего источника, применяет и зеркалит в систему"
 ---
 
 ## Overview

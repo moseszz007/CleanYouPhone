@@ -42,6 +42,7 @@ import com.gathin.phonehome.data.model.WIDGET_TOKEN_PREFIX
 import com.gathin.phonehome.data.model.HomeItem
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.LauncherSettings
+import com.gathin.phonehome.data.model.PageEffects
 import com.gathin.phonehome.data.model.SeniorModeConfig
 import com.gathin.phonehome.data.model.SeniorScheme
 import com.gathin.phonehome.data.model.SeniorSize
@@ -389,6 +390,37 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     init {
         _searchHistory.value = loadSearchHistory()
+        // Newly installed apps -> home screen (opt-in, undoable from the snackbar).
+        viewModelScope.launch {
+            var known: Set<String>? = null
+            apps.collect { list ->
+                val pkgs = list.map { it.packageName }.toSet()
+                val previous = known
+                if (previous == null) {
+                    if (list.isNotEmpty()) known = pkgs
+                    return@collect
+                }
+                known = pkgs
+                val added = pkgs - previous
+                if (added.isEmpty()) return@collect
+                settingsMutex.withLock {
+                    val current = settingsRepository.settings.first()
+                    if (!current.addNewAppsToHome || current.homeMode == HomeMode.ALL_APPS) return@withLock
+                    val targets = added.filter { pkg ->
+                        pkg !in current.hiddenPackages && pkg !in current.favoritePackages &&
+                            current.folders.none { pkg in it.packages }
+                    }
+                    if (targets.isEmpty()) return@withLock
+                    val label = list.firstOrNull { it.packageName == targets.first() }?.label ?: targets.first()
+                    recordUndoWithLabel(
+                        getApplication<Application>().getString(R.string.undo_new_app_added, label),
+                        current
+                    )
+                    targets.forEach { settingsRepository.setFavorite(it, true) }
+                    settingsRepository.setFavoriteOrder((current.favoriteOrder + targets).distinct())
+                }
+            }
+        }
         // Weak device (low-RAM, <= 2 GB or Android 8-9): switch the lite mode on once per device.
         applyAutoLightModeIfNeeded()
         // Icon cache budget follows lite mode (weak devices, senior mode and manual light mode: 4 MB).
@@ -634,6 +666,35 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** MainActivity.onResume: re-decode the mirrored/custom background if a trim dropped it. */
     fun onLauncherVisible() {
         if (_wallpaperBackground.value == null) backgroundReload.value += 1
+        maybeRotateRandomWallpaper()
+    }
+
+    private var lastRandomWallpaperCheck = 0L
+
+    /** Random wallpaper rotation (opt-in): at most once per 6 hours, checked on launcher resume. */
+    private fun maybeRotateRandomWallpaper() {
+        val now = System.currentTimeMillis()
+        if (now - lastRandomWallpaperCheck < 60_000L) return
+        lastRandomWallpaperCheck = now
+        viewModelScope.launch {
+            val current = settingsRepository.settings.first()
+            if (!current.randomWallpaper) return@launch
+            val app = getApplication<Application>()
+            val prefs = app.getSharedPreferences("wallpaper_auto", Context.MODE_PRIVATE)
+            val last = prefs.getLong("last_random_at", 0L)
+            if (now - last < 6 * 3600_000L) return@launch
+            val page = (1..8).random()
+            val wp = runCatching {
+                WallpaperApi.search(_wallpaperSource.value, WallpaperCategory.RANDOM, page, null).items.firstOrNull()
+            }.getOrNull() ?: return@launch
+            val file = runCatching { wallpaperStore.apply(wp) }.getOrNull() ?: return@launch
+            prefs.edit { putLong("last_random_at", now) }
+            settingsRepository.setWallpaper(file.absolutePath, WallpaperCategory.RANDOM.key)
+            withContext(Dispatchers.IO) {
+                wallpaperStore.setSystemWallpaper(file)
+                wallpaperStore.clearOld(wp.id)
+            }
+        }
     }
 
     fun openDrawer() {
@@ -1281,7 +1342,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 if (app.packageName !in current.favoritePackages) return@withLock
                 recordUndo(R.string.undo_removed_from_home, current)
                 settingsRepository.setFavorite(app.packageName, false)
-                settingsRepository.setFavoriteOrder(current.favoriteOrder - app.packageName)
+                val order = (current.favoriteOrder - app.packageName).let { list ->
+                    if (current.autoCompactAfterRemoval) list.filterNot { it.startsWith(GAP_TOKEN_PREFIX) } else list
+                }
+                settingsRepository.setFavoriteOrder(order)
             }
         }
     }
@@ -1697,6 +1761,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setLabelColorMode(mode: String) {
         viewModelScope.launch { settingsRepository.setLabelColorMode(mode) }
+    }
+
+    fun setPageEffect(effect: String) {
+        viewModelScope.launch { settingsRepository.setPageEffect(effect) }
+    }
+
+    fun setAddNewAppsToHome(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAddNewAppsToHome(enabled) }
+    }
+
+    fun setAutoCompactRemoval(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAutoCompactRemoval(enabled) }
+    }
+
+    fun setRandomWallpaper(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setRandomWallpaper(enabled) }
     }
 
     fun setThemeMode(mode: ThemeMode) {

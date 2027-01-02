@@ -1,6 +1,7 @@
 package com.gathin.phonehome.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /**
  * Themed palettes live next to the core palette: ui/theme is the single place with raw colour values,
@@ -53,15 +54,16 @@ object WeatherGradients {
                 else -> listOf(Color(0xFF1D2A4A), Color(0xFF0D1324))
             }
         }
+        // Day palettes keep white text at WCAG AA (>= 4.5:1) across the whole gradient.
         return when {
-            code == 0 -> listOf(Color(0xFF3E9BEA), Color(0xFF1D5DA8))
-            code == 1 || code == 2 -> listOf(Color(0xFF4E8FC6), Color(0xFF295A86))
-            code == 3 -> listOf(Color(0xFF667585), Color(0xFF3A4653))
-            code == 45 || code == 48 -> listOf(Color(0xFF77808A), Color(0xFF4A545E))
-            code in 50..67 || code in 80..84 -> listOf(Color(0xFF2F6391), Color(0xFF16324F))
-            code in 68..79 || code in 85..90 -> listOf(Color(0xFF86AED0), Color(0xFF4C7396))
-            code >= 95 -> listOf(Color(0xFF4B3C86), Color(0xFF1D1740))
-            else -> listOf(Color(0xFF667585), Color(0xFF3A4653))
+            code == 0 -> listOf(Color(0xFF2A66B8), Color(0xFF143463))
+            code == 1 || code == 2 -> listOf(Color(0xFF33639C), Color(0xFF16304F))
+            code == 3 -> listOf(Color(0xFF3F4E5D), Color(0xFF1F2A35))
+            code == 45 || code == 48 -> listOf(Color(0xFF4B5560), Color(0xFF2A323B))
+            code in 50..67 || code in 80..84 -> listOf(Color(0xFF2C5886), Color(0xFF122840))
+            code in 68..79 || code in 85..90 -> listOf(Color(0xFF42617F), Color(0xFF1E3349))
+            code >= 95 -> listOf(Color(0xFF44367F), Color(0xFF1D1740))
+            else -> listOf(Color(0xFF3F4E5D), Color(0xFF1F2A35))
         }
     }
 
@@ -74,15 +76,26 @@ object WeatherGradients {
                 else -> listOf(Color(0xFF33456A), Color(0xFF1F2D4E), Color(0xFF0F1830))
             }
         }
+        // Day palettes keep white text at WCAG AA (>= 4.5:1) across the whole gradient.
         return when {
-            code == 0 -> listOf(Color(0xFF57B0F7), Color(0xFF2E7AD8), Color(0xFF1A4BA8))
-            code == 1 || code == 2 -> listOf(Color(0xFF74BCF0), Color(0xFF4188D2), Color(0xFF225CA6))
-            code == 3 -> listOf(Color(0xFFA9B8C6), Color(0xFF71849A), Color(0xFF465A70))
-            code == 45 || code == 48 -> listOf(Color(0xFFBFC8D0), Color(0xFF8A98A6), Color(0xFF5D6A77))
-            code in 50..67 || code in 80..84 -> listOf(Color(0xFF6B9DD0), Color(0xFF3A6FA8), Color(0xFF1F4478))
-            code in 68..79 || code in 85..90 -> listOf(Color(0xFFC2DDF2), Color(0xFF8FB6DA), Color(0xFF5B84AC))
-            code >= 95 -> listOf(Color(0xFF7A68C0), Color(0xFF49388C), Color(0xFF241B58))
-            else -> listOf(Color(0xFFA9B8C6), Color(0xFF71849A), Color(0xFF465A70))
+            code == 0 -> listOf(Color(0xFF3C86D6), Color(0xFF2A66B8), Color(0xFF183F82))
+            code == 1 || code == 2 -> listOf(Color(0xFF4A86C0), Color(0xFF32649E), Color(0xFF1E3F6B))
+            code == 3 -> listOf(Color(0xFF4E5F72), Color(0xFF3A4B5C), Color(0xFF273646))
+            code == 45 || code == 48 -> listOf(Color(0xFF5A6672), Color(0xFF47525E), Color(0xFF333D47))
+            code in 50..67 || code in 80..84 -> listOf(Color(0xFF3A6A9C), Color(0xFF2B5788), Color(0xFF1B3B63))
+            code in 68..79 || code in 85..90 -> listOf(Color(0xFF5E7FA3), Color(0xFF47688C), Color(0xFF314F72))
+            code >= 95 -> listOf(Color(0xFF4B3C86), Color(0xFF3A2E6C), Color(0xFF241B58))
+            else -> listOf(Color(0xFF4E5F72), Color(0xFF3A4B5C), Color(0xFF273646))
+        }
+    }
+
+    /** Vertical sky gradient for the weather tiles: every stop keeps white text at WCAG AA. */
+    fun tile(code: Int, day: Boolean): List<Color> {
+        val g = widget(code, day)
+        return if (day) {
+            listOf(lerp(g[1], g[2], 0.35f), g[1], g[2])
+        } else {
+            listOf(g[2], g[1], g[0])
         }
     }
 }

@@ -101,6 +101,7 @@ import com.gathin.phonehome.data.model.FolderData
 import com.gathin.phonehome.data.model.GridPaging
 import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeItem
+import com.gathin.phonehome.data.model.PageEffects
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.ui.components.BuiltInWidgetsColumn
@@ -183,7 +184,8 @@ fun HomeScreen(
     folderColumns: Int = 0,
     twoFingerGestures: Boolean = false,
     onTwoFingerSwipeUp: () -> Unit = {},
-    onTwoFingerSwipeDown: () -> Unit = {}
+    onTwoFingerSwipeDown: () -> Unit = {},
+    pageEffect: String = PageEffects.NONE
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -363,6 +365,22 @@ fun HomeScreen(
         if (topInsetNow > 0 && topInsetNow != stableTopInset.intValue) stableTopInset.intValue = topInsetNow
         if (bottomInsetNow > 0 && bottomInsetNow != stableBottomInset.intValue) stableBottomInset.intValue = bottomInsetNow
     }
+    val pageFxEffects = LocalEffectsEnabled.current
+    val pageFx = remember { Animatable(1f) }
+    LaunchedEffect(page, pageEffect, pageFxEffects) {
+        if (!pageFxEffects || pageEffect == PageEffects.NONE) {
+            pageFx.snapTo(1f)
+        } else {
+            pageFx.snapTo(0f)
+            pageFx.animateTo(
+                1f,
+                androidx.compose.animation.core.tween(
+                    durationMillis = com.gathin.phonehome.ui.theme.Motion.FastMs,
+                    easing = FastOutSlowInEasing
+                )
+            )
+        }
+    }
     val twoFingerThresholdPx = with(LocalDensity.current) { 40.dp.toPx() }
     val twoFingerUpNow by rememberUpdatedState(onTwoFingerSwipeUp)
     val twoFingerDownNow by rememberUpdatedState(onTwoFingerSwipeDown)
@@ -533,7 +551,17 @@ fun HomeScreen(
                         if (page > pageCount - 1) page = pageCount - 1
                     }
                     Column(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer {
+    val fx = pageFx.value
+    when (pageEffect) {
+        PageEffects.FADE -> alpha = 0.35f + 0.65f * fx
+        PageEffects.ZOOM -> {
+            val s = 0.94f + 0.06f * fx
+            scaleX = s
+            scaleY = s
+        }
+    }
+}) {
                             HomeGrid(
                                 items = homeItems,
                                 allApps = allApps,
@@ -630,7 +658,17 @@ fun HomeScreen(
                             if (page > pageCount - 1) page = pageCount - 1
                         }
                         Column(modifier = Modifier.fillMaxSize()) {
-                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer {
+    val fx = pageFx.value
+    when (pageEffect) {
+        PageEffects.FADE -> alpha = 0.35f + 0.65f * fx
+        PageEffects.ZOOM -> {
+            val s = 0.94f + 0.06f * fx
+            scaleX = s
+            scaleY = s
+        }
+    }
+}) {
                                 CompositionLocalProvider(
                                     com.gathin.phonehome.ui.components.LocalEditSelection provides
                                         com.gathin.phonehome.ui.components.EditSelectionState(

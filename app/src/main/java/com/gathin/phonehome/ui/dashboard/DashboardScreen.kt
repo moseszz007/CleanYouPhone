@@ -89,7 +89,7 @@ import com.gathin.phonehome.R
 import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.iconRes
-import com.gathin.phonehome.data.weather.weatherCondition
+import com.gathin.phonehome.data.weather.weatherConditionRes
 import com.gathin.phonehome.data.weather.weatherIconRes
 import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.components.LocalEffectsEnabled
@@ -441,7 +441,7 @@ private fun WeatherCard(weather: WeatherData?) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = weatherCondition(weather.code),
+                    text = stringResource(weatherConditionRes(weather.code)),
                     color = Color.White.copy(alpha = 0.9f),
                     fontSize = 14.sp
                 )
@@ -665,7 +665,7 @@ private fun CalcKey(
     val textColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground
     Box(
         modifier = modifier
-            .height(46.dp)
+            .height(48.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

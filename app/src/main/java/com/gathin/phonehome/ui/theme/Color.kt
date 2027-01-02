@@ -6,6 +6,10 @@ val Ink = Color(0xFF0E0F12)
 val InkSurface = Color(0xFF1C1C1E)
 val InkSurfaceHigh = Color(0xFF2C2C2E)
 val Accent = Color(0xFF0A84FF)
+/** Light-theme brand primary: darker so accent text on #F2F2F7 / #FFFFFF passes WCAG AA. */
+val AccentLight = Color(0xFF0060DF)
+/** Home label colour forced by the manual "Black" label mode. */
+val LabelOnLight = Color(0xFF15171C)
 val AccentGreen = Color(0xFF30D158)
 val OnInk = Color(0xFFF5F5F7)
 val OnInkMuted = Color(0xFFA1A1A6)

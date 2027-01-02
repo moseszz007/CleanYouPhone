@@ -68,7 +68,7 @@ import com.gathin.phonehome.ui.theme.AppShapes
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.weather.WeatherData
 import com.gathin.phonehome.data.weather.formatWeatherTemperature
-import com.gathin.phonehome.data.weather.weatherCondition
+import com.gathin.phonehome.data.weather.weatherConditionRes
 import com.gathin.phonehome.data.weather.weatherIconRes
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.lerp
@@ -470,7 +470,7 @@ fun IosWeatherTile(
         modifier = modifier
             .aspectRatio(1f)
             .clip(shape)
-            .background(Brush.verticalGradient(weatherTileColors(weather.code, weather.day)))
+            .background(Brush.verticalGradient(WeatherGradients.tile(weather.code, weather.day)))
             .then(
                 if (onWeatherClick != null) {
                     Modifier.clickable(onClickLabel = nextCityLabel, onClick = onWeatherClick)
@@ -488,8 +488,7 @@ fun IosWeatherTile(
                 Text(
                     text = weather.city,
                     color = Color.White.copy(alpha = 0.96f),
-                    fontSize = 14.sp,
-                    lineHeight = 16.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -533,7 +532,7 @@ fun IosWeatherTile(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = weatherCondition(weather.code),
+                text = stringResource(weatherConditionRes(weather.code)),
                 color = Color.White.copy(alpha = 0.95f),
                 fontSize = 13.sp,
                 lineHeight = 15.sp,
@@ -608,7 +607,7 @@ fun IosWeatherForecastTile(
         modifier = modifier
             .aspectRatio(1f)
             .clip(shape)
-            .background(Brush.verticalGradient(weatherTileColors(weather.code, weather.day)))
+            .background(Brush.verticalGradient(WeatherGradients.tile(weather.code, weather.day)))
             .then(
                 if (onWeatherClick != null) {
                     Modifier.clickable(onClickLabel = nextCityLabel, onClick = onWeatherClick)
@@ -704,7 +703,7 @@ fun IosWeatherForecastTile(
                     val dayDescription = stringResource(
                         R.string.widget_weather_day_a11y,
                         label,
-                        weatherCondition(day.code),
+                        stringResource(weatherConditionRes(day.code)),
                         day.max,
                         day.min
                     )
@@ -755,12 +754,3 @@ fun IosWeatherForecastTile(
     }
 }
 
-/** Vertical sky gradient for the weather tiles: deeper on top, lighter near the bottom by day; deep at night. */
-private fun weatherTileColors(code: Int, day: Boolean): List<Color> {
-    val g = WeatherGradients.widget(code, day)
-    return if (day) {
-        listOf(lerp(g[1], g[2], 0.35f), g[1], lerp(g[0], Color.White, 0.14f))
-    } else {
-        listOf(g[2], g[1], g[0])
-    }
-}

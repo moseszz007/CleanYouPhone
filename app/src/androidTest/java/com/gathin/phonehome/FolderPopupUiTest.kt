@@ -158,4 +158,34 @@ class FolderPopupUiTest {
         rule.waitForIdle()
         assertTrue(dismissed)
     }
+
+    @Test
+    fun folderControlsSurviveHugeFontScale() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val apps = (1..8).map { AppInfo("pkg.$it", ".A$it", "App $it", false) }
+        val folder = FolderData("f1", "Folder", apps.map { it.packageName })
+        rule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(base.density, fontScale = 2.0f)
+            ) {
+                FolderPopup(
+                    folder = folder,
+                    apps = apps,
+                    availableApps = apps,
+                    onLaunch = {},
+                    onRemove = {},
+                    onDelete = {},
+                    onRename = {},
+                    onDismiss = {}
+                )
+            }
+        }
+        rule.waitForIdle()
+        // At 200 % font scale the gridded list takes the remaining height: header and footer stay visible.
+        rule.onNodeWithText("Folder").assertIsDisplayed()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.folder_rename)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.folder_add_app)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.folder_delete)).assertIsDisplayed()
+    }
 }

@@ -29,6 +29,9 @@ data class BackupPayload(
     val swipeDownAction: String? = null,
     val doubleTapLock: Boolean? = null,
     val twoFingerGestures: Boolean? = null,
+    val addNewAppsToHome: Boolean? = null,
+    val autoCompactAfterRemoval: Boolean? = null,
+    val randomWallpaper: Boolean? = null,
     val lockDesktop: Boolean? = null,
     val dynamicColor: Boolean? = null,
     val themedIcons: Boolean? = null,
@@ -41,6 +44,7 @@ data class BackupPayload(
     val gridRows: Int? = null,
     val favoriteRows: Int? = null,
     val folderColumns: Int? = null,
+    val pageEffect: String? = null,
     val themeMode: ThemeMode? = null,
     val seasonalBackdrop: Boolean? = null,
     val seasonChoice: String? = null,
@@ -129,6 +133,12 @@ object SettingsBackup {
             root.put("labelColorMode", settings.labelColorMode)
         }
         if (settings.twoFingerGestures) root.put("twoFingerGestures", true)
+        if (settings.addNewAppsToHome) root.put("addNewAppsToHome", true)
+        if (settings.autoCompactAfterRemoval) root.put("autoCompactAfterRemoval", true)
+        if (settings.randomWallpaper) root.put("randomWallpaper", true)
+        if (settings.pageEffect != com.gathin.phonehome.data.model.PageEffects.NONE) {
+            root.put("pageEffect", settings.pageEffect)
+        }
         root.put("hidden", JSONArray(settings.hiddenPackages.toList()))
         root.put("locked", JSONArray(settings.lockedPackages.toList()))
         // PIN hashes are device-local secrets: never export them (v2+).
@@ -225,6 +235,9 @@ object SettingsBackup {
             folderColumns = if (root.has("folderColumns")) {
                 root.optInt("folderColumns").takeIf { it in 0..5 }
             } else null,
+            pageEffect = if (root.has("pageEffect")) {
+                com.gathin.phonehome.data.model.PageEffects.normalize(root.optString("pageEffect"))
+            } else null,
             themeMode = if (root.has("themeMode")) {
                 runCatching { ThemeMode.valueOf(root.optString("themeMode")) }.getOrNull()
             } else null,
@@ -279,6 +292,9 @@ object SettingsBackup {
                 com.gathin.phonehome.data.model.LabelColorModes.WHITE
             } else null,
             twoFingerGestures = if (root.has("twoFingerGestures")) root.optBoolean("twoFingerGestures", false) else null,
+            addNewAppsToHome = if (root.has("addNewAppsToHome")) root.optBoolean("addNewAppsToHome", false) else null,
+            autoCompactAfterRemoval = if (root.has("autoCompactAfterRemoval")) root.optBoolean("autoCompactAfterRemoval", false) else null,
+            randomWallpaper = if (root.has("randomWallpaper")) root.optBoolean("randomWallpaper", false) else null,
             hiddenPackages = if (root.has("hidden")) {
                 root.optJSONArray("hidden").toStringList().toSet()
             } else null,

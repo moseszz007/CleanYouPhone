@@ -45,7 +45,7 @@ fun CleanPhoneTheme(
     } else {
         null
     }
-    val primary = accent ?: dynamicPrimary ?: Accent
+    val primary = accent ?: dynamicPrimary ?: if (dark) Accent else AccentLight
     val amoled = mode == ThemeMode.AMOLED
     val onPrimaryColor = if (primary.luminance() > 0.5f) Color.Black else Color.White
     val scheme = if (dark) {

@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.gathin.phonehome.ui.theme.Motion
@@ -56,6 +58,7 @@ fun GlassSwitch(
     val glassOn = effects && LocalGlassEffect.current
     val interaction = remember { MutableInteractionSource() }
     val selfPressed by interaction.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
     val isPressed = enabled && (pressed || (onCheckedChange != null && selfPressed))
     val progress by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
@@ -112,7 +115,10 @@ fun GlassSwitch(
             indication = null,
             enabled = enabled,
             role = Role.Switch,
-            onValueChange = onCheckedChange
+            onValueChange = { value ->
+                if (effects) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCheckedChange(value)
+            }
         )
     } else {
         Modifier

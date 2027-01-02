@@ -67,6 +67,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import com.gathin.phonehome.ui.components.iconShapeFor
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -88,6 +90,7 @@ import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.HomeWidgets
 import com.gathin.phonehome.data.model.IconShapeOption
 import com.gathin.phonehome.data.model.LabelColorModes
+import com.gathin.phonehome.data.model.PageEffects
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.ThemeMode
 import com.gathin.phonehome.data.model.UpdateUiState
@@ -112,6 +115,10 @@ fun LauncherSettingsScreen(
     onFolderColumns: (Int) -> Unit = {},
     onTwoFingerGestures: (Boolean) -> Unit = {},
     onLabelColorMode: (String) -> Unit = {},
+    onPageEffect: (String) -> Unit = {},
+    onAddNewApps: (Boolean) -> Unit = {},
+    onAutoCompact: (Boolean) -> Unit = {},
+    onRandomWallpaper: (Boolean) -> Unit = {},
     onHomeMode: (HomeMode) -> Unit,
     onHomePages: (Int) -> Unit,
     onPageIndicator: (Boolean) -> Unit = {},
@@ -368,8 +375,8 @@ fun LauncherSettingsScreen(
                     )
                 }
                 items(IconShapeOption.ALL) { option ->
-                    SettingsRow(
-                        title = iconShapeLabel(option),
+                    ShapeSettingsRow(
+                        option = option,
                         selected = IconShapeOption.fromKey(settings.iconShape) == option,
                         onClick = { onIconShape(option.key) }
                     )
@@ -414,6 +421,35 @@ fun LauncherSettingsScreen(
                         title = stringResource(R.string.settings_show_page_indicator),
                         checked = settings.showPageIndicator,
                         onCheckedChange = onPageIndicator
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.settings_page_effect),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+                    )
+                }
+                items(PageEffects.ALL) { effect ->
+                    SettingsRow(
+                        title = pageEffectLabel(effect),
+                        selected = PageEffects.normalize(settings.pageEffect) == effect,
+                        onClick = { onPageEffect(effect) }
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_add_new_apps),
+                        checked = settings.addNewAppsToHome,
+                        onCheckedChange = onAddNewApps
+                    )
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_auto_compact_removal),
+                        checked = settings.autoCompactAfterRemoval,
+                        onCheckedChange = onAutoCompact
                     )
                 }
                 item {
@@ -516,10 +552,14 @@ fun LauncherSettingsScreen(
                     )
                 }
                 item {
+                    val twoFingerHint = stringResource(R.string.two_finger_hint)
                     SwitchRow(
                         title = stringResource(R.string.settings_two_finger_gestures),
                         checked = settings.twoFingerGestures,
-                        onCheckedChange = onTwoFingerGestures
+                        onCheckedChange = { enabled ->
+                            onTwoFingerGestures(enabled)
+                            if (enabled) Toast.makeText(context, twoFingerHint, Toast.LENGTH_LONG).show()
+                        }
                     )
                 }
                 item {
@@ -637,6 +677,13 @@ fun LauncherSettingsScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
+                }
+                item {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_random_wallpaper),
+                        checked = settings.randomWallpaper,
+                        onCheckedChange = onRandomWallpaper
+                    )
                 }
                 if (settings.wallpaperPath != null) {
                     item {
@@ -1158,10 +1205,19 @@ private fun HiddenAppsDialog(
                     )
                 }
                 items(apps, key = { it.key }) { app ->
+                    val rowInteraction = remember { MutableInteractionSource() }
+                    val rowPressed by rowInteraction.collectIsPressedAsState()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
+                            .heightIn(min = 56.dp)
+                            .toggleable(
+                                value = app.packageName in hidden,
+                                role = Role.Switch,
+                                indication = null,
+                                interactionSource = rowInteraction,
+                                onValueChange = { onToggle(app) }
+                            ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -1174,7 +1230,8 @@ private fun HiddenAppsDialog(
                         )
                         GlassSwitch(
                             checked = app.packageName in hidden,
-                            onCheckedChange = { onToggle(app) }
+                            onCheckedChange = null,
+                            pressed = rowPressed
                         )
                     }
                 }
@@ -1200,10 +1257,19 @@ private fun LockedAppsDialog(
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 items(sorted, key = { it.key }) { app ->
+                    val rowInteraction = remember { MutableInteractionSource() }
+                    val rowPressed by rowInteraction.collectIsPressedAsState()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
+                            .heightIn(min = 56.dp)
+                            .toggleable(
+                                value = app.packageName in locked,
+                                role = Role.Switch,
+                                indication = null,
+                                interactionSource = rowInteraction,
+                                onValueChange = { onToggle(app) }
+                            ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -1216,7 +1282,8 @@ private fun LockedAppsDialog(
                         )
                         GlassSwitch(
                             checked = app.packageName in locked,
-                            onCheckedChange = { onToggle(app) }
+                            onCheckedChange = null,
+                            pressed = rowPressed
                         )
                     }
                 }
@@ -1701,6 +1768,50 @@ private fun isAccessibilityServiceEnabled(context: Context): Boolean {
         }
     } catch (e: Exception) {
         false
+    }
+}
+
+@Composable
+private fun pageEffectLabel(effect: String): String = stringResource(
+    when (effect) {
+        PageEffects.FADE -> R.string.settings_page_effect_fade
+        PageEffects.ZOOM -> R.string.settings_page_effect_zoom
+        else -> R.string.settings_page_effect_none
+    }
+)
+
+@Composable
+private fun ShapeSettingsRow(option: IconShapeOption, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(onClick = onClick)
+            .semantics { this.selected = selected },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = iconShapeLabel(option),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .padding(end = 10.dp)
+                .size(26.dp)
+                .clip(iconShapeFor(option, 26.dp))
+                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+        )
+        if (selected) {
+            Icon(
+                Icons.Outlined.Check,
+                contentDescription = stringResource(R.string.settings_selected),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Spacer(Modifier.size(24.dp))
+        }
     }
 }
 

@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
@@ -289,7 +290,6 @@ fun FolderPopup(
                             val pickerApps = availableApps
                                 .distinctBy { it.packageName }
                                 .filter { queryNorm.isEmpty() || it.label.contains(queryNorm, ignoreCase = true) }
-                            val pickerMaxHeight = (panelMaxHeight - 180.dp).coerceAtLeast(80.dp)
                             if (availableApps.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.folder_picker_no_apps),
@@ -308,7 +308,7 @@ fun FolderPopup(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(max = pickerMaxHeight)
+                                        .weight(1f, fill = false)
                                         .verticalScroll(rememberScrollState())
                                         .padding(horizontal = 16.dp, vertical = 6.dp),
                                     verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -369,34 +369,41 @@ fun FolderPopup(
                                         orderedApps.size,
                                         orderedApps.size
                                     ),
-                                    color = Color.White.copy(alpha = 0.60f),
-                                    fontSize = 12.sp
+                                    color = Color.White.copy(alpha = 0.72f),
+                                    style = MaterialTheme.typography.labelMedium
                                 )
                             }
                             if (showCloseHint) {
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = stringResource(R.string.folder_close_hint),
-                                    color = Color.White.copy(alpha = 0.58f),
-                                    fontSize = 11.sp,
+                                    color = Color.White.copy(alpha = 0.70f),
+                                    style = MaterialTheme.typography.labelSmall,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
                             if (orderedApps.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.folder_empty),
-                                    color = MutedOnGlass,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(vertical = 28.dp)
-                                )
+                                Column(
+                                    modifier = Modifier.padding(vertical = 20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.folder_empty),
+                                        color = MutedOnGlass,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    TextButton(onClick = { pickerQuery = ""; pickerOpen = true }) {
+                                        Text(stringResource(R.string.folder_add_app))
+                                    }
+                                }
                             } else {
-                                val gridMaxHeight = (panelMaxHeight - (if (showCloseHint) 204.dp else 176.dp)).coerceAtLeast(80.dp)
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(max = gridMaxHeight)
+                                        .weight(1f, fill = false)
                                         .verticalScroll(rememberScrollState())
                                         .padding(horizontal = 16.dp, vertical = 4.dp)
                                         .onGloballyPositioned { gridRect = it.boundsInRoot() },
@@ -531,6 +538,20 @@ fun FolderPopup(
                                         contentDescription = stringResource(
                                             if (folder.large) R.string.folder_view_icon else R.string.folder_view_tile
                                         ),
+                                        tint = Color.White.copy(alpha = 0.85f)
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    val collator = java.text.Collator.getInstance(java.util.Locale.getDefault()).apply {
+                                        strength = java.text.Collator.PRIMARY
+                                    }
+                                    val sorted = orderedApps.sortedWith { a, b -> collator.compare(a.label, b.label) }
+                                    orderedApps = sorted
+                                    onReorder(sorted.map { it.packageName })
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.Sort,
+                                        contentDescription = stringResource(R.string.folder_sort),
                                         tint = Color.White.copy(alpha = 0.85f)
                                     )
                                 }
@@ -726,7 +747,7 @@ private fun FolderSearchField(
         modifier = Modifier
             .widthIn(max = 360.dp)
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(50))
             .background(Color.White.copy(alpha = 0.10f))
             .pointerInput(Unit) { detectTapGestures { } }

@@ -24,6 +24,12 @@ data class LauncherSettings(
     val doubleTapLock: Boolean = false,
     /** Two-finger swipe on home: down = notifications, up = app drawer. */
     val twoFingerGestures: Boolean = false,
+    /** Add freshly installed apps to the home screen (undoable from the snackbar). */
+    val addNewAppsToHome: Boolean = false,
+    /** Remove home-screen gaps left by a removed app (same as the Arrange action). */
+    val autoCompactAfterRemoval: Boolean = false,
+    /** Rotate the wallpaper from the Random category every 6 hours. */
+    val randomWallpaper: Boolean = false,
     val lockDesktop: Boolean = false,
     val ensureDefaultHome: Boolean = true,
     val dockSlots: Int = DockRules.MAX_APPS,
@@ -34,6 +40,8 @@ data class LauncherSettings(
     val favoriteRows: Int = 2,
     /** Icon columns inside an opened folder; 0 = 3 on phones, 4 on wide windows. */
     val folderColumns: Int = 0,
+    /** Home page transition: none (instant), fade or zoom. */
+    val pageEffect: String = "none",
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dockPackages: List<String> = emptyList(),
     val dockConfigured: Boolean = false,
@@ -85,4 +93,14 @@ object LabelColorModes {
     val ALL = listOf(AUTO, WHITE, BLACK)
 
     fun normalize(value: String?): String = if (value in ALL) value!! else AUTO
+}
+
+/** Home page transition vocabulary. */
+object PageEffects {
+    const val NONE = "none"
+    const val FADE = "fade"
+    const val ZOOM = "zoom"
+    val ALL = listOf(NONE, FADE, ZOOM)
+
+    fun normalize(value: String?): String = if (value in ALL) value!! else NONE
 }

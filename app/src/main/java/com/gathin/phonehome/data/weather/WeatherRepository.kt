@@ -154,7 +154,7 @@ fun weatherCondition(code: Int): String = when {
 
 fun WeatherData.condition(): String = weatherCondition(code)
 
-fun WeatherData.conditionRes(): Int = when {
+fun weatherConditionRes(code: Int): Int = when {
     code == 0 -> R.string.weather_clear
     code == 1 || code == 2 -> R.string.weather_partly
     code == 3 -> R.string.weather_cloudy
@@ -164,6 +164,8 @@ fun WeatherData.conditionRes(): Int = when {
     code >= 95 -> R.string.weather_thunder
     else -> R.string.weather_cloudy
 }
+
+fun WeatherData.conditionRes(): Int = weatherConditionRes(code)
 
 fun weatherIconRes(code: Int, day: Boolean): Int = when {
     code == 0 -> if (day) R.drawable.ic_weather_sun else R.drawable.ic_weather_moon

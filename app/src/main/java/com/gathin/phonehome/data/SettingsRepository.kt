@@ -17,6 +17,7 @@ import com.gathin.phonehome.data.model.HomeAppWidget
 import com.gathin.phonehome.data.model.HomeMode
 import com.gathin.phonehome.data.model.IconShapeOption
 import com.gathin.phonehome.data.model.LabelColorModes
+import com.gathin.phonehome.data.model.PageEffects
 import com.gathin.phonehome.data.model.LauncherSettings
 import com.gathin.phonehome.data.model.SeniorContact
 import com.gathin.phonehome.data.model.SeniorModeConfig
@@ -64,6 +65,10 @@ class SettingsRepository(context: Context) {
         val rows = intPreferencesKey("favorite_rows")
         val labelColorMode = stringPreferencesKey("label_color_mode")
         val twoFingerGestures = booleanPreferencesKey("two_finger_gestures")
+        val pageEffect = stringPreferencesKey("page_effect")
+        val addNewAppsToHome = booleanPreferencesKey("add_new_apps_to_home")
+        val autoCompactRemoval = booleanPreferencesKey("auto_compact_removal")
+        val randomWallpaper = booleanPreferencesKey("random_wallpaper")
         val theme = stringPreferencesKey("theme_mode")
         val dock = stringPreferencesKey("dock_packages")
         val dockConfigured = booleanPreferencesKey("dock_configured")
@@ -126,6 +131,9 @@ class SettingsRepository(context: Context) {
                 swipeDownAction = GestureActions.normalize(prefs[Keys.swipeDownAction], GestureActions.NOTIFICATIONS),
                 doubleTapLock = prefs[Keys.doubleTapLock] ?: false,
                 twoFingerGestures = prefs[Keys.twoFingerGestures] ?: false,
+                addNewAppsToHome = prefs[Keys.addNewAppsToHome] ?: false,
+                autoCompactAfterRemoval = prefs[Keys.autoCompactRemoval] ?: false,
+                randomWallpaper = prefs[Keys.randomWallpaper] ?: false,
                 lockDesktop = prefs[Keys.lockDesktop] ?: false,
                 dockSlots = (prefs[Keys.dockSlots] ?: com.gathin.phonehome.data.model.DockRules.MAX_APPS).coerceIn(4, 5),
                 homeWidgets = prefs[Keys.homeWidgets]
@@ -137,6 +145,7 @@ class SettingsRepository(context: Context) {
                 gridRows = (prefs[Keys.pageRows] ?: 0).coerceIn(0, 8),
                 favoriteRows = prefs[Keys.rows] ?: 2,
                 folderColumns = (prefs[Keys.folderColumns] ?: 0).coerceIn(0, 5),
+                pageEffect = PageEffects.normalize(prefs[Keys.pageEffect]),
                 themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.theme] ?: ThemeMode.DARK.name) }
                     .getOrDefault(ThemeMode.DARK),
                 dockPackages = prefs[Keys.dock]
@@ -315,6 +324,22 @@ class SettingsRepository(context: Context) {
             it[Keys.labelColorMode] = value
             it[Keys.autoLabelColor] = value == LabelColorModes.AUTO
         }
+    }
+
+    suspend fun setPageEffect(effect: String) {
+        appContext.launcherDataStore.edit { it[Keys.pageEffect] = PageEffects.normalize(effect) }
+    }
+
+    suspend fun setAddNewAppsToHome(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.addNewAppsToHome] = enabled }
+    }
+
+    suspend fun setAutoCompactRemoval(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.autoCompactRemoval] = enabled }
+    }
+
+    suspend fun setRandomWallpaper(enabled: Boolean) {
+        appContext.launcherDataStore.edit { it[Keys.randomWallpaper] = enabled }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -502,6 +527,10 @@ class SettingsRepository(context: Context) {
             payload.folderColumns?.let { prefs[Keys.folderColumns] = it.coerceIn(0, 5) }
             payload.favoriteRows?.let { prefs[Keys.rows] = it }
             payload.twoFingerGestures?.let { prefs[Keys.twoFingerGestures] = it }
+            payload.pageEffect?.let { prefs[Keys.pageEffect] = PageEffects.normalize(it) }
+            payload.addNewAppsToHome?.let { prefs[Keys.addNewAppsToHome] = it }
+            payload.autoCompactAfterRemoval?.let { prefs[Keys.autoCompactRemoval] = it }
+            payload.randomWallpaper?.let { prefs[Keys.randomWallpaper] = it }
             payload.themeMode?.let { prefs[Keys.theme] = it.name }
             payload.dockPackages?.let { prefs[Keys.dock] = it.joinToString(",") }
             payload.dockConfigured?.let { prefs[Keys.dockConfigured] = it }

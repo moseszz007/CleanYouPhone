@@ -46,6 +46,7 @@ import com.gathin.phonehome.notifications.NotificationBadges
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.season.palette
 import com.gathin.phonehome.ui.theme.CleanPhoneTheme
+import com.gathin.phonehome.ui.theme.LabelOnLight
 
 class MainActivity : ComponentActivity() {
     private val launcherViewModel: LauncherViewModel by viewModels()
@@ -178,10 +179,10 @@ class MainActivity : ComponentActivity() {
             // wallpaper that the dark scrim had already darkened.
             val labelOverride = when (settings.labelColorMode) {
                 LabelColorModes.WHITE -> Color.White
-                LabelColorModes.BLACK -> Color(0xFF15171C)
+                LabelColorModes.BLACK -> LabelOnLight
                 else -> if (settings.autoLabelColor && wallpaperLuminance != null) {
                     val effective = effectiveHomeLuminance(wallpaperLuminance ?: 0.5f, dark)
-                    if (effective > 0.5f) Color(0xFF15171C) else Color.White
+                    if (effective > 0.5f) LabelOnLight else Color.White
                 } else {
                     null
                 }

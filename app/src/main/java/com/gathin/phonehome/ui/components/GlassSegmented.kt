@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +54,7 @@ fun GlassSegmented(
     if (options.isEmpty()) return
     val effects = LocalEffectsEnabled.current
     val glassOn = effects && LocalGlassEffect.current
+    val haptic = LocalHapticFeedback.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val lensColor = if (dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.10f)
     val lensRim = if (dark) Color.White.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.16f)
@@ -78,7 +81,7 @@ fun GlassSegmented(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .height(48.dp)
             .clip(shape)
             .then(
                 if (glassOn) {
@@ -116,7 +119,10 @@ fun GlassSegmented(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clickable(role = Role.RadioButton, onClickLabel = label) { onSelect(index) }
+                        .clickable(role = Role.RadioButton, onClickLabel = label) {
+                            if (effects) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(index)
+                        }
                         .semantics { this.selected = active },
                     contentAlignment = Alignment.Center
                 ) {
