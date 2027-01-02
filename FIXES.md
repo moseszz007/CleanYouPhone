@@ -1394,7 +1394,7 @@
 - **Предзагрузка размытых обоев по требованию (`LauncherViewModel.ensureGlassBackdrop()`):** раньше `drawerBackground` строился только при открытии шторки/поиска, поэтому стекло на главном/папке молча уходило в fallback. Теперь он грузится при открытии папки (`HomeScreen.onFolderOpen` → `LauncherRoot`) и при открытии страницы «Виджеты» (`LaunchedEffect(dashboardOpen)`), без затрат на старте и без открытия шторки.
 - **Проверено на Realme (65b23150):** фон папки заметно светлее и размыт — средняя яркость центра 15.8 → 18.9 (+20 %), верха 21.3 → 39.4 (+85 %); скриншоты `screens/folder_glass_before.png` и `screens/folder_glass_after.png`; `FATAL` нет. TECNO (Android 16): 2.17.1 установлен (`2.17.1-compose`).
 - **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 452 ключа; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.17.1` (versionCode 187); APK `CleanYouPhone-2.17.1.apk`, 2 448 749 байт, sha256 `85c365324b03a5dd366e862919e4497c700fef83e3112ca9867b77c1cc18b557`.
+- Версия `2.17.1` (versionCode 187), коммит `aa4f085`, тег `v2.17.1`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.17.1 (id 507446089); APK `CleanYouPhone-2.17.1.apk`, 2 448 749 байт, sha256 `85c365324b03a5dd366e862919e4497c700fef83e3112ca9867b77c1cc18b557`.
 - Примечание: источник погоды оставлен **Open-Meteo** (gismeteo/rp5 не имеют бесплатного публичного API, скрейпинг нарушает их правила; ключи в открытый репозиторий не кладём).
 
 ## Осталось / рекомендации (вне этого прохода)
