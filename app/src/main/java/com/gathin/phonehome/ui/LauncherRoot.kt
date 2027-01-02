@@ -590,6 +590,10 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
     }
 
     val glassBackdrop = LocalGlassBackdrop.current
+    // The Widgets page cards use the live glass backdrop: build the blurred wallpaper when it opens.
+    LaunchedEffect(dashboardOpen) {
+        if (dashboardOpen) viewModel.ensureGlassBackdrop()
+    }
     // Wait for stored settings + the first app scan before composing the home screen: this
     // avoids flashing onboarding/empty grid. Then play a stock-like launch animation: wallpaper
     // and content fade in quickly while the widget, home tiles and dock icons appear with a
@@ -962,7 +966,8 @@ fun LauncherRoot(viewModel: LauncherViewModel) {
                     } else {
                         null
                     },
-                    showPageIndicator = settings.showPageIndicator
+                    showPageIndicator = settings.showPageIndicator,
+                    onFolderOpen = viewModel::ensureGlassBackdrop
                 )
                         }
                 if ((drawerPrepared || drawerMounted) && (!allAppsMode || drawerOpen || drawerMounted)) {

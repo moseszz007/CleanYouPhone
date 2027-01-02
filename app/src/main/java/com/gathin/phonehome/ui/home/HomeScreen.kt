@@ -177,7 +177,8 @@ fun HomeScreen(
     onWidgetResize: (HomeAppWidget, Int, Int) -> Unit = { _, _, _ -> },
     onClockClick: () -> Unit = {},
     onWeatherClick: (() -> Unit)? = null,
-    showPageIndicator: Boolean = true
+    showPageIndicator: Boolean = true,
+    onFolderOpen: () -> Unit = {}
 ) {
     var menuAnchor by remember { mutableStateOf<Offset?>(null) }
     var clockOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -842,6 +843,7 @@ fun HomeScreen(
         )
     }
     openFolder?.let { folder ->
+        LaunchedEffect(folder.id) { onFolderOpen() }
         val allFolders = homeItems.filterIsInstance<HomeItem.Folder>().map { it.folder }
         val orderedApps = folder.packages.mapNotNull { pkg -> allApps.firstOrNull { it.packageName == pkg } }
         // Apps already placed in any folder (or in the dock) cannot be added again:

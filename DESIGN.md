@@ -16,6 +16,8 @@ colors:
   glass-tint-dark-bottom: "#7C333540"
   glass-tint-light-top: "#B8FFFFFF"
   glass-tint-light-bottom: "#B0FFFFFF"
+  folder-glass-scrim-top: "#5910141C"
+  folder-glass-scrim-bottom: "#8010141C"
   matte-glass-dark-top: "#E6262626"
   matte-glass-dark-bottom: "#D91A1A1A"
   matte-glass-light-top: "#EBFFFFFF"
@@ -153,6 +155,9 @@ components:
   snowfall:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/Snowfall.kt (SnowfallLayer)"
     use: "зимний эффект главного: 44 снежинки (детерминированный Random(17)) над фоном под иконками; время читается в Canvas (withFrameNanos); только при seasonalBackdrop + winter/new year + effects"
+  folder-popup:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/FolderPopup.kt"
+    backdrop: "размытые обои (GlassBackdropState.image, как в шторке) + вертикальный скрим FolderGlassScrimTop→Bottom (35→50 %) + верхний sheen (white 10 % → 0 на 28 % → 3 %); если размытые обои недоступны (Android не отдал обои) — на Android 12+ окно диалога размывает композитор (dialogBlur 38 dp), поверх тот же скрим; стекло/эффекты off или Android < 12 без обоев — прежний SheetInk"
   dashboard-bento:
     source: "app/src/main/java/com/gathin/phonehome/ui/dashboard/DashboardScreen.kt"
     layout: "левая страница «Виджеты»: погода-hero (28 dp, 46 sp SemiBold, иконка 76 dp), ниже bento-ряд IntrinsicSize.Min из компактного календаря (ячейка 22 dp, 11 sp, сегодня 20 dp, месяц LLL yyyy) и заметок (поле weight 1f); карточки — iosGlassSurface с живым фоном, подсказка — стеклянная пилюля"

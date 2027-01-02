@@ -2,10 +2,13 @@ package com.gathin.phonehome.ui.components
 
 import com.gathin.phonehome.ui.theme.SheetInkDim
 import com.gathin.phonehome.ui.theme.DangerRedDim
+import com.gathin.phonehome.ui.theme.FolderGlassScrimBottom
+import com.gathin.phonehome.ui.theme.FolderGlassScrimTop
 import com.gathin.phonehome.ui.theme.ErrorSoft
 import com.gathin.phonehome.ui.theme.MutedOnGlass
 import com.gathin.phonehome.ui.theme.SheetInk
 import android.content.Context
+import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,7 +72,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -203,7 +208,6 @@ fun FolderPopup(
                         scaleY = folderEnterScale
                     }
                 }
-                .background(SheetInk)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .pointerInput(Unit) {
@@ -232,6 +236,7 @@ fun FolderPopup(
                 }
                 .onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }
         ) {
+            FolderPopupBackground()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -778,6 +783,51 @@ private fun FolderAppCell(
             fontSize = (12 * labelScale).sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.padding(top = 5.dp)
+        )
+    }
+}
+/**
+ * Frosted backdrop for the opened folder. With a readable wallpaper the app paints its blurred
+ * copy (same bitmap as the app drawer) under a light glass scrim; otherwise on Android 12+ the
+ * dialog window itself is blurred by the compositor (`dialogBlur`) and the lighter scrim lets
+ * the blurred home show through with a soft top sheen. Flat dark sheet when glass is off.
+ */
+@Composable
+private fun FolderPopupBackground() {
+    val effects = LocalEffectsEnabled.current
+    val glassOn = effects && LocalGlassEffect.current
+    val backdrop = LocalGlassBackdrop.current
+    val image = backdrop.image
+    val scrim = Brush.verticalGradient(listOf(FolderGlassScrimTop, FolderGlassScrimBottom))
+    if (glassOn && backdrop.enabled && image != null) {
+        Image(
+            bitmap = image,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.Medium
+        )
+        Box(modifier = Modifier.fillMaxSize().background(scrim))
+    } else if (glassOn && Build.VERSION.SDK_INT >= 31) {
+        // The dialog window is blurred behind by the compositor (dialogBlur): only the light scrim.
+        Box(modifier = Modifier.fillMaxSize().background(scrim))
+    } else {
+        Box(modifier = Modifier.fillMaxSize().background(SheetInk))
+    }
+    if (glassOn) {
+        // Soft light from above, like the liquid glass cards.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.White.copy(alpha = 0.10f),
+                            0.28f to Color.Transparent,
+                            1f to Color.White.copy(alpha = 0.03f)
+                        )
+                    )
+                )
         )
     }
 }

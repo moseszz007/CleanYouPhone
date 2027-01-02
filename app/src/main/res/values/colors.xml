@@ -23,6 +23,8 @@
     <color name="matte_glass_dark_bottom">#D91A1A1A</color>
     <color name="matte_glass_light_top">#EBFFFFFF</color>
     <color name="matte_glass_light_bottom">#DCFAFAFA</color>
+    <color name="folder_glass_scrim_top">#5910141C</color>
+    <color name="folder_glass_scrim_bottom">#8010141C</color>
     <color name="label_on_dark">#FFFFFFFF</color>
     <color name="label_on_light">#FF15171C</color>
     <color name="error_dark">#FFFF8A80</color>

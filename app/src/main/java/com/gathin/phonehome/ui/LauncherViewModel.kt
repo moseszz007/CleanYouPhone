@@ -637,6 +637,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         loadDrawerBackground()
     }
 
+    /**
+     * Builds the blurred wallpaper backdrop on demand: the folder popup background and the
+     * Widgets page glass cards need it without opening the app drawer first.
+     */
+    fun ensureGlassBackdrop() {
+        loadDrawerBackground()
+    }
+
     fun openSearch() {
         _query.value = ""
         _drawerOpen.value = true

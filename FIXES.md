@@ -1388,6 +1388,15 @@
 - **Проверки:** `assembleDebug assembleRelease testDebugUnitTest lintDebug` — 175 юнит-тестов, lint 0/0, `design-stop` чисто, `check_strings` 452; `connectedDebugAndroidTest` — 28/28.
 - Версия `2.17.0` (versionCode 186), коммит `a483687`, тег `v2.17.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.17.0 (id 506863797); APK `CleanYouPhone-2.17.0.apk`, 2 448 405 байт, sha256 `5f4304b9b6d31cfb128b9f3611e27274c763051dcfe1941d3cbba9aab9f000fd`.
 
+## Доработка 158 (02.01.2027) — v2.17.1: фон открытых папок — светлее и размытый по-стеклянному
+- **Стеклянный фон папки (`FolderPopup.kt`, `FolderPopupBackground()`):** вместо плоского тёмного `SheetInk` (60 % near-black) — фон-стекло. Если доступны размытые обои (`LocalGlassBackdrop.image`, тот же bitmap, что в шторке) — рисуются они + вертикальный скрим + верхний sheen; если обои недоступны (Realme не отдаёт `WallpaperManager`), на Android 12+ окно диалога размывает системный композитор (`dialogBlur(38 dp)`), поверх — тот же лёгкий скрим и sheen; при выключенном стекле/эффектах — прежний `SheetInk`.
+- **Токены:** `FolderGlassScrimTop = #5910141C` (35 %), `FolderGlassScrimBottom = #8010141C` (50 %) в `ui/theme/Color.kt` и зеркало в `res/values/colors.xml`; в `DESIGN.md` добавлены токены и компонент `folder-popup`.
+- **Предзагрузка размытых обоев по требованию (`LauncherViewModel.ensureGlassBackdrop()`):** раньше `drawerBackground` строился только при открытии шторки/поиска, поэтому стекло на главном/папке молча уходило в fallback. Теперь он грузится при открытии папки (`HomeScreen.onFolderOpen` → `LauncherRoot`) и при открытии страницы «Виджеты» (`LaunchedEffect(dashboardOpen)`), без затрат на старте и без открытия шторки.
+- **Проверено на Realme (65b23150):** фон папки заметно светлее и размыт — средняя яркость центра 15.8 → 18.9 (+20 %), верха 21.3 → 39.4 (+85 %); скриншоты `screens/folder_glass_before.png` и `screens/folder_glass_after.png`; `FATAL` нет. TECNO (Android 16): 2.17.1 установлен (`2.17.1-compose`).
+- **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 452 ключа; `connectedDebugAndroidTest` — 28/28.
+- Версия `2.17.1` (versionCode 187); APK `CleanYouPhone-2.17.1.apk`, 2 448 749 байт, sha256 `85c365324b03a5dd366e862919e4497c700fef83e3112ca9867b77c1cc18b557`.
+- Примечание: источник погоды оставлен **Open-Meteo** (gismeteo/rp5 не имеют бесплатного публичного API, скрейпинг нарушает их правила; ключи в открытый репозиторий не кладём).
+
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
 - На тестовом устройстве CleanYouPhone теперь домашний лаунчер: после `connected*AndroidTest`/макробенчмарков приложение удаляется — переустановить release и повторить `cmd package set-home-activity com.gathin.phonehome/.MainActivity`.
