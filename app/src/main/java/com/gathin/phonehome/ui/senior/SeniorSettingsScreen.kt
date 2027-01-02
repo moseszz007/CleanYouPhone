@@ -42,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,6 +70,7 @@ import com.gathin.phonehome.data.model.SeniorSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.gathin.phonehome.ui.components.GlassSwitch
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.components.rememberContentPadding
 
@@ -509,7 +509,13 @@ private fun SwitchRow(
             color = palette.text
         )
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
+        GlassSwitch(
+            checked = checked,
+            onCheckedChange = onChange,
+            accent = palette.accent,
+            knobColor = palette.accentText,
+            trackOff = palette.border.copy(alpha = 0.30f)
+        )
     }
 }
 

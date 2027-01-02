@@ -11,6 +11,8 @@ import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +46,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -93,6 +94,7 @@ import com.gathin.phonehome.data.model.WeatherCities
 import com.gathin.phonehome.ui.components.AppIcon
 import com.gathin.phonehome.ui.components.GlassDialog
 import com.gathin.phonehome.ui.components.GlassSegmented
+import com.gathin.phonehome.ui.components.GlassSwitch
 import com.gathin.phonehome.ui.components.PinDialog
 import com.gathin.phonehome.ui.season.Season
 import com.gathin.phonehome.ui.components.rememberContentPadding
@@ -665,24 +667,27 @@ fun LauncherSettingsScreen(
                     }
                 }
                 item {
+                    val blurValues = listOf(DrawerBlur.MIN, DrawerBlur.DEFAULT, DrawerBlur.MAX)
+                    val blurIndex = when {
+                        settings.drawerBlur <= 35 -> 0
+                        settings.drawerBlur >= 75 -> 2
+                        else -> 1
+                    }
                     Text(
                         text = stringResource(R.string.settings_drawer_blur),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                        modifier = Modifier.padding(top = 8.dp, bottom = 6.dp)
                     )
-                }
-                items(listOf(DrawerBlur.MIN, DrawerBlur.DEFAULT, DrawerBlur.MAX)) { value ->
-                    SettingsRow(
-                        title = stringResource(
-                            when (value) {
-                                DrawerBlur.MIN -> R.string.settings_drawer_blur_weak
-                                DrawerBlur.MAX -> R.string.settings_drawer_blur_strong
-                                else -> R.string.settings_drawer_blur_medium
-                            }
+                    GlassSegmented(
+                        options = listOf(
+                            stringResource(R.string.settings_drawer_blur_weak),
+                            stringResource(R.string.settings_drawer_blur_medium),
+                            stringResource(R.string.settings_drawer_blur_strong)
                         ),
-                        selected = settings.drawerBlur == value,
-                        onClick = { onDrawerBlur(value) }
+                        selected = blurIndex,
+                        onSelect = { index -> onDrawerBlur(blurValues[index]) },
+                        modifier = Modifier.padding(bottom = 6.dp)
                     )
                 }
                 item {
@@ -1131,7 +1136,7 @@ private fun HiddenAppsDialog(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Switch(
+                        GlassSwitch(
                             checked = app.packageName in hidden,
                             onCheckedChange = { onToggle(app) }
                         )
@@ -1173,7 +1178,7 @@ private fun LockedAppsDialog(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Switch(
+                        GlassSwitch(
                             checked = app.packageName in locked,
                             onCheckedChange = { onToggle(app) }
                         )
@@ -1622,11 +1627,19 @@ private fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(
+                value = checked,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -1635,8 +1648,9 @@ private fun SwitchRow(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f)
         )
-        // The whole row is the toggle; the switch itself is visual only to avoid a double focus.
-        Switch(checked = checked, onCheckedChange = null)
+        // The whole row is the toggle; the switch itself is visual only to avoid a double focus,
+        // and stretches its knob with the row's press state (liquid glass feedback).
+        GlassSwitch(checked = checked, onCheckedChange = null, pressed = pressed)
     }
 }
 

@@ -132,6 +132,7 @@ components:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassDialog.kt"
   switch-row:
     source: "app/src/main/java/com/gathin/phonehome/ui/settings/LauncherSettingsScreen.kt (SwitchRow)"
+    control: "GlassSwitch; toggleable на всей строке (indication=null, роль Switch), pressed строки растягивает бегунок"
   wallpaper-crop-preview:
     source: "app/src/main/java/com/gathin/phonehome/ui/wallpapers/WallpaperScreen.kt"
     radius: "{rounded.l}"
@@ -151,7 +152,10 @@ components:
     use: "вращающийся sweep-градиент SiriBlue/SiriViolet/SiriPink/SiriAmber вокруг поиска в шторке (Stroke 2 dp + мягкое кольцо 7 dp alpha 0.30), период 2800 ms, только в фазе рисования; выключен при effects=false или стекле off"
   glass-segmented:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassSegmented.kt"
-    use: "жидкий стеклянный переключатель темы: дорожка iosGlassSurface(16 dp), линза-пилюля скользит spring(0.72/520) и читается в draw-фазе; подписи labelLarge, активная SemiBold"
+    use: "жидкий стеклянный переключатель темы: дорожка iosGlassSurface(16 dp), линза-пилюля скользит spring(0.72/520) и читается в draw-фазе; подписи labelLarge, активная SemiBold; та же дорожка выбирает силу размытия шторки (Слабое/Среднее/Сильное)"
+  glass-switch:
+    source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassSwitch.kt"
+    use: "жидкий стеклянный переключатель 52×32 dp: дорожка-пилюля (accent при вкл, нейтральная при выкл, верхний sheen при стекле), бегунок 20→24 dp скользит spring(0.62/560) и растягивается на +6 dp при нажатии (tween Motion.PressMs); при effects=false — без анимации; в строке настроек роль Switch у строки, в диалогах и senior — у самого переключателя"
   snowfall:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/Snowfall.kt (SnowfallLayer)"
     use: "зимний эффект главного: 44 снежинки (детерминированный Random(17)) над фоном под иконками; время читается в Canvas (withFrameNanos); только при seasonalBackdrop + winter/new year + effects"
