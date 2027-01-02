@@ -94,6 +94,9 @@ motion:
   fast-ms: 180
   base-ms: 200
   overlay-ms: 220
+  press-in-ms: 90
+  press-out-ms: 380
+  jelly-max: 0.14
   press-scale: 0.94
   enter-scale: 0.96
   launch-reveal-ms: 360
@@ -152,15 +155,16 @@ components:
     use: "вращающийся sweep-градиент SiriBlue/SiriViolet/SiriPink/SiriAmber вокруг поиска в шторке (Stroke 2 dp + мягкое кольцо 7 dp alpha 0.30), период 2800 ms, только в фазе рисования; выключен при effects=false или стекле off"
   glass-segmented:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassSegmented.kt"
-    use: "жидкий стеклянный переключатель темы: дорожка iosGlassSurface(16 dp), линза-пилюля скользит spring(0.72/520) и читается в draw-фазе; подписи labelLarge, активная SemiBold; та же дорожка выбирает силу размытия шторки (Слабое/Среднее/Сильное)"
+    use: "жидкий стеклянный переключатель темы: дорожка iosGlassSurface(16 dp), линза-пилюля скользит spring(0.72/520) и читается в draw-фазе; подписи labelLarge, активная SemiBold; та же дорожка выбирает силу размытия шторки (Слабое/Среднее/Сильное); после переключения линза даёт «желейный» кивок: ширина ×(1 + 0.14·jelly), 0→1 за 70 мс → spring(0.26/420)"
   glass-switch:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/GlassSwitch.kt"
-    use: "жидкий стеклянный переключатель 52×32 dp: дорожка-пилюля (accent при вкл, нейтральная при выкл, верхний sheen при стекле), бегунок 20→24 dp скользит spring(0.62/560) и растягивается на +6 dp при нажатии (tween Motion.PressMs); при effects=false — без анимации; в строке настроек роль Switch у строки, в диалогах и senior — у самого переключателя"
+    use: "жидкий стеклянный переключатель 52×32 dp: дорожка-пилюля (accent при вкл, нейтральная при выкл, верхний sheen при стекле), бегунок 20→24 dp скользит spring(0.62/560) и растягивается на +6 dp при нажатии (tween Motion.PressMs); при effects=false — без анимации; в строке настроек роль Switch у строки, в диалогах и senior — у самого переключателя; при переключении бегунок получает «желейный» кивок (ширина ×(1 + 0.14·jelly), 0→1 за 90 мс → spring(0.28/420)), нажатие подсвечивает дорожку белым градиентом 24→8 % с fade 90 мс внутрь / 380 мс наружу"
   snowfall:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/Snowfall.kt (SnowfallLayer)"
     use: "зимний эффект главного: 44 снежинки (детерминированный Random(17)) над фоном под иконками; время читается в Canvas (withFrameNanos); только при seasonalBackdrop + winter/new year + effects"
   folder-popup:
     source: "app/src/main/java/com/gathin/phonehome/ui/components/FolderPopup.kt"
+    layout: "стеклянная панель по центру (iosGlassSurface 28 dp; ширина min(ширина−24, 400) dp, на широком окне 460 dp и 4 колонки): шапка — название 22 sp с карандашом и счётчик «N приложений» (plural folder_apps_count), сетка иконок 3 колонки (ячейка 88/96 dp, неполные ряды по центру), разделитель white 10 % и нижняя панель действий (добавить / плитка / удалить); выбор приложений (поиск + сетка) в той же панели; при effects=false — фон SheetInk без анимации входа"
     backdrop: "размытые обои (GlassBackdropState.image, как в шторке) + вертикальный скрим FolderGlassScrimTop→Bottom (35→50 %) + верхний sheen (white 10 % → 0 на 28 % → 3 %); если размытые обои недоступны (Android не отдал обои) — на Android 12+ окно диалога размывает композитор (dialogBlur 38 dp), поверх тот же скрим; стекло/эффекты off, Android < 12 без обоев или система отключила cross-window blur (WindowManager.isCrossWindowBlurEnabled() == false, напр. TECNO) без обоев лаунчера — прежний SheetInk"
   dashboard-bento:
     source: "app/src/main/java/com/gathin/phonehome/ui/dashboard/DashboardScreen.kt"

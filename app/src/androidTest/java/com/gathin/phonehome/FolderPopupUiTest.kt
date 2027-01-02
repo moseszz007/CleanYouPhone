@@ -14,7 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
@@ -147,9 +147,13 @@ class FolderPopupUiTest {
         rule.onNodeWithContentDescription(ctx.getString(R.string.folder_add_app)).assertIsDisplayed()
         rule.onNodeWithContentDescription(ctx.getString(R.string.folder_delete)).assertIsDisplayed()
 
-        // Swipe down on the empty background (between grid and bottom bar) closes the folder.
+        // Swipe down on the empty background above the centred panel closes the folder.
         rule.onNode(isDialog()).performTouchInput {
-            swipeDown(startY = height * 0.66f, endY = height * 0.80f)
+            swipe(
+                start = Offset(width / 2f, height * 0.09f),
+                end = Offset(width / 2f, height * 0.21f),
+                durationMillis = 200
+            )
         }
         rule.waitForIdle()
         assertTrue(dismissed)

@@ -201,13 +201,6 @@ fun FolderPopup(
             modifier = Modifier
                 .dialogBlur()
                 .fillMaxSize()
-                .graphicsLayer {
-                    if (motionEffects) {
-                        alpha = folderEnterAlpha
-                        scaleX = folderEnterScale
-                        scaleY = folderEnterScale
-                    }
-                }
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .pointerInput(Unit) {
@@ -237,23 +230,49 @@ fun FolderPopup(
                 .onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }
         ) {
             FolderPopupBackground()
-            Column(
+            // The opened folder is a frosted glass panel: header (name + app count), a centred
+            // icon grid and a tidy action footer — instead of bare icons floating over the home.
+            val panelEffects = LocalEffectsEnabled.current
+            val panelGlass = panelEffects && LocalGlassEffect.current
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
-                if (pickerOpen) {
-                    BoxWithConstraints(
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val widePanel = maxWidth >= 600.dp
+                    val gridColumns = if (widePanel) 4 else 3
+                    val panelWidth = if (widePanel) 460.dp else (maxWidth - 8.dp).coerceAtMost(400.dp)
+                    val panelMaxHeight = (maxHeight - 8.dp).coerceAtLeast(220.dp)
+                    val cellWidth = if (widePanel) 96.dp else 88.dp
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center
+                            .width(panelWidth)
+                            .heightIn(max = panelMaxHeight)
+                            .graphicsLayer {
+                                if (motionEffects) {
+                                    alpha = folderEnterAlpha
+                                    scaleX = folderEnterScale
+                                    scaleY = folderEnterScale
+                                }
+                            }
+                            .clip(RoundedCornerShape(28.dp))
+                            .then(
+                                if (panelGlass) {
+                                    Modifier.iosGlassSurface(cornerRadius = 28.dp)
+                                } else {
+                                    Modifier.background(SheetInk)
+                                }
+                            )
+                            .pointerInput(Unit) { detectTapGestures { } }
+                            .padding(top = 12.dp, bottom = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val maxContentHeight = (maxHeight - 124.dp).coerceAtLeast(80.dp)
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
+                        if (pickerOpen) {
                             FolderNameRow(name = folder.name, showRename = false, onRename = {})
                             Spacer(Modifier.height(8.dp))
                             FolderSearchField(
@@ -266,6 +285,7 @@ fun FolderPopup(
                             val pickerApps = availableApps
                                 .distinctBy { it.packageName }
                                 .filter { queryNorm.isEmpty() || it.label.contains(queryNorm, ignoreCase = true) }
+                            val pickerMaxHeight = (panelMaxHeight - 180.dp).coerceAtLeast(80.dp)
                             if (availableApps.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.folder_picker_no_apps),
@@ -284,21 +304,21 @@ fun FolderPopup(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .widthIn(max = 520.dp)
-                                        .heightIn(max = maxContentHeight)
+                                        .heightIn(max = pickerMaxHeight)
                                         .verticalScroll(rememberScrollState())
-                                        .padding(vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    pickerApps.chunked(4).forEach { rowApps ->
+                                    pickerApps.chunked(gridColumns).forEach { rowApps ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
                                         ) {
                                             rowApps.forEach { app ->
                                                 Box(
                                                     modifier = Modifier
-                                                        .weight(1f)
+                                                        .width(cellWidth)
                                                         .clip(RoundedCornerShape(16.dp))
                                                         .clickable(role = Role.Button) {
                                                             onAdd(app)
@@ -310,218 +330,214 @@ fun FolderPopup(
                                                     FolderAppCell(app = app, modifier = Modifier.fillMaxWidth())
                                                 }
                                             }
-                                            repeat(4 - rowApps.size) { Spacer(Modifier.weight(1f)) }
                                         }
                                     }
                                 }
                             }
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .pointerInput(Unit) { detectTapGestures { } },
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        IconButton(onClick = { pickerOpen = false; pickerQuery = "" }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = stringResource(R.string.settings_cancel),
-                                tint = Color.White
-                            )
-                        }
-                    }
-                } else {
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                    val maxContentHeight = (maxHeight - (if (showCloseHint) 104.dp else 76.dp)).coerceAtLeast(80.dp)
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        FolderNameRow(
-                            name = folder.name,
-                            showRename = true,
-                            onRename = {
-                                draft = folder.name
-                                renaming = true
-                            }
-                        )
-                        if (showCloseHint) {
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.folder_close_hint),
-                                color = Color.White.copy(alpha = 0.62f),
-                                fontSize = 12.sp,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    if (orderedApps.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.folder_empty),
-                            color = MutedOnGlass,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(vertical = 24.dp)
-                        )
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = 520.dp)
-                                .heightIn(max = maxContentHeight)
-                                .verticalScroll(rememberScrollState())
-                                .padding(vertical = 8.dp)
-                                .onGloballyPositioned { gridRect = it.boundsInRoot() },
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            orderedApps.chunked(4).forEach { rowApps ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                rowApps.forEach { app ->
-                                val pkg = app.packageName
-                                DisposableEffect(pkg) {
-                                    onDispose { bounds.remove(pkg) }
+                            FolderPanelDivider()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .pointerInput(Unit) { detectTapGestures { } },
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                IconButton(onClick = { pickerOpen = false; pickerQuery = "" }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = stringResource(R.string.settings_cancel),
+                                        tint = Color.White
+                                    )
                                 }
-                                val gestureModifier = Modifier.pointerInput(pkg) {
-                                    awaitEachGesture {
-                                        val down = awaitFirstDown(requireUnconsumed = false)
-                                        down.consume()
-                                        val pointerId = down.id
-                                        val cellRect = bounds[pkg] ?: return@awaitEachGesture
-                                        val longPressTimeout = viewConfiguration.longPressTimeoutMillis
-                                        val slop = viewConfiguration.touchSlop
-                                        var totalMove = 0f
-                                        val early = withTimeoutOrNull(longPressTimeout) {
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                val change = event.changes.firstOrNull { it.id == pointerId }
-                                                if (change == null || !change.pressed) return@withTimeoutOrNull "up"
-                                                if (change.isConsumed) return@withTimeoutOrNull "cancel"
-                                                totalMove += (change.position - change.previousPosition).getDistance()
-                                                if (totalMove > slop) return@withTimeoutOrNull "move"
-                                            }
-                                            @Suppress("UNREACHABLE_CODE") "cancel"
-                                        }
-                                        when (early) {
-                                            "up" -> {
-                                                onLaunch(app)
-                                                return@awaitEachGesture
-                                            }
-                                            "move", "cancel" -> return@awaitEachGesture
-                                        }
-                                        val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
-                                        if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture
-                                        var pointerRoot = cellRect.topLeft + pressedChange.position
-                                        var moved = false
-                                        var movedDistance = 0f
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        draggingPkg = pkg
-                                        dragPos = pointerRoot
-                                        try {
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                                                if (!change.pressed) {
-                                                    change.consume()
-                                                    break
+                            }
+                        } else {
+                            FolderNameRow(
+                                name = folder.name,
+                                showRename = true,
+                                onRename = {
+                                    draft = folder.name
+                                    renaming = true
+                                }
+                            )
+                            if (orderedApps.isNotEmpty()) {
+                                Text(
+                                    text = pluralStringResource(
+                                        R.plurals.folder_apps_count,
+                                        orderedApps.size,
+                                        orderedApps.size
+                                    ),
+                                    color = Color.White.copy(alpha = 0.60f),
+                                    fontSize = 12.sp
+                                )
+                            }
+                            if (showCloseHint) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.folder_close_hint),
+                                    color = Color.White.copy(alpha = 0.58f),
+                                    fontSize = 11.sp,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            if (orderedApps.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.folder_empty),
+                                    color = MutedOnGlass,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(vertical = 28.dp)
+                                )
+                            } else {
+                                val gridMaxHeight = (panelMaxHeight - (if (showCloseHint) 204.dp else 176.dp)).coerceAtLeast(80.dp)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = gridMaxHeight)
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .onGloballyPositioned { gridRect = it.boundsInRoot() },
+                                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    orderedApps.chunked(gridColumns).forEach { rowApps ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+                                        ) {
+                                            rowApps.forEach { app ->
+                                                val pkg = app.packageName
+                                                DisposableEffect(pkg) {
+                                                    onDispose { bounds.remove(pkg) }
                                                 }
-                                                val delta = change.position - change.previousPosition
-                                                change.consume()
-                                                if (delta != Offset.Zero) {
-                                                    movedDistance += delta.getDistance()
-                                                    if (movedDistance > slop) moved = true
-                                                    pointerRoot += delta
-                                                    dragPos = pointerRoot
-                                                }
-                                            }
-                                            if (!moved) {
-                                                // Long press without dragging must be a no-op: it used
-                                                // to silently remove the app from the folder on release.
-                                            } else {
-                                                val zone = removeZoneRect
-                                                val gRect = gridRect
-                                                val inGrid = gRect?.contains(pointerRoot) == true
-                                                if (zone?.contains(pointerRoot) == true || !inGrid) {
-                                                    onRemove(app)
-                                                    orderedApps = orderedApps.filterNot { it.packageName == pkg }
-                                                    removedUndoLabel = app.label
-                                                } else {
-                                                    val target = orderedApps.firstOrNull {
-                                                        it.packageName != pkg && bounds[it.packageName]?.contains(pointerRoot) == true
-                                                    }
-                                                    if (target != null) {
-                                                        val from = orderedApps.indexOfFirst { it.packageName == pkg }
-                                                        val to = orderedApps.indexOfFirst { it.packageName == target.packageName }
-                                                        if (from >= 0 && to >= 0 && from != to) {
-                                                            val updated = orderedApps.toMutableList()
-                                                            updated.add(to, updated.removeAt(from))
-                                                            orderedApps = updated
-                                                            onReorder(updated.map { it.packageName })
+                                                val gestureModifier = Modifier.pointerInput(pkg) {
+                                                    awaitEachGesture {
+                                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                                        down.consume()
+                                                        val pointerId = down.id
+                                                        val cellRect = bounds[pkg] ?: return@awaitEachGesture
+                                                        val longPressTimeout = viewConfiguration.longPressTimeoutMillis
+                                                        val slop = viewConfiguration.touchSlop
+                                                        var totalMove = 0f
+                                                        val early = withTimeoutOrNull(longPressTimeout) {
+                                                            while (true) {
+                                                                val event = awaitPointerEvent()
+                                                                val change = event.changes.firstOrNull { it.id == pointerId }
+                                                                if (change == null || !change.pressed) return@withTimeoutOrNull "up"
+                                                                if (change.isConsumed) return@withTimeoutOrNull "cancel"
+                                                                totalMove += (change.position - change.previousPosition).getDistance()
+                                                                if (totalMove > slop) return@withTimeoutOrNull "move"
+                                                            }
+                                                            @Suppress("UNREACHABLE_CODE") "cancel"
+                                                        }
+                                                        when (early) {
+                                                            "up" -> {
+                                                                onLaunch(app)
+                                                                return@awaitEachGesture
+                                                            }
+                                                            "move", "cancel" -> return@awaitEachGesture
+                                                        }
+                                                        val pressedChange = currentEvent.changes.firstOrNull { it.id == pointerId }
+                                                        if (pressedChange == null || !pressedChange.pressed) return@awaitEachGesture
+                                                        var pointerRoot = cellRect.topLeft + pressedChange.position
+                                                        var moved = false
+                                                        var movedDistance = 0f
+                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        draggingPkg = pkg
+                                                        dragPos = pointerRoot
+                                                        try {
+                                                            while (true) {
+                                                                val event = awaitPointerEvent()
+                                                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                                                if (!change.pressed) {
+                                                                    change.consume()
+                                                                    break
+                                                                }
+                                                                val delta = change.position - change.previousPosition
+                                                                change.consume()
+                                                                if (delta != Offset.Zero) {
+                                                                    movedDistance += delta.getDistance()
+                                                                    if (movedDistance > slop) moved = true
+                                                                    pointerRoot += delta
+                                                                    dragPos = pointerRoot
+                                                                }
+                                                            }
+                                                            if (moved) {
+                                                                val zone = removeZoneRect
+                                                                val gRect = gridRect
+                                                                val inGrid = gRect?.contains(pointerRoot) == true
+                                                                if (zone?.contains(pointerRoot) == true || !inGrid) {
+                                                                    onRemove(app)
+                                                                    orderedApps = orderedApps.filterNot { it.packageName == pkg }
+                                                                    removedUndoLabel = app.label
+                                                                } else {
+                                                                    val target = orderedApps.firstOrNull {
+                                                                        it.packageName != pkg && bounds[it.packageName]?.contains(pointerRoot) == true
+                                                                    }
+                                                                    if (target != null) {
+                                                                        val from = orderedApps.indexOfFirst { it.packageName == pkg }
+                                                                        val to = orderedApps.indexOfFirst { it.packageName == target.packageName }
+                                                                        if (from >= 0 && to >= 0 && from != to) {
+                                                                            val updated = orderedApps.toMutableList()
+                                                                            updated.add(to, updated.removeAt(from))
+                                                                            orderedApps = updated
+                                                                            onReorder(updated.map { it.packageName })
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        } finally {
+                                                            draggingPkg = null
                                                         }
                                                     }
                                                 }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .width(cellWidth)
+                                                        .onGloballyPositioned { bounds[pkg] = it.boundsInRoot() }
+                                                        .then(gestureModifier)
+                                                        .graphicsLayer { alpha = if (draggingPkg == pkg) 0.3f else 1f }
+                                                        .semantics { contentDescription = app.label }
+                                                ) {
+                                                    FolderAppCell(app = app, modifier = Modifier.fillMaxWidth())
+                                                }
                                             }
-                                        } finally {
-                                            draggingPkg = null
                                         }
                                     }
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .onGloballyPositioned { bounds[pkg] = it.boundsInRoot() }
-                                        .then(gestureModifier)
-                                        .graphicsLayer { alpha = if (draggingPkg == pkg) 0.3f else 1f }
-                                        .semantics { contentDescription = app.label }
-                                ) {
-                                    FolderAppCell(app = app, modifier = Modifier.fillMaxWidth())
+                            }
+                            FolderPanelDivider()
+                            // Icon-only bottom bar: add, toggle large/small folder, delete.
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .pointerInput(Unit) { detectTapGestures { } },
+                                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(onClick = { pickerQuery = ""; pickerOpen = true }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Add,
+                                        contentDescription = stringResource(R.string.folder_add_app),
+                                        tint = Color.White
+                                    )
                                 }
-                                } // rowApps.forEach
-                                repeat(4 - rowApps.size) { Spacer(Modifier.weight(1f)) }
-                                } // Row
-                            } // chunked
-                        }
-                    }
-                    }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    // Icon-only bottom bar: add, toggle large/small folder, delete.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .pointerInput(Unit) { detectTapGestures { } },
-                        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { pickerQuery = ""; pickerOpen = true }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Add,
-                                contentDescription = stringResource(R.string.folder_add_app),
-                                tint = Color.White
-                            )
-                        }
-                        IconButton(onClick = { onToggleLarge(!folder.large) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.GridView,
-                                contentDescription = stringResource(
-                                    if (folder.large) R.string.folder_view_icon else R.string.folder_view_tile
-                                ),
-                                tint = Color.White.copy(alpha = 0.85f)
-                            )
-                        }
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Delete,
-                                contentDescription = stringResource(R.string.folder_delete),
-                                tint = ErrorSoft
-                            )
+                                IconButton(onClick = { onToggleLarge(!folder.large) }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.GridView,
+                                        contentDescription = stringResource(
+                                            if (folder.large) R.string.folder_view_icon else R.string.folder_view_tile
+                                        ),
+                                        tint = Color.White.copy(alpha = 0.85f)
+                                    )
+                                }
+                                IconButton(onClick = { confirmDelete = true }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Delete,
+                                        contentDescription = stringResource(R.string.folder_delete),
+                                        tint = ErrorSoft
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -786,6 +802,18 @@ private fun FolderAppCell(
         )
     }
 }
+@Composable
+private fun FolderPanelDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 8.dp)
+            .height(1.dp)
+            .background(Color.White.copy(alpha = 0.10f))
+    )
+}
+
 /**
  * Frosted backdrop for the opened folder. With a readable wallpaper the app paints its blurred
  * copy (same bitmap as the app drawer) under a light glass scrim; otherwise on Android 12+ the

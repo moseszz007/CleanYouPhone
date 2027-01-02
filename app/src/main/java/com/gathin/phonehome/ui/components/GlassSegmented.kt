@@ -2,6 +2,7 @@ package com.gathin.phonehome.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gathin.phonehome.ui.theme.Motion
 
 /**
  * Liquid segmented control: a glass track with a lens pill that slides between equal segments
@@ -51,11 +56,22 @@ fun GlassSegmented(
     val lensColor = if (dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.10f)
     val lensRim = if (dark) Color.White.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.16f)
     val anim = remember { Animatable(selected.toFloat()) }
+    // Jelly: after a selection change the lens briefly widens and settles with a small wobble.
+    val jelly = remember { Animatable(0f) }
+    var firstRun by remember { mutableStateOf(true) }
     LaunchedEffect(selected, effects) {
         if (!effects || !glassOn) {
             anim.snapTo(selected.toFloat())
+            jelly.snapTo(0f)
         } else {
             anim.animateTo(selected.toFloat(), spring(dampingRatio = 0.72f, stiffness = 520f))
+            if (firstRun) {
+                firstRun = false
+            } else {
+                jelly.snapTo(0f)
+                jelly.animateTo(1f, tween(durationMillis = 70))
+                jelly.animateTo(0f, spring(dampingRatio = 0.26f, stiffness = 420f))
+            }
         }
     }
     val shape = RoundedCornerShape(16.dp)
@@ -76,7 +92,7 @@ fun GlassSegmented(
             val n = options.size
             val segW = size.width / n
             val cx = segW * anim.value + segW / 2f
-            val lensW = (segW - 8.dp.toPx()).coerceAtLeast(1f)
+            val lensW = (segW - 8.dp.toPx()).coerceAtLeast(1f) * (1f + Motion.JellyMax * jelly.value)
             val inset = 4.dp.toPx()
             val lensH = (size.height - inset * 2f).coerceAtLeast(1f)
             drawRoundRect(
