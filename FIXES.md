@@ -1434,7 +1434,7 @@
 - **Строки и дизайн:** +13 строк RU/EN (итого 465 ключей), новый пункт `whats_new_body` (RU/EN); `DESIGN.md` — блоки `icon-shapes`, `settings-grid-rows`, `settings-folder-columns`, `settings-label-color`, `home-two-finger-gestures`, `drawer-search-history`, `weather-aqi`.
 - **Проверено на Realme (65b23150, 2.20.0):** «Строки: авто/4/5/6/7» и выбор работают; «Сквиркл»/«Капля» в списке форм, после выбора «Сквиркл» иконки на главном сменили форму; «AQI 32» в окне «Подробная погода»; «История поиска» с чипсом `test123`, тап чипа подставляет запрос, «Очистить» очищает; `FATAL` нет; скриншоты `screens/settings_icon_shapes_v2200.png`, `home_icons_squircle_v2200.png`, `weather_aqi_v2200.png`, `drawer_search_history_v2200.png`. Замечание: список настроек скроллится только при старте свайпа с некликабельной зоны (sticky-заголовок) — воспроизведено и на 2.19.0.
 - **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 465 ключей; `connectedDebugAndroidTest` — 28/28.
-- Версия `2.20.0` (versionCode 191); APK `CleanYouPhone-2.20.0.apk`, 2 457 357 байт, sha256 `fd54dad3a4f4cc775de409f9adae9a37229329169b2754bb8eb86e1434d4fa9b`.
+- Версия `2.20.0` (versionCode 191), коммит `6d67f1a`, тег `v2.20.0`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.20.0 (id 508068536); APK `CleanYouPhone-2.20.0.apk`, 2 457 357 байт, sha256 `fd54dad3a4f4cc775de409f9adae9a37229329169b2754bb8eb86e1434d4fa9b`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
