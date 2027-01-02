@@ -1412,7 +1412,7 @@
 - **Строки и дизайн:** первый пункт в `whats_new_body` (RU/EN); `DESIGN.md` — блок `folder-popup` (условие системного размытия).
 - **Проверено:** Realme (65b23150, Android 14, `mBlurEnabled=true`) — фон папки по-прежнему размыт системой (скриншот `screens/folder_glass_after.png`), регресса нет; TECNO (Android 16, `mBlurEnabled=false`) — 2.18.1 установлен, визуальная проверка не выполнена (телефон был на экране блокировки с графическим ключом); ожидаемое поведение — матовая тёмная подложка `SheetInk`.
 - **Проверки:** `assembleDebug assembleRelease` — ок; `testDebugUnitTest` — 175/0; `lintDebug` — 0/0; `design-stop` чисто; `check_strings` — 452 ключа; `connectedDebugAndroidTest` — 28/28 (Realme).
-- Версия `2.18.1` (versionCode 189); APK `CleanYouPhone-2.18.1.apk`, 2 449 697 байт, sha256 `63c9161f03c89b2e3b365e715be8fe7a435cd5d751315408768ad9065f8ebc46`.
+- Версия `2.18.1` (versionCode 189), коммит `074b407`, тег `v2.18.1`, релиз https://github.com/moseszz007/CleanYouPhone/releases/tag/v2.18.1 (id 507999675); APK `CleanYouPhone-2.18.1.apk`, 2 449 697 байт, sha256 `63c9161f03c89b2e3b365e715be8fe7a435cd5d751315408768ad9065f8ebc46`.
 
 ## Осталось / рекомендации (вне этого прохода)
 - Проверить бейджи уведомлений на других версиях Android (13–16) на живом устройстве — **Android 16 проверен в доработке 77 (TECNO)**; остаются 13/15 при желании.
